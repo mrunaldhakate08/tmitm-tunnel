@@ -1,6 +1,21 @@
 // Define the default configuration values
 const extensionConfig = {
-  jwt: "default",
+  shopify_plus: {
+    casb: {
+      enable: false,
+      access_token: "default"
+    }
+  },
+  shopify_non_plus: {
+    casb: {
+      enable: false,
+      access_token: "default"
+    },
+    sso: {
+      enable: false,
+      access_token: "default"
+    }
+  }
 };
 
 const storage = chrome.storage.local;
@@ -10,28 +25,35 @@ storage.set({ moExtensionConfig: extensionConfig }, () => {
   console.log('Configuration updated..!!');
 });
 
-shopifyCasbDomainList = ['*://admin.shopify.com/*', '*://*.shopifycloud.com/*','*://*.shopifyapps.com/*','*://*.shopifysvc.com/*']
+shopifyCasbDomainList = ['*://admin.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*']
 
 function FindProxyForURL(url, host) {
+  shopifyProxyWildCard = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*"
   // use proxy for specific domains
-  if (shExpMatch(host, "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com") || shExpMatch(url, "http*admin.shopify.com/login*"))
-    return "PROXY scap.miniorange.com:443";
+  if (shExpMatch(host, shopifyProxyWildCard))
+    return "PROXY 127.0.0.1:8000";
 
   // by default use no proxy
   return "DIRECT";
 }
 
-config = {
-  mode: "pac_script",
-  pacScript: {}
-};
+chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
+  if (changeInfo.status === 'loading') {
+    console.log("updated")
+    config = {
+      mode: "pac_script",
+      pacScript: {}
+    };
+    
+    config.pacScript.data = FindProxyForURL.toString();
+    
+    chrome.proxy.settings.set(
+      { value: config, scope: "regular" },
+      function () { }
+    );
+  }
 
-config.pacScript.data = FindProxyForURL.toString();
-
-chrome.proxy.settings.set(
-  { value: config, scope: "regular" },
-  function () { }
-);
+});
 
 
 const defaultHeaderValue = 'default';
@@ -79,16 +101,15 @@ function updateHeader(value, urlPatterns) {
 chrome.tabs.onUpdated.addListener(function
   (tabId, changeInfo, tab) {
   storage.get("moExtensionConfig", async function (conf) {
-    updateHeader(conf.moExtensionConfig.jwt,shopifyCasbDomainList);
+    if (conf.moExtensionConfig.shopify_plus.casb.enable == true) {
+      updateHeader(conf.moExtensionConfig.shopify_plus.casb.access_token, shopifyCasbDomainList);
+    }
+
+    if (conf.moExtensionConfig.shopify_non_plus.enable_casb == true) {
+      updateHeader(conf.moExtensionConfig.jwt, shopifyCasbDomainList);
+    }
+
   })
 
 }
 );
-
-
-// chrome.runtime.onMessage.addListener(
-//   function(request, sender, sendResponse) {
-//     console.log("Data received from content script:", request.key);
-//     // Additional logic for the received data
-//   }
-// );
