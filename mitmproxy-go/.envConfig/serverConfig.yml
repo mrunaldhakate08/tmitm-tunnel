@@ -1,0 +1,6 @@
+server:
+  tcpPort: :8000
+  websocketPort: :9081
+  serverHost: scap.miniorange.com
+  sessionStoreSecret: mastPlanHaiReBaba
+  serverLoggerConstant: server-log
