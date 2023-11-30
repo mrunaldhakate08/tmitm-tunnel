@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+    <Product Id="*" Name="InstallRootCACertificate" Language="1033" Version="1.0.0.0" Manufacturer="miniOrange" UpgradeCode="5315517b-473b-42b9-a49a-c6003d506346">
+        <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine" InstallPrivileges="elevated" />
+
+        <Media Id="1" Cabinet="media1.cab" EmbedCab="yes" />
+
+        <Directory Id="TARGETDIR" Name="SourceDir">
+            <Directory Id="ProgramFilesFolder">
+                <Directory Id="INSTALLFOLDER" Name="RootCACert">
+                    <!-- Place the cert file in the same dir with filename ca.crt -->
+                    <Component Id="RootCACertificateComponent" Guid="*">
+                        <File Id="RootCACertificateFile" Source="ca.crt" KeyPath="yes" />
+                    </Component>
+                </Directory>
+            </Directory>
+        </Directory>
+
+        <Feature Id="ProductFeature" Title="RootCACert" Level="1">
+            <ComponentRef Id="RootCACertificateComponent" />
+        </Feature>
+        
+        <InstallExecuteSequence>
+
+            <Custom Action="SetShellExecProperties" Before="InstallFinalize">NOT Installed</Custom>
+            <!-- Add a custom action to install the certificate -->
+            <Custom Action="InstallRootCACertificate" After="SetShellExecProperties">NOT Installed</Custom>
+
+            <Custom Action="ShowSuccessMessage" After="InstallFinalize">NOT Installed</Custom>
+
+        </InstallExecuteSequence>
+
+        <!-- Define the custom action to set the properties -->
+        <CustomAction Id="SetShellExecProperties" Property="WixShellExecTarget" Value="[SystemFolder]cmd.exe" />
+        <CustomAction Id="SetShellExecArguments" Property="WixShellExecArguments" Value="/C &quot;certutil -addstore root [INSTALLFOLDER]ca.crt&quot;" />
+
+
+        <!-- Define the custom action to install the certificate -->
+        <CustomAction Id="InstallRootCACertificate" Directory="INSTALLFOLDER" ExeCommand='cmd.exe /C "certutil -addstore root &quot;[INSTALLFOLDER]ca.crt&quot;"' Execute="deferred" Return="ignore" Impersonate="no" />
+        <CustomAction Id="ShowSuccessMessage" Script="vbscript">
+            <![CDATA[
+                MsgBox "Certificate installed successfully!", vbInformation, "Installation Complete"
+            ]]>
+        </CustomAction>
+       
+    </Product>
+</Wix>
