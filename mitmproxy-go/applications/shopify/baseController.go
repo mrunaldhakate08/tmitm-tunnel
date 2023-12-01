@@ -1,4 +1,4 @@
-package shopify_non_plus
+package shopify
 
 // Based on JWT we can implement it
 func GetFlowType() {

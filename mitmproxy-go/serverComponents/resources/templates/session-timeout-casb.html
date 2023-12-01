@@ -1,0 +1,34 @@
+<html>
+
+<head>
+    <link rel="stylesheet" href="https://{{ .ProxyHost }}/resources/css/casb-restriction.css">
+    <link rel="icon" href="https://{{ .ProxyHost }}/resources/media/images/favicon.png">
+    <title>
+        403 - Forbidden
+    </title>
+</head>
+
+<body>
+
+<div class="container">
+        <span><img src="https://{{ .ProxyHost }}/resources/media/images/casb-restriction.png"
+                   alt="mo-forbidden-page" class="mo-error-image"></span>
+    <div class="content">
+        <label class="mo-error-code">
+            403
+        </label>
+        <label class="mo-error-name">
+            Access Forbidden
+        </label>
+    </div>
+    <label class="mo-error-message mo-higlight-red">
+        Your Session Has Been Timed Out.!!
+    </label>
+    <p style="font-size: 1em; color:rgb(119, 119, 119);font-family: roboto;">
+        Please Try <a href="{{.SignInUrl}}">Sign In</a> Again After Some Time.
+    </p>
+</div>
+
+</body>
+
+</html>

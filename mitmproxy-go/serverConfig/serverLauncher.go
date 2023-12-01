@@ -31,10 +31,6 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
 
 	log.Infof("go-mitmproxy version %v\n", proxyServer.Version)
 
-	//proxyServer.AddAddon(&changeReqBody{})
-	//proxyServer.AddAddon(&RewriteHost{})
-	//proxyServer.AddAddon(&ChangeHtml{})
-
 	proxyServer.AddAddon(&addon.LogAddon{})
 	proxyServer.AddAddon(web.NewWebAddon(config.WebAddr))
 

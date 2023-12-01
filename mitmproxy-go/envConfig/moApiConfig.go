@@ -8,7 +8,7 @@ import (
 var loadedMoApiConfig *MoApiConfig
 
 type MoApiConfig struct {
-	HostName string `HostName:"HostName"`
+	HostNameRP string `HostName:"HostNameRP"`
 }
 
 func RetrieveMoApiConfig() *MoApiConfig {
