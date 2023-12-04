@@ -7,6 +7,7 @@ import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/web"
+	"mitmproxy-go/networkManager"
 	"os"
 )
 
@@ -31,6 +32,8 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
 
 	log.Infof("go-mitmproxy version %v\n", proxyServer.Version)
 
+	proxyServer.AddAddon(&networkManager.RequestModifier{})
+	proxyServer.AddAddon(&networkManager.ResponseModifier{})
 	proxyServer.AddAddon(&addon.LogAddon{})
 	proxyServer.AddAddon(web.NewWebAddon(config.WebAddr))
 

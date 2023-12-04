@@ -12,6 +12,7 @@ type AuthConfig struct {
 	InternalApiKey   string `mapstructure:"internalApiKey"`
 	IpProApiKey      string `mapstructure:"ipProApiKey"`
 	IpProApiQueryKey string `mapstructure:"ipProApiQueryKey"`
+	IvAESKey         string `mapstructure:"ivAESKey"`
 }
 
 func RetrieveAuthConfig() *AuthConfig {

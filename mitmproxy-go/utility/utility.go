@@ -168,3 +168,23 @@ func ConvertStringToObjectId(objectId string) primitive.ObjectID {
 	}
 	return objectID
 }
+
+func UpdateQueryParam(encodedStr, key, newValue string) (string, bool) {
+	// Parse the URL-encoded string.
+	values, err := url.ParseQuery(encodedStr)
+	if err != nil {
+		return "", false
+	}
+
+	currentValue := values.Get(key)
+	fmt.Printf("Current Value of '%s': %s\n", key, currentValue)
+	if currentValue == "" {
+		return "", false
+	}
+
+	// Update the value for the given key.
+	values.Set(key, newValue)
+
+	// Return the URL-encoded string.
+	return values.Encode(), true
+}
