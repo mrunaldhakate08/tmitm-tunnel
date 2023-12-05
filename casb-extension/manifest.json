@@ -1,0 +1,39 @@
+{
+    "manifest_version": 3,
+    "name": "miniOrange CASB",
+    "version": "1.0",
+    "description": "Real-time security for cloud-based SaaS applications, ensuring robust protection and immediate response to threats and vulnerabilities.",
+    "icons": {
+      "128": "/resources/images/mo-icon.png"
+    },
+    "action": {
+      "default_popup": "popup.html"
+    },
+    "permissions": [
+      "proxy",
+      "activeTab",
+      "storage",
+      "declarativeNetRequest"
+    ],
+    "background": {
+      "service_worker": "background.js"
+    },
+    "content_scripts": [
+      {
+        "js": ["fetch-access-token.js"],
+        "matches": ["https://admin.shopify.com/*","https://accounts.shopify.com/*"]
+      }, {
+        "js": ["set-access-token.js"],
+        "matches": ["https://accounts.shopify.com/saml/consume/organization/*"]
+        }, {
+          "js": ["set-access-token-sso.js"],
+          "matches": ["https://accounts.shopify.com/lookup*"]
+          },{
+            "js": ["set-access-token-sso.js"],
+            "matches": ["https://accounts.shopify.com/login*"]
+          }
+  ],
+    "host_permissions": [
+      "<all_urls>"
+    ]
+}
