@@ -13,7 +13,8 @@
       "proxy",
       "activeTab",
       "storage",
-      "declarativeNetRequest"
+      "declarativeNetRequest",
+      "cookies"
     ],
     "background": {
       "service_worker": "background.js"
@@ -26,14 +27,11 @@
         "js": ["set-access-token.js"],
         "matches": ["https://accounts.shopify.com/saml/consume/organization/*"]
         }, {
-          "js": ["set-access-token-sso.js"],
+          "js": ["shopify-non-plus-sso.js"],
           "matches": ["https://accounts.shopify.com/lookup*"]
-          },{
-            "js": ["set-access-token-sso.js"],
-            "matches": ["https://accounts.shopify.com/login*"]
           }
   ],
     "host_permissions": [
       "<all_urls>"
     ]
-}
+  }
