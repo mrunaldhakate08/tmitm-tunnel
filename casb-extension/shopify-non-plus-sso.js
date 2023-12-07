@@ -12,20 +12,22 @@ function handleMutations(mutationsList, observer) {
 
 window.onload = (event) => {
   var url = new URL(window.location.href);
+  let searchParams = new URLSearchParams(url.search);
 
+  console.log("sso-script-loaded");
   chrome.runtime.sendMessage({action: "getCookies"}, function(response) {
   }); 
     
-    let enableProxy=true;
+    let disableProxy=true;
     storage.get(["identity_session_cookie","sid_cookie"], function(cookies){
-      enableProxy = !(cookies.identity_session_cookie && cookies.sid_cookie);
+      disableProxy = cookies.identity_session_cookie && cookies.sid_cookie;
       chrome.storage.local.set({
-        "enableProxy":enableProxy,
+        "disableProxy":disableProxy,
         }, function() {
-          console.log("Proxy status", enableProxy);
+          console.log("Proxy status", disableProxy);
         });
-        if(enableProxy){
-          chrome.runtime.sendMessage({action: "enableProxy"}, function(proxyres) {
+        if(disableProxy){
+          chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
           });
         }
     });

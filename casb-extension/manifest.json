@@ -26,10 +26,15 @@
       }, {
         "js": ["set-access-token.js"],
         "matches": ["https://accounts.shopify.com/saml/consume/organization/*"]
-        }, {
+        }, 
+        {
           "js": ["shopify-non-plus-sso.js"],
           "matches": ["https://accounts.shopify.com/lookup*"]
-          }
+        },
+        {
+          "js": ["parent-script.js"],
+          "matches": ["https://accounts.shopify.com/?mojwt*"]
+        }
   ],
     "host_permissions": [
       "<all_urls>"
