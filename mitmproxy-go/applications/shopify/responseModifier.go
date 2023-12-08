@@ -12,7 +12,7 @@ func UpdateCookie(setCookieValue string) string {
 
 	cookieValue := strings.Split(splitCookieValue[0], "=")
 
-	cookieValue[1] = cipher_suite.Base64Encode(cookieValue[1])
+	cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1])
 	fmt.Println("cookieValue[1] :", cookieValue[1])
 
 	fmt.Println("cookieValue: ", cookieValue)
@@ -31,17 +31,25 @@ func UpdateCookieArr(setCookieArr []string) ([]string, bool) {
 }
 
 func ResponseModifier(flow *proxy.Flow) {
-	//
-	//if strings.Contains(flow.Request.URL.Host, ".shopify.com") {
-	//
-	//	updatedCookie, updateCookieCheck := UpdateCookieArr(flow.Response.Header["Set-Cookie"])
-	//
-	//	fmt.Println("@@@@@@@@@@@@@@@@@ CHECK --- ", updatedCookie)
-	//	if updateCookieCheck {
-	//		fmt.Println("---------------) Old Set-Cookie | ", flow.Response.Header["Set-Cookie"])
-	//		flow.Response.Header.Del("Set-Cookie")
-	//		flow.Response.Header.Add("Set-Cookie", strings.Join(updatedCookie, ", "))
-	//		fmt.Println("---------------) New Set-Cookie | ", strings.Join(updatedCookie, ", "))
-	//	}
-	//}
+	fmt.Println("-----------------------(  Resp Start :    ", flow.Request.URL, "    )--------------------------------\n")
+
+	if strings.Contains(flow.Request.URL.Host, ".shopify.com") {
+
+		updatedCookie, updateCookieCheck := UpdateCookieArr(flow.Response.Header["Set-Cookie"])
+
+		fmt.Println("@@@@@@@@@@@@@@@@@ CHECK --- ", updatedCookie)
+		if updateCookieCheck {
+			fmt.Println("---------------) Old Set-Cookie | ", flow.Response.Header["Set-Cookie"])
+			flow.Response.Header.Del("Set-Cookie")
+
+			for j := 0; j < len(updatedCookie); j++ {
+				flow.Response.Header.Add("Set-Cookie", updatedCookie[j])
+			}
+
+			fmt.Println("---------------) New Set-Cookie | ", strings.Join(updatedCookie, "; "))
+		}
+	}
+
+	fmt.Println("-----------------------(  Resp End :    ", flow.Request.URL, "    )--------------------------------\n")
+
 }
