@@ -35,32 +35,46 @@ var (
 
 func EstablishConnection() {
 	//funcName := "func EstablishConnection()"
+	fmt.Println("in DB Connection")
 	var clientSetup *mongo.Client
 	connectionURI := fmt.Sprintf(dbConnectionString, dbConnectionProtocol, username, password, clusterEndpoint, dbName)
-
 	if envConfig.RetrieveMongoDbConfig().MongoDbTlsMethod == true {
 		connectionURI += queryString
 		var err error
 		tlsConfig := getCustomTLSConfig(tlsFilePath)
 		clientSetup, err = mongo.Connect(context.TODO(), options.Client().ApplyURI(connectionURI).SetTLSConfig(tlsConfig))
 		if err != nil {
+			fmt.Errorf(err.Error())
 			//logger.WriteErrorLog(uuid, uuid, packageName, fileName, funcName, "Client setup for Connection to db initiated", "", fmt.Sprint(err))
 		} else {
+			fmt.Println("Client setup for Connection to db initiated")
+
 			//logger.WriteDebugLog(uuid, uuid, packageName, fileName, funcName, "Client setup for Connection to db initiated", "")
 		}
 	} else {
 		var err error
 		clientSetup, err = mongo.Connect(context.TODO(), options.Client().ApplyURI(connectionURI))
 		if err != nil {
+
+			fmt.Errorf(err.Error())
+
 			//logger.WriteErrorLog(uuid, uuid, packageName, fileName, funcName, "Client setup for Connection to db initiated", "", fmt.Sprint(err))
 		} else {
+			fmt.Println("flag")
+
+			fmt.Println("Client setup for Connection to db initiated")
+
 			//logger.WriteDebugLog(uuid, uuid, packageName, fileName, funcName, "Client setup for Connection to db initiated", "")
 		}
 	}
 
 	if err := clientSetup.Ping(context.TODO(), readpref.Primary()); err != nil {
+		fmt.Errorf(err.Error())
+
 		//logger.WriteErrorLog(uuid, uuid, packageName, fileName, funcName, "Ping Failed - Mongo DB Server Connection Failed ", "", fmt.Sprint(err))
 	} else {
+		fmt.Println("Client setup for Connection to db initiated")
+
 		//logger.WriteDebugLog(uuid, uuid, packageName, fileName, funcName, "Ping Successful - Connected To The Mongo DB Server", "")
 	}
 	Client = clientSetup
@@ -72,6 +86,7 @@ func getCustomTLSConfig(caFile string) *tls.Config {
 	tlsConfig := new(tls.Config)
 	certs, err := os.ReadFile(caFile)
 	if err != nil {
+		fmt.Errorf(err.Error())
 		//logger.WriteErrorLog(uuid, uuid, packageName, fileName, funcName, "Error occurred while reading TLS pem file for mongoDb connection ", "", fmt.Sprint(err))
 		return tlsConfig
 	}

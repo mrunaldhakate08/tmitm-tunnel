@@ -5,9 +5,11 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"html/template"
 	"log"
+	"mitmproxy-go/storage/mongoDb/dbModels"
 	"net"
 	"net/http"
 	"net/url"
@@ -187,4 +189,35 @@ func UpdateQueryParam(encodedStr, key, newValue string) (string, bool) {
 
 	// Return the URL-encoded string.
 	return values.Encode(), true
+}
+
+func GetQueryParam(encodedStr, key string) (string, bool) {
+	// Parse the URL-encoded string.
+	values, err := url.ParseQuery(encodedStr)
+	if err != nil {
+		return "", false
+	}
+
+	currentValue := values.Get(key)
+	fmt.Printf("Current Value of '%s': %s\n", key, currentValue)
+	if currentValue == "" {
+		return "", false
+	}
+
+	// Return the URL-encoded string.
+	return currentValue, true
+}
+
+func ConvertToShopifyUsersStruct(data bson.M) *dbModels.ShopifyNonPlus {
+	// Convert bson.M to bytes
+	bytes, err := bson.Marshal(data)
+	if err != nil {
+		fmt.Println(err)
+	}
+
+	// Unmarshal bytes to struct
+	var documentStruct *dbModels.ShopifyNonPlus
+	err = bson.Unmarshal(bytes, &documentStruct)
+
+	return documentStruct
 }

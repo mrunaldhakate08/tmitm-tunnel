@@ -23,6 +23,7 @@ func MongoFindOne(collection string, filter bson.M) bson.M {
 
 	err := collectionConnection.FindOne(context.TODO(), filter).Decode(&result)
 	if err != nil {
+		fmt.Println("err in db query : ", err)
 		return nil
 	}
 	return result

@@ -8,11 +8,12 @@ import (
 var authConfig *AuthConfig
 
 type AuthConfig struct {
-	SigningKey       string `mapstructure:"signingKey"`
-	InternalApiKey   string `mapstructure:"internalApiKey"`
-	IpProApiKey      string `mapstructure:"ipProApiKey"`
-	IpProApiQueryKey string `mapstructure:"ipProApiQueryKey"`
-	IvAESKey         string `mapstructure:"ivAESKey"`
+	JwtSigningKey       string `mapstructure:"jwtSigningKey"`
+	InternalApiKey      string `mapstructure:"internalApiKey"`
+	IpProApiKey         string `mapstructure:"ipProApiKey"`
+	IpProApiQueryKey    string `mapstructure:"ipProApiQueryKey"`
+	CookieEncryptionKey string `mapstructure:"cookieEncryptionKey"`
+	AesEncryptionKey    string `mapstructure:"aesEncryptionKey""`
 }
 
 func RetrieveAuthConfig() *AuthConfig {

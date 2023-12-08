@@ -4,7 +4,7 @@ import (
 	"mitmproxy-go/envConfig"
 )
 
-var AccessKeyJWT = envConfig.RetrieveAuthConfig().SigningKey
+var AccessKeyJWT = envConfig.RetrieveAuthConfig().JwtSigningKey
 var uuid = "jwtOperations"
 var rcuid = "jwtOperations"
 
@@ -12,12 +12,18 @@ type ProxyToken struct {
 	Organization        string               `json:"organization,omitempty"`
 	Email               string               `json:"email,omitempty"`
 	GroupId             string               `json:"group-id,omitempty"`
+	ApplicationId       string               `json:"app-id,omitempty"`
 	AuthKey             string               `json:"auth-key,omitempty"`
 	CasbApplication     string               `json:"casb-application,omitempty"`
 	RestrictionPolicies []*RestrictionPolicy `json:"restriction-policies,omitempty"`
 	AppConfig           *ApplicationConfig   `json:"app-config,omitempty"`
+	AppType             *ApplicationType     `json:"application-type,omitempty"`
 }
 
+type ApplicationType struct {
+	AppName  string   `json:"name,omitempty"`
+	Features []string `json:"features,omitempty"`
+}
 type RestrictionPolicy struct {
 	Type          string   `json:"type,omitempty"`
 	Config        []string `json:"config,omitempty"`
