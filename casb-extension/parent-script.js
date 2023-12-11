@@ -1,5 +1,4 @@
 window.onload = (event) => {
-    console.log("parent-script loaded");
     var url = new URL(window.location.href);
     let searchParams = new URLSearchParams(url.search);
 
@@ -8,27 +7,37 @@ window.onload = (event) => {
         if(RelayState == "shopify_non_plus"){
             chrome.runtime.sendMessage({action: "getCookies"}, function(response) {
             });
-            let session_exists=true;
-            storage.get(["identity_session_cookie","sid_cookie"], function(cookies){
-            session_exists = cookies.identity_session_cookie && cookies.sid_cookie;
-            chrome.storage.local.set({
-                "session_exists":session_exists,
-                }, function() {
-                console.log("session exists", session_exists);
-                });
-                if(session_exists){
+
+            storage.get("session_exists", function(sessionconf){
+                if(sessionconf.session_exists == true){
                     chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
                 });
                 }else{
-                    console.log("session_exists", session_exists)
+                    console.log("Session not found - session_exists: ", sessionconf.session_exists)
                     let jwt_value=searchParams.get('mojwt');
-                    console.log("jwt",jwt_value);
                     extensionConfig = {
-                        jwt: jwt_value,
+                        shopify_plus: {
+                            casb: {
+                              enable: false,
+                              access_token: "default"
+                            }
+                          },
+                          shopify_non_plus: {
+                            casb: {
+                              enable: false,
+                              access_token: "default"
+                            },
+                            sso: {
+                              enable: true,
+                              access_token: jwt_value,
+                            }
+                          }
                       }
                       storage.set({ moExtensionConfig: extensionConfig }, () => {
-                        console.log('Configuration saved', jwt_value);
+                        console.log('Configuration saved', extensionConfig.shopify_non_plus.sso.access_token);
                       });
+                      chrome.runtime.sendMessage({action: "enableProxy"}, function(proxyres) {
+                    });
                 }
             });
         }

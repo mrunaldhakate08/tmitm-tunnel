@@ -22,26 +22,21 @@ window.onload = (event) => {
     }
   })
 
-  var local_identity_session_cookie = localStorage.getItem('identity_session_cookie');
-  var local_sid_cookie = localStorage.getItem('sid_cookie');
-  storage.get(["identity_session_cookie","sid_cookie"], async function (cookies) {
 
-    if(cookies.identity_session_cookie!=undefined && cookies.sid_cookie!=undefined && local_identity_session_cookie==null && local_sid_cookie==null){
-      localStorage.setItem('identity_session_cookie', cookies.identity_session_cookie);    
-      localStorage.setItem('sid_cookie', cookies.sid_cookie);    
+  var local_session_flag = localStorage.getItem('session_exists');
+  storage.get(["session_exists"], async function (cookies) {
+
+    if(cookies.session_exists!=undefined && local_session_flag==null){
+      localStorage.setItem('session_exists', cookies.session_exists);    
     }
-    if(cookies.identity_session_cookie==undefined && cookies.sid_cookie==undefined && local_identity_session_cookie!=null && local_sid_cookie!=null){
+    if(cookies.session_exists==undefined && local_session_flag!=null){
       
       storage.set({
-        "identity_session_cookie":local_identity_session_cookie,
-        "sid_cookie":local_sid_cookie
+        "session_exists":local_session_flag,
         }, function() {
         });
-      localStorage.setItem('identity_session_cookie', cookies.identity_session_cookie);    
-      localStorage.setItem('sid_cookie', cookies.sid_cookie);
     }
   });
-
 };
 
 
