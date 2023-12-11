@@ -77,7 +77,7 @@ window.onload = (event) => {
     let disableProxy=true;
     storage.get("session_exists", function(conf){
       console.log("Session Status : ",conf.session_exists)
-        if(!conf.session_exists){
+        if(conf.session_exists==true){
           chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
           });
         }
