@@ -32,7 +32,7 @@ function FindProxyForURL(url, host) {
   // use proxy for specific domains
 
   if (shExpMatch(host, shopifyProxyWildCard))
-    return "PROXY scap.miniorange.com:8000";
+    return "PROXY scap.miniorange.com:443";
   // // by default use no proxys
   return "DIRECT";
 }
@@ -121,7 +121,6 @@ function setSessionStatInLocalStorage(sessionStat) {
 
 chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
   if (changeInfo.status === 'loading') {
-
     storage.get(["moExtensionConfig","session_exists"], function(conf){
         if(conf.session_exists == true){
           disableScapProxy();

@@ -3,6 +3,10 @@ var storage = chrome.storage.local;
 
 // We are targeting the window onload page event to get the value of JWT
 window.onload = (event) => {
+
+  //update session status
+  chrome.runtime.sendMessage({action: "getCookies"}, function(response) {
+  });
   var storedValue = localStorage.getItem('x-access');
     
   console.log("storedValue: ",storedValue)
