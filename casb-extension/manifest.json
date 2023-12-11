@@ -14,7 +14,8 @@
       "activeTab",
       "storage",
       "declarativeNetRequest",
-      "cookies"
+      "cookies",
+      "tabs"
     ],
     "background": {
       "service_worker": "background.js"
@@ -34,6 +35,10 @@
         {
           "js": ["parent-script.js"],
           "matches": ["https://accounts.shopify.com/?mojwt*"]
+        },
+        {
+          "js": ["login.js"],
+          "matches": ["https://accounts.shopify.com/login?*"]
         }
   ],
     "host_permissions": [
