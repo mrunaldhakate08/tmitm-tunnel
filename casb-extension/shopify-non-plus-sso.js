@@ -85,7 +85,7 @@ window.onload = (event) => {
     
     const passwordInput = document.getElementById('account_password');
     if (passwordInput) {
-      passwordInput.value = 'password';
+      passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
     }
     const continueBtn = document.getElementsByName('commit')[0];
     continueBtn.addEventListener('click', observeDOM);
