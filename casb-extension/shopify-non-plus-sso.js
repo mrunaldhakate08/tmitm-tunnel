@@ -93,11 +93,17 @@ window.onload = (event) => {
 
 
 function observeDOM(){
+  storage.get(["moExtensionConfig","session_exists"], function(conf){
+    if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.sso.access_token == "default"){
+      console.log(conf.session_exists, conf.moExtensionConfig.shopify_non_plus.sso.access_token)
+      chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
+        window.location.href = "https://ajaylogin.xecurify.com/moas/login?id=289509&redirectUrl=https%3A%2F%2Fajaylogin.xecurify.com%2Fmoas%2Fidpinitiatedlogin%3Fsamlapplication%3DCustom%2BSAML%2BApp%26cname=ShopifyNonPlusPocMrunal";   
+      });
+    }
+  });
   const observer = new MutationObserver(handleMutations);
   const config = { attributes: true,childList: true, subtree: true };
   observer.observe(document.body, config);
 }
-
-
 
 
