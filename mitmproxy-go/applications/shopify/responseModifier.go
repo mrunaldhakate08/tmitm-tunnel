@@ -26,16 +26,16 @@ func UpdateCookieArr(setCookieArr []string) ([]string, bool) {
 func ResponseModifier(flow *proxy.Flow) {
 	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Resp Start :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
 
-	if strings.Contains(flow.Request.URL.Host, ".shopify.com") {
-		updatedCookie, updateCookieCheck := UpdateCookieArr(flow.Response.Header["Set-Cookie"])
-		if updateCookieCheck {
-			flow.Response.Header.Del("Set-Cookie")
-			for j := 0; j < len(updatedCookie); j++ {
-				flow.Response.Header.Add("Set-Cookie", updatedCookie[j])
-			}
-
-		}
-	}
+	//if strings.Contains(flow.Request.URL.Host, ".shopify.com") {
+	//	updatedCookie, updateCookieCheck := UpdateCookieArr(flow.Response.Header["Set-Cookie"])
+	//	if updateCookieCheck {
+	//		flow.Response.Header.Del("Set-Cookie")
+	//		for j := 0; j < len(updatedCookie); j++ {
+	//			flow.Response.Header.Add("Set-Cookie", updatedCookie[j])
+	//		}
+	//
+	//	}
+	//}
 
 	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Resp End :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
 }

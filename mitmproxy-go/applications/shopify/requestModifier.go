@@ -5,7 +5,6 @@ import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
-	"mitmproxy-go/utility"
 	"net/http"
 	"strings"
 )
@@ -63,18 +62,18 @@ func RequestModifier(flow *proxy.Flow) {
 		InjectSsoPassword(flow, jwtToken)
 	}
 
-	if strings.Contains(flow.Request.URL.Host, ".shopify.com") && len(flow.Request.Header["Cookie"]) > 0 {
-		CookiesMap := ConvertCookieStringToMap(flow.Request.Header.Get("Cookie"))
-		finalCookieValue := JoinCookiesString(CookiesMap)
-
-		flow.Request.Header.Del("Cookie")
-		flow.Request.Header.Add("Cookie", finalCookieValue)
-	}
+	//if strings.Contains(flow.Request.URL.Host, ".shopify.com") && len(flow.Request.Header["Cookie"]) > 0 {
+	//	CookiesMap := ConvertCookieStringToMap(flow.Request.Header.Get("Cookie"))
+	//	finalCookieValue := JoinCookiesString(CookiesMap)
+	//
+	//	flow.Request.Header.Del("Cookie")
+	//	flow.Request.Header.Add("Cookie", finalCookieValue)
+	//}
 
 	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Req End :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
 
-	if utility.ValidateCookieHeader(flow.Request.Header.Get("Cookie")) {
-		flow.Request.Header.Del("Cookie")
-	}
+	//if utility.ValidateCookieHeader(flow.Request.Header.Get("Cookie")) {
+	//	flow.Request.Header.Del("Cookie")
+	//}
 
 }
