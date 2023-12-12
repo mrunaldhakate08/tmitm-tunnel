@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	"mitmproxy-go/utility"
+	"net/http"
 	"strings"
 )
 
@@ -31,12 +34,10 @@ func JoinCookiesString(cookieMap map[string]string) string {
 
 	// Iterate over the map and concatenate each key and value
 	for key, value := range cookieMap {
-		fmt.Println("-----------------------   old value: ", value)
 		value, err = cipher_suite.DecryptXOR(value)
 		if err != nil {
-			fmt.Println("Decrypting Error: ", err)
+			fmt.Println("Cookie Decrypting Error: ", err)
 		}
-		fmt.Println("-----------------------   new value: ", value)
 		kvPairs = append(kvPairs, fmt.Sprintf("%s=%s", key, value))
 	}
 
@@ -47,47 +48,33 @@ func JoinCookiesString(cookieMap map[string]string) string {
 }
 
 func RequestModifier(flow *proxy.Flow) {
+	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Req Start :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
+	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
+	fmt.Println(flow.Request.Raw().RemoteAddr)
 
-	fmt.Println("-----------------------(  Req Start :    ", flow.Request.URL, "    )--------------------------------\n")
-	fmt.Println(flow.Request.Header)
+	jwtToken, err := jwtOperations.ParseJWTToken(flow.Request.Header.Get("X-Access-Auth"))
+	if err != nil {
+		jwtToken = nil
+		fmt.Println("me error: ", err)
+	}
 
-	fmt.Println("flow.Request.Header.Get(\"X-Access-Auth\") : ", flow.Request.Header.Get("X-Access-Auth"))
+	// SSO Flow for shopify non plus users
+	if jwtToken != nil && jwtToken.AppType != nil && jwtToken.AppType.AppName == "shopify-non-plus" && jwtToken.AppType.Features[0] == "SSO" && strings.Contains(flow.Request.URL.Host, "accounts.shopify.com") && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+		InjectSsoPassword(flow, jwtToken)
+	}
 
-	//jwtToken, err := jwtOperations.ParseJWTToken(flow.Request.Header.Get("X-Access-Auth"))
-	//if err != nil {
-	//	jwtToken = nil
-	//	fmt.Println("me error: ", err)
-	//}
-	//if jwtToken != nil && jwtToken.AppType.AppName == "shopify-non-plus" && jwtToken.AppType.Features[0] == "SSO" && strings.Contains(flow.Request.URL.Host, "accounts.shopify.com") && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-	//	InjectSsoPassword(flow, jwtToken)
-	//}
-	//
-
-	fmt.Println("checking flow.Request.Header[\"Cookie\"] : ", flow.Request.Header.Get("Cookie"))
-	flow.Request.Header.Add("x-forwaded-for", flow.Request.Raw().RemoteAddr)
 	if strings.Contains(flow.Request.URL.Host, ".shopify.com") && len(flow.Request.Header["Cookie"]) > 0 {
-		fmt.Println("FILOW")
-
-		fmt.Println("//////////////////////////////////////////////////////////////////")
-		fmt.Println(flow.Request.Header["Cookie"])
-		fmt.Println("//////////////////////////////////////////////////////////////////")
 		CookiesMap := ConvertCookieStringToMap(flow.Request.Header.Get("Cookie"))
-
-		for key, value := range CookiesMap {
-			fmt.Printf("cookieName: %s | cookieValue: %s \n", key, value)
-		}
-
 		finalCookieValue := JoinCookiesString(CookiesMap)
-		fmt.Println("$$$$$$$$$ finalCookieValue ---- ", finalCookieValue)
 
 		flow.Request.Header.Del("Cookie")
 		flow.Request.Header.Add("Cookie", finalCookieValue)
-
-		fmt.Println("::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::")
-		fmt.Println(flow.Request.Header["Cookie"])
-		fmt.Println("::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::")
-
 	}
-	fmt.Println("-----------------------(  Req End :    ", flow.Request.URL, "    )--------------------------------\n")
+
+	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Req End :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
+
+	if utility.ValidateCookieHeader(flow.Request.Header.Get("Cookie")) {
+		flow.Request.Header.Del("Cookie")
+	}
 
 }

@@ -35,11 +35,3 @@ func DecryptXOR(encryptedData string) (string, error) {
 
 	return string(xor(data)), nil
 }
-
-func Base64Decode(encryptedData string) (string, error) {
-	data, err := base64.StdEncoding.DecodeString(encryptedData)
-	if err != nil {
-		return encryptedData, err
-	}
-	return string(data), nil
-}

@@ -1,5 +1,12 @@
 package deafult_application
 
-func RequestModifier() {
+import (
+	"fmt"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+)
 
+func RequestModifier(flow *proxy.Flow) {
+	//CustomResponse(flow)
+	// Check For The Host Name for this
+	fmt.Println(flow.ConnContext.ClientConn.Conn.RemoteAddr().String())
 }

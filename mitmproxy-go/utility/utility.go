@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -220,4 +221,20 @@ func ConvertToShopifyUsersStruct(data bson.M) *dbModels.ShopifyNonPlus {
 	err = bson.Unmarshal(bytes, &documentStruct)
 
 	return documentStruct
+}
+
+func ValidateCookieHeader(headerValue string) bool {
+	// Define a regex pattern that includes all standard symbols and alphanumeric characters.
+	// Adjust the pattern to include any specific characters you want to allow.
+	pattern := `^[a-zA-Z0-9 %$#!@^&*(){}+=_-]+$`
+
+	// Compile the regex pattern
+	regex, err := regexp.Compile(pattern)
+	if err != nil {
+		fmt.Println("Error compiling regex:", err)
+		return false
+	}
+
+	// Check if the header value matches the pattern
+	return regex.MatchString(headerValue)
 }
