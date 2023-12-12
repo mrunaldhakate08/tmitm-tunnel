@@ -137,7 +137,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
     chrome.proxy.settings.get(
       {'incognito': true},
       function(config) {
-        if(config.value.pacScript.data.includes("FindProxyForURL")){
+        if(config!=undefined && config.value.pacScript.data.includes("FindProxyForURL")){
           disableScapProxy();
           return true;
         }

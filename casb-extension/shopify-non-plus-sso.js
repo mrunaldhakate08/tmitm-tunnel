@@ -85,7 +85,7 @@ window.onload = (event) => {
     
     const passwordInput = document.getElementById('account_password');
     if (passwordInput) {
-      passwordInput.value = 'password';
+      passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
     }
     const continueBtn = document.getElementsByName('commit')[0];
     continueBtn.addEventListener('click', observeDOM);
@@ -93,11 +93,17 @@ window.onload = (event) => {
 
 
 function observeDOM(){
+  storage.get(["moExtensionConfig","session_exists"], function(conf){
+    if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.sso.access_token == "default"){
+      console.log(conf.session_exists, conf.moExtensionConfig.shopify_non_plus.sso.access_token)
+      chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
+        window.location.href = "<SSO URL>"
+      });
+    }
+  });
   const observer = new MutationObserver(handleMutations);
   const config = { attributes: true,childList: true, subtree: true };
   observer.observe(document.body, config);
 }
-
-
 
 
