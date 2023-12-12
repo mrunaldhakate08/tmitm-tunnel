@@ -1,0 +1,8 @@
+mongoDbConfig:
+  mongoDbProtocol: mongodb://
+  mongoDbUsername: node
+  mongoDbPassword: password
+  MongoDbURI: localhost:27017
+  MongoDbTlsMethod: false
+  MongoDbTlsFilePath: fds
+  mongoDbName: reverseproxy

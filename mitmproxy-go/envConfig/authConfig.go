@@ -1,0 +1,28 @@
+package envConfig
+
+import (
+	"github.com/spf13/viper"
+	"log"
+)
+
+var authConfig *AuthConfig
+
+type AuthConfig struct {
+	JwtSigningKey       string `mapstructure:"jwtSigningKey"`
+	InternalApiKey      string `mapstructure:"internalApiKey"`
+	IpProApiKey         string `mapstructure:"ipProApiKey"`
+	IpProApiQueryKey    string `mapstructure:"ipProApiQueryKey"`
+	CookieEncryptionKey string `mapstructure:"cookieEncryptionKey"`
+	AesEncryptionKey    string `mapstructure:"aesEncryptionKey""`
+}
+
+func RetrieveAuthConfig() *AuthConfig {
+	if authConfig == nil {
+		authConfig = &AuthConfig{}
+		err := viper.UnmarshalKey("auth", authConfig)
+		if err != nil {
+			log.Println("Error reading auth config")
+		}
+	}
+	return authConfig
+}
