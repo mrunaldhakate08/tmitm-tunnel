@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <link rel="stylesheet" type="text/css" href="https://proxy.miniorange.com/resources/css/error.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+</head>
+
+<body>
+<div class="container">
+  <div class="left-base-section">
+    <div class="title"> <a href="https://www.miniorange.com/reverse-proxy/"><img class="mo-logo"
+                                                                                 src="https://proxy.miniorange.com/resources/media/images/mo-logo.svg"
+                                                                                 alt="miniOrange Logo Image"></a>
+    </div>
+    <div class="error-code">{ErrorCode}</div>
+    <div class="error-content-1">{ErrorMessage}</div>
+    <div class="error-content-2">{ErrorBody-1}<br> {ErrorBody-2} </div>
+  </div>
+  <div class="right-base-section">
+    <img class="err-image" src="https://reverse-proxy-resources.s3.amazonaws.com/images/mitm-proxy-resources/403.svg"
+         alt="Error-403 Image">
+  </div>
+</div>
+</body>
+
+</html>

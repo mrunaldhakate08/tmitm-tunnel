@@ -2,15 +2,15 @@ package restrictionHandler
 
 import (
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/ipRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/timeBasedRestriction"
 	"mitmproxy-go/utility"
-	"net/http"
 	"strings"
 )
 
-func EvaluateRestriction(request *http.Request, policy *jwtOperations.RestrictionPolicy) (bool, *RestrictionTemplate) {
+func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy) (bool, *RestrictionTemplate) {
 	allowed := false
 
 	var resultRestrictionTemplate *RestrictionTemplate
@@ -24,7 +24,7 @@ func EvaluateRestriction(request *http.Request, policy *jwtOperations.Restrictio
 	case "IP":
 		{
 			accessControl := false
-			requestIP := strings.Split(utility.GetClientIp(request), ":")
+			requestIP := strings.Split(utility.GetClientIp(flow), ":")
 			if policy.AccessControl == "allow" {
 				accessControl = true
 			}
@@ -32,9 +32,12 @@ func EvaluateRestriction(request *http.Request, policy *jwtOperations.Restrictio
 			allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0])
 
 			if !allowed {
-				resultRestrictionTemplate.RestrictionTemplateFile = ipRestrictionCasbTemplate
-				resultRestrictionTemplate.RestrictionContext = map[string]interface{}{
-					"IpAddress": requestIP[0],
+				resultRestrictionTemplate.RestrictionTemplateFile = ForbiddenRestrictionCasbTemplate
+				resultRestrictionTemplate.RestrictionContext = map[string]string{
+					"{ErrorCode}":    "403",
+					"{ErrorMessage}": "Access Forbidden",
+					"{ErrorBody-1}":  "Access to this resource on this server is denied.",
+					"{ErrorBody-2}":  "Your connected network <span style=\"font-size: 3.4vh;\">(" + requestIP[0] + ")</span> which is not an whitelisted network",
 				}
 			}
 		}
@@ -46,11 +49,17 @@ func EvaluateRestriction(request *http.Request, policy *jwtOperations.Restrictio
 				allowed = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl)
 
 				if !allowed {
-					resultRestrictionTemplate.RestrictionTemplateFile = timeRestrictionCasbTemplate
-					resultRestrictionTemplate.RestrictionContext = map[string]interface{}{
+					resultRestrictionTemplate.RestrictionTemplateFile = ForbiddenRestrictionCasbTemplate
+					resultRestrictionTemplate.RestrictionContext = map[string]string{
 						"StartTime": "requestIP[0]",
 						"EndTime":   "requestIP[0]",
 						"TimeZone":  "requestIP[0]",
+					}
+					resultRestrictionTemplate.RestrictionContext = map[string]string{
+						"{ErrorCode}":    "403",
+						"{ErrorMessage}": "Access Forbidden",
+						"{ErrorBody-1}":  "You are not Allowed to Access this resource in this time period.",
+						"{ErrorBody-2}":  "Allowed Time Period :&nbsp;<code style=\"color: red\">" + policy.Config[0] + " to " + policy.Config[1] + " (" + policy.Config[2] + ")</code>",
 					}
 				}
 			}
@@ -64,27 +73,37 @@ func EvaluateRestriction(request *http.Request, policy *jwtOperations.Restrictio
 	return allowed, resultRestrictionTemplate
 }
 
-func getApplicationRestrictionAccess(request *http.Request, config *jwtOperations.ProxyToken, appName string) (bool, *RestrictionTemplate) {
-	isCustomApplication := checkApplicationInCustomRestrictedList(request, config, appName)
+func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string) (bool, *RestrictionTemplate) {
+	isCompleteAppRestriction := true
+
+	isCustomApplication := checkApplicationInCustomRestrictedList(flow, parsedJwtToken, appName)
 	if isCustomApplication.AppFound == true {
+		isCompleteAppRestriction = false
 		return isCustomApplication.Access, isCustomApplication.Template
 	}
 
-	isRestrictedApplication := checkApplicationInRestrictedList(request, config, appName)
+	isRestrictedApplication := checkApplicationInRestrictedList(flow, parsedJwtToken, appName)
 	if isRestrictedApplication.AppFound == true {
+		isCompleteAppRestriction = false
 		return isRestrictedApplication.Access, isRestrictedApplication.Template
 	}
 
-	isBlockedApplication := checkApplicationInBlockedList(config, appName)
+	isBlockedApplication := checkApplicationInBlockedList(parsedJwtToken, appName)
 	if isBlockedApplication.AppFound == true {
+		isCompleteAppRestriction = false
 		return isBlockedApplication.Access, isBlockedApplication.Template
 	}
 
-	isAllowedApplication := checkApplicationInAllowedList(config, appName)
+	isAllowedApplication := checkApplicationInAllowedList(parsedJwtToken, appName)
 	if isAllowedApplication.AppFound == true {
+		isCompleteAppRestriction = false
 		return isAllowedApplication.Access, isAllowedApplication.Template
 	}
 
+	if isCompleteAppRestriction {
+		completeAppRestrictionRestriction := checkCompleteApplicationRestriction(flow, parsedJwtToken)
+		return completeAppRestrictionRestriction.Access, completeAppRestrictionRestriction.Template
+	}
 	return false, nil
 }
 

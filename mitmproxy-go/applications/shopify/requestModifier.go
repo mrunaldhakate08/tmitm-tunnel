@@ -2,51 +2,15 @@ package shopify
 
 import (
 	"fmt"
+	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"net/http"
 	"strings"
 )
 
-func ConvertCookieStringToMap(cookieString string) map[string]string {
-	cookieMap := make(map[string]string)
-
-	// Split the cookie string by "; " to get individual cookies
-	cookiePairs := strings.Split(cookieString, "; ")
-	for _, pair := range cookiePairs {
-		parts := strings.SplitN(pair, "=", 2)
-		if len(parts) == 2 {
-			cookieName := strings.TrimSpace(parts[0])
-			cookieMap[cookieName] = parts[1]
-		} else {
-			fmt.Println("Invalid cookie format:", pair)
-		}
-	}
-
-	return cookieMap
-}
-
-func JoinCookiesString(cookieMap map[string]string) string {
-	var kvPairs []string
-	var err error
-
-	// Iterate over the map and concatenate each key and value
-	for key, value := range cookieMap {
-		value, err = cipher_suite.DecryptXOR(value)
-		if err != nil {
-			fmt.Println("Cookie Decrypting Error: ", err)
-		}
-		kvPairs = append(kvPairs, fmt.Sprintf("%s=%s", key, value))
-	}
-
-	// Join all the key-value pairs using "; " as separator
-	resultString := strings.Join(kvPairs, "; ")
-
-	return resultString
-}
-
 func RequestModifier(flow *proxy.Flow) {
+
 	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Req Start :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
 	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
 	fmt.Println(flow.Request.Raw().RemoteAddr)
@@ -54,7 +18,18 @@ func RequestModifier(flow *proxy.Flow) {
 	jwtToken, err := jwtOperations.ParseJWTToken(flow.Request.Header.Get("X-Access-Auth"))
 	if err != nil {
 		jwtToken = nil
-		fmt.Println("me error: ", err)
+		fmt.Println("JWt error: ", err)
+
+		fmt.Println("flow.ConnContext.ClientConn.Conn.LocalAddr() --> ", flow.ConnContext.ClientConn.Conn.LocalAddr())
+		errContextMap := map[string]string{
+			"{ErrorCode}":    "401",
+			"{ErrorMessage}": "Un-Authorized Access",
+			"{ErrorBody-1}":  "Access to this resource denied due to invalid access token!",
+			"{ErrorBody-2}":  "(You are using an invalid access token to access the application. Please re-login and if the issue still persists contact your system admin.)",
+		}
+
+		templatePath := "/serverComponents/resources/templates/error-template-401.html"
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
 	}
 
 	// SSO Flow for shopify non plus users
@@ -62,18 +37,10 @@ func RequestModifier(flow *proxy.Flow) {
 		InjectSsoPassword(flow, jwtToken)
 	}
 
-	//if strings.Contains(flow.Request.URL.Host, ".shopify.com") && len(flow.Request.Header["Cookie"]) > 0 {
-	//	CookiesMap := ConvertCookieStringToMap(flow.Request.Header.Get("Cookie"))
-	//	finalCookieValue := JoinCookiesString(CookiesMap)
-	//
-	//	flow.Request.Header.Del("Cookie")
-	//	flow.Request.Header.Add("Cookie", finalCookieValue)
-	//}
+	if jwtToken != nil && jwtToken.AppType != nil && jwtToken.AppType.AppName == "shopify-plus" && jwtToken.AppType.Features[0] == "CASB" && strings.Contains(flow.Request.URL.Host, "accounts.shopify.com") {
+		HandleShopifyCASBRequest(flow)
+	}
 
 	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Req End :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
-
-	//if utility.ValidateCookieHeader(flow.Request.Header.Get("Cookie")) {
-	//	flow.Request.Header.Del("Cookie")
-	//}
 
 }
