@@ -7,7 +7,6 @@ import (
 
 func ResponseModifier(flow *proxy.Flow) {
 	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Resp Start :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
-
-	HandleShopifyCASBResponse(flow)
+	BaseControllerShopify(flow, "response")
 	fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  Resp End :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
 }

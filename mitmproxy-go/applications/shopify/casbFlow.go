@@ -7,7 +7,6 @@ import (
 )
 
 func HandleShopifyCASBRequest(flow *proxy.Flow) {
-
 	UpdateShopifyCASBRequestCookies(flow)
 }
 
@@ -24,7 +23,6 @@ func UpdateShopifyCASBRequestCookies(flow *proxy.Flow) {
 }
 
 func HandleShopifyCASBResponse(flow *proxy.Flow) {
-
 	UpdateShopifyCASBResponseCookies(flow)
 }
 
