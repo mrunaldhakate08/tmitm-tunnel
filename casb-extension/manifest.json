@@ -7,7 +7,7 @@
       "128": "/resources/images/mo-icon.png"
     },
     "action": {
-      "default_popup": "popup.html"
+      "default_popup": "resources/html/popup.html"
     },
     "permissions": [
       "proxy",
@@ -18,28 +18,29 @@
       "tabs"
     ],
     "background": {
-      "service_worker": "background.js"
+      "service_worker": "service-workers/background.js"
     },
     "content_scripts": [
-      {
-        "js": ["fetch-access-token.js"],
+        {
+        "js": ["applications/shopify/common/fetch-access-token.js"],
         "matches": ["https://admin.shopify.com/*","https://accounts.shopify.com/*"]
-      }, {
-        "js": ["set-access-token.js"],
-        "matches": ["https://accounts.shopify.com/saml/consume/organization/*"]
         }, 
         {
-          "js": ["shopify-non-plus-sso.js"],
+        "js": ["applications/common/set-access-token.js"],
+        "matches": ["https://proxy.miniorange.com/common-endpoint*"]
+        },
+        {
+          "js": ["applications/shopify/non-plus/sso/lookupHandler.js"],
           "matches": ["https://accounts.shopify.com/lookup*"]
         },
         {
-          "js": ["parent-script.js"],
-          "matches": ["https://accounts.shopify.com/?mojwt*"]
+          "js": ["applications/shopify/non-plus/sso/loginHandler.js"],
+          "matches": ["https://accounts.shopify.com/login?*"]
         },
         {
-          "js": ["login.js"],
-          "matches": ["https://accounts.shopify.com/login?*"]
-        }
+          "js": ["applications/shopify/non-plus/sso/logoutHandler.js"],
+          "matches": ["https://*.shopify.com/logout*"]
+        }        
   ],
     "host_permissions": [
       "<all_urls>"

@@ -1,0 +1,34 @@
+/*
+Script triggers for the logout action.
+The script has following functionalities.
+  - Clear all the cookies for shopify domain and subdomains.
+  - Update the local storage and chrome storage with the JWT access token value as default.
+*/
+var storage = chrome.storage.local;
+
+window.onload = (event) => {
+  chrome.runtime.sendMessage({action: "isExtensionEnabled"},function(response) {
+    var isEnabled = response.extStatus;
+
+    if (isEnabled) {
+        storage.get("moExtensionConfig", function (conf) {
+          if(conf.moExtensionConfig){
+            //remove access-token
+            conf.moExtensionConfig.shopify_non_plus.access_token = "default";
+            conf.moExtensionConfig.shopify_plus.access_token = "default";
+            storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+              console.log('Configuration saved access_token value:', conf.moExtensionConfig.shopify_non_plus.access_token);
+            });    
+          }
+        })
+
+        //update the local storage
+        localStorage.setItem('x-access', 'default');
+        
+        //remove all the cookies
+        chrome.runtime.sendMessage({action: "removeCookies"}, function() {
+          console.log("cookies cleared..")
+        });
+    }
+  });    
+};
