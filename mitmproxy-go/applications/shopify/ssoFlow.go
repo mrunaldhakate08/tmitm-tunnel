@@ -40,6 +40,7 @@ func GetAccountCredentials(jwtToken *jwtOperations.ProxyToken) string {
 	fmt.Println("dataJson: ", jwtToken.Email)
 	customersArr := dataJson.Users
 
+	// mongoDb: Create a seprate collection for users and backlink data to application data and get the specific users.
 	for i := 0; i < len(customersArr); i++ {
 		if customersArr[i].UserName == jwtToken.Email {
 			decryptedPwd, err = cipher_suite.DecryptAES([]byte(envConfig.RetrieveAuthConfig().AesEncryptionKey), customersArr[i].Password, []byte(customersArr[i].IvKey))

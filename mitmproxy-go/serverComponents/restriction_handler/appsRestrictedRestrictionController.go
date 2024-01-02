@@ -1,15 +1,15 @@
 package restrictionHandler
 
 import (
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/jwt_operations"
-	"net/http"
 )
 
-func checkApplicationInRestrictedList(request *http.Request, config *jwtOperations.ProxyToken, appName string) *CasbAppAccess {
+func checkApplicationInRestrictedList(flow *proxy.Flow, config *jwtOperations.ProxyToken, appName string) *CasbAppAccess {
 	for i := 0; i < len(config.AppConfig.AppRestriction); i++ {
 		if appName == config.AppConfig.AppRestriction[i] {
 			for i := 0; i < len(config.RestrictionPolicies); i++ {
-				casbAccess, restrictionTemplate := EvaluateRestriction(request, config.RestrictionPolicies[i])
+				casbAccess, restrictionTemplate := EvaluateRestriction(flow, config.RestrictionPolicies[i])
 				if casbAccess == true {
 					return &CasbAppAccess{AppFound: true, Access: true, Template: nil}
 				} else {

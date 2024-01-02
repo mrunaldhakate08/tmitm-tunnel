@@ -1,20 +1,16 @@
 package utility
 
 import (
-	"crypto/sha512"
-	"encoding/base64"
-	"encoding/hex"
 	"fmt"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
-	"html/template"
 	"log"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"mitmproxy-go/serverComponents/cipher_suite"
 	"mitmproxy-go/storage/mongoDb/dbModels"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -39,120 +35,18 @@ func getUserEmail(request *http.Request) string {
 	}
 }
 
-func StringConvertor(value any) string {
-	return fmt.Sprintf("%v", value)
-}
-
 func LogsOutput(request *http.Request, filepath string, funcName string, description string, parameters string, err any) {
 	log.Println("\n > Time Stamp : ", time.Now().String(), " | ", getUserEmail(request), " | Site URL : ", request.URL, " | File Path : ", filepath, " | Function Name : ", funcName, " | Description : ", description, " | Parameters Passed : ", parameters, " | Error Message : ", err, "\n\n")
 }
 
-func GetClientIp(request *http.Request) string {
-	if request.Header.Get("X-Forwarded-For") != "" {
-		if strings.Contains(request.Header.Get("X-Forwarded-For"), ",") {
-			LogsOutput(request, "util/utility.go", "func GetClientIp(request *http.Request) string ", "Returning Remote Address as multiple IPs are found in X-forwarded-for Header", "Returning IP: "+request.RemoteAddr, "No error Found")
-			return request.RemoteAddr
+func GetClientIp(flow *proxy.Flow) string {
+	if flow.Request.Header.Get("X-Forwarded-For") != "" {
+		if strings.Contains(flow.Request.Header.Get("X-Forwarded-For"), ",") {
+			return flow.ConnContext.ClientConn.Conn.LocalAddr().String()
 		}
-		LogsOutput(request, "util/utility.go", "func GetClientIp(request *http.Request) string ", "Returning X-forwarded-for IP", "Returning IP: "+request.Header.Get("X-Forwarded-For"), "No error Found")
-		return request.Header.Get("X-Forwarded-For")
+		return flow.Request.Header.Get("X-Forwarded-For")
 	} else {
-		LogsOutput(request, "util/utility.go", "func GetClientIp(request *http.Request) string ", "Returning Remote Address IP", "Returning IP: "+request.RemoteAddr, "No error Found")
-		return request.RemoteAddr
-	}
-}
-
-func ExtractPathFromURL(path string, uuid string) string {
-	firstSlashIndex := strings.Index(path, "/")                                            // Find the index of the first '/'
-	secondSlashIndex := strings.Index(path[firstSlashIndex+1:], "/") + firstSlashIndex + 1 // Find the index of the second '/'
-	result := path[:secondSlashIndex]                                                      // Extract the substring from the beginning to the second '/'
-
-	if firstSlashIndex == 0 && secondSlashIndex == 0 {
-		return path
-	} else {
-		return result
-	}
-}
-
-func isPrivateIP(remoteAddr string) bool {
-	reqIp := strings.Split(remoteAddr, ":")
-	var ip net.IP
-
-	if len(reqIp) <= 2 {
-		ip = net.ParseIP(reqIp[0])
-	} else {
-		ip = net.ParseIP(remoteAddr)
-	}
-
-	return ip.IsPrivate()
-}
-
-func isLocalIP(request *http.Request) bool {
-	var reqIP string
-
-	if strings.Contains(request.RemoteAddr, "127.0.0.1") {
-		reqIP = "127.0.0.1"
-	} else {
-		reqIP = request.RemoteAddr
-	}
-
-	if reqIP == "127.0.0.1" || reqIP == "::1" {
-		return true
-	}
-
-	return false
-}
-
-func DecodeBase64Value(base64Key string) string {
-	keyBytes, err := base64.StdEncoding.DecodeString(base64Key)
-	if err != nil {
-		return "nil"
-	}
-
-	return string(keyBytes)
-}
-
-func GetBaseDomain(urlString string) string {
-	// Parse the URL
-	parsedURL, err := url.Parse(urlString)
-	if err != nil {
-		return ""
-	}
-
-	// Split the host into its subdomains
-	subdomains := strings.Split(parsedURL.Hostname(), ".")
-
-	// Get the base domain
-	baseDomain := ""
-	if len(subdomains) >= 2 {
-		baseDomain = "." + strings.Join(subdomains[len(subdomains)-2:], ".")
-	}
-
-	return baseDomain
-}
-
-func CalculateSHA512Hash(input string) (string, error) {
-	hash := sha512.New()
-	_, err := hash.Write([]byte(input))
-	if err != nil {
-		return "", err
-	}
-	hashValue := hash.Sum(nil)
-	hashHex := hex.EncodeToString(hashValue)
-	return hashHex, nil
-}
-
-// Implement renderTemplate function to render HTML templates
-func RenderTemplate(w http.ResponseWriter, templateName string, context map[string]interface{}) {
-	tmpl, err := template.ParseFiles(templateName)
-	if err != nil {
-		http.Error(w, "Error rendering template", http.StatusInternalServerError)
-		return
-	}
-
-	err = tmpl.Execute(w, context)
-	if err != nil {
-		http.Error(w, "Error executing template", http.StatusInternalServerError)
-		return
+		return flow.ConnContext.ClientConn.Conn.LocalAddr().String()
 	}
 }
 
@@ -223,18 +117,66 @@ func ConvertToShopifyUsersStruct(data bson.M) *dbModels.ShopifyNonPlus {
 	return documentStruct
 }
 
-func ValidateCookieHeader(headerValue string) bool {
-	// Define a regex pattern that includes all standard symbols and alphanumeric characters.
-	// Adjust the pattern to include any specific characters you want to allow.
-	pattern := `^[a-zA-Z0-9 %$#!@^&*(){}+=_-]+$`
+func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string {
+	cookieMap := make(map[string]string)
 
-	// Compile the regex pattern
-	regex, err := regexp.Compile(pattern)
-	if err != nil {
-		fmt.Println("Error compiling regex:", err)
-		return false
+	// Split the cookie string by "; " to get individual cookies
+	cookiePairs := strings.Split(cookieString, "; ")
+	for _, pair := range cookiePairs {
+		parts := strings.SplitN(pair, "=", 2)
+		if len(parts) == 2 {
+			cookieName := strings.TrimSpace(parts[0])
+			cookieMap[cookieName] = parts[1]
+		} else {
+			fmt.Println("Invalid cookie format:", pair)
+		}
 	}
 
-	// Check if the header value matches the pattern
-	return regex.MatchString(headerValue)
+	return cookieMap
+}
+
+func JoinRequestCookiesStringCASB(cookieMap map[string]string) string {
+	var kvPairs []string
+	var err error
+
+	// Iterate over the map and concatenate each key and value
+	for key, value := range cookieMap {
+		value, err = cipher_suite.DecryptXOR(value)
+		if err != nil {
+			fmt.Println("Cookie Decrypting Error: ", err)
+
+		} else {
+			kvPairs = append(kvPairs, fmt.Sprintf("%s=%s", key, value))
+		}
+	}
+
+	// Join all the key-value pairs using "; " as separator
+	resultString := strings.Join(kvPairs, "; ")
+
+	return resultString
+}
+
+func UpdateResponseCookieCASB(setCookieValue string) string {
+	splitCookieValue := strings.Split(setCookieValue, ";")
+	cookieValue := strings.Split(splitCookieValue[0], "=")
+	cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1])
+	splitCookieValue[0] = strings.Join(cookieValue, "=")
+
+	return strings.Join(splitCookieValue, "; ")
+}
+
+func UpdateResponseCookieArrCASB(setCookieArr []string) ([]string, bool) {
+	for i := 0; i < len(setCookieArr); i++ {
+		setCookieArr[i] = UpdateResponseCookieCASB(setCookieArr[i])
+	}
+	return setCookieArr, true
+}
+
+func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string) string {
+	// Replacing substrings
+	for key, value := range errContextMap {
+		fmt.Println(key, value)
+		templateString = strings.ReplaceAll(templateString, key, value)
+	}
+	return templateString
 }

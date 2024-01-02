@@ -21,9 +21,10 @@ type ProxyToken struct {
 }
 
 type ApplicationType struct {
-	AppName  string   `json:"name,omitempty"`
-	Features []string `json:"features,omitempty"`
+	AppName  string          `json:"name,omitempty"`
+	Features map[string]bool `json:"features,omitempty"`
 }
+
 type RestrictionPolicy struct {
 	Type          string   `json:"type,omitempty"`
 	Config        []string `json:"config,omitempty"`
