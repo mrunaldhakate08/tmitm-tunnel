@@ -1,12 +1,12 @@
 /*
-
 This script triggers for /login endpoint.
 The script is usually invokes if the lookup flow breaks due to captcha and browser loads the /login.
 The script has follwing functionality :
   - Get the password feild, fill it with random password and submit the form.   
-
 */
-const storage = chrome.storage.local;
+var storage = chrome.storage.local;
+
+//observe changes in the DOM and click on the login button as soon as the button is enabled
 function handleMutations(mutationsList, observer) {
     const LBtn = document.getElementsByClassName('ui-button ui-button--primary ui-button--full-width ui-button--size-large ui-button--has-hover-icon captcha__submit')[0];
     LBtn.click();
@@ -67,20 +67,24 @@ document.head.appendChild(styleElement);
 document.body.appendChild(divElement);
 }
 
+
+/*
+Check the extension status if enabled or not
+Check for the session cookies, if session exists disble the proxy.
+If session does not exists, enter the password automate the submit action
+/lookup is triggered before /login and proxy is enabled at lookupHandler.js if the session does not exists.
+*/
 window.onload = (event) => {
   chrome.runtime.sendMessage({action: "isExtensionEnabled"},function(response) {
     var isEnabled = response.extStatus;
     if (isEnabled) {
+
       //hide the form and display the loader
       appendLoaded();
 
-      var url = new URL(window.location.href);
-      let searchParams = new URLSearchParams(url.search);
-
-      chrome.runtime.sendMessage({action: "getCookies"}, function(response) {
+      chrome.runtime.sendMessage({action: "getCookies",domainName:"shopify.com"}, function(response) {
       }); 
         
-        let disableProxy=true;
         storage.get("session_exists", function(conf){
             if(conf.session_exists==true){
               chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {

@@ -1,4 +1,11 @@
+/**
+ * Handle all the storage related operations here.
+ * All the extension configurations will be set and updated into the storage here.
+ */
+
 var storage = chrome.storage.local;
+
+//default extension config
 extensionConfig = {
     shopify_plus: {
         enable: false,
@@ -30,49 +37,82 @@ extensionConfig = {
     }
 }
 
-chrome.runtime.onMessage.addListener(async function(request,sender,sendResponse){
-    console.log("worker.js");
-    if(request.action=="updateExtension"){
-        console.log("updating extension config....");
-        console.log("incoming config", request.data.config);
+var policy={}
+
+//fetch organization policies from the proxy server and update them into the moextension
+function fetchOrganizationPolicy(){
+    var domain = (document.getElementById('domain-input')).value;
+    // storage.get("moExtensionConfig", async function (conf) {
+        fetch('https://proxy.miniorange.com/fetch-policies',{
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                  },
+                  data:{
+                    "domain":domain,
+                  },
+            })
+                .then(response => response.json())
+                .then(data => {
+                policy = {}
+                setPolicyData(data.data)
+                storage.get("moExtensionConfig", function (conf) {
+                    for(const fetaures in policy){
+                        feature = fetaures.split('.');
+                        if(feature.length>1){
+                            conf.moExtensionConfig[feature[0]][feature[1]]['enable']=policy[fetaures];        
+                        }
+                        else {
+                            conf.moExtensionConfig[feature[0]]['enable']=policy[fetaures];        
+                        }
+                    }
+                    conf.moExtensionConfig.state.organization_policy_config.is_fetched = true;
+                    conf.moExtensionConfig.state.organization_policy_config.domain="google.com";
+                    storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+                        console.log('Updated extension config:',conf.moExtensionConfig);
+                    });
+                 // } 
+                });
+            })
+                .catch(error => {
+                console.error('Error fetching data:', error);
+            });
+}
+
+//set the policies fetched from the proxy server into the moextension
+function setPolicyData(data, parent=null){
+    for (const key in data){
+        if (data.hasOwnProperty(key)) {
+            index = parent ? `${parent}.${key}` : key
+            if (typeof data[key] === 'object' && data[key] !== null) {
+                setPolicyData(data[key], key);
+            } else {
+                policy[index] = data[key]
+                }
+            }      
+        }
     }
-});
 
-
-function setOrganizationPolicy(){
-    console.log("fetching organization policy....");
-    storage.get("moExtensionConfig", async function (conf) {
-        if(conf.moExtensionConfig){
-           conf.moExtensionConfig.state.organization_policy_config.is_fetched = true;
-           conf.moExtensionConfig.state.organization_policy_config.domain="google.com";
-           storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
-               console.log('Configuration saved...');
-               console.log('Updated extension config:',conf.moExtensionConfig);
-           });
-        } 
-       });
-}
-function setPolicy(attributeKey,value){
-    console.log("setting policy...", attributeKey, value);
-    var attrs = attributeKey.split('.');
-    storage.get("moExtensionConfig", async function (conf) {
-        if(conf.moExtensionConfig){
+//set the application configuration policy into moextension
+function configurePolicy(policies){
+    storage.get("moExtensionConfig", function (conf) {
+        Object.keys(policies).forEach(function(policykey){
+            var attrs = policykey.split('.');
             if(attrs.length ==1){
-                conf.moExtensionConfig[attrs[0]].enable = value
+                conf.moExtensionConfig[attrs[0]].enable = policies[policykey]
             }
-            else if(attrs.length ==2){
-                conf.moExtensionConfig[attrs[0]][attrs[1]].enable = value
+            if(attrs.length ==2){
+                conf.moExtensionConfig[attrs[0]][attrs[1]].enable = policies[policykey]
             }
-           storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
-               console.log('Configuration saved...');
-               console.log('Updated extension config:',conf.moExtensionConfig);
-           });
-        } 
-       });
+        })
+        storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+            console.log('Configuration saved...');
+        });  
+    }) 
 }
 
+//set extension power state in moextension
 function setIsEnabled(extensionstate){
-    console.log("switching power state",extensionstate);
     
     storage.get("moExtensionConfig", async function (conf) {
         if(conf.moExtensionConfig){
@@ -81,12 +121,20 @@ function setIsEnabled(extensionstate){
                 console.log("Configuration Updated");
             });
         }
-        console.log("conf",conf.moExtensionConfig);
     });
 }
 
+//reset extension config into storage
 function resetConfig(){
-    storage.set({ moExtensionConfig: extensionConfig }, () => {
-        console.log("Configuration reset");
+    storage.get("moExtensionConfig", async function (conf) {
+        if(conf.moExtensionConfig){
+            conf.moExtensionConfig = extensionConfig;
+            storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+                console.log("Configuration Updated");
+            });
+        }
     });
+    // storage.set({ moExtensionConfig: extensionConfig }, () => {
+    //     console.log("Configuration reset", extensionConfig);
+    // });
 }

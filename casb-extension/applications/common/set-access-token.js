@@ -1,71 +1,75 @@
-// Initializing the storage to set the Access token
-var storage = chrome.storage.local;
+function setAccessToken(requestFormData, tabid){
+    const accessToken = requestFormData.at[0];
+    const RelayState = requestFormData.rs[0];
+    const methodType = requestFormData.mt[0];
+    const applicationType = requestFormData.ta[0];
+    const actionUrl = requestFormData.au[0];
+    const SAMLResponseArr = requestFormData.sr[0];
+    const timestamp = requestFormData.ts[0];
+    const ifactor = requestFormData.iv[0];
 
-// We are targeting the window onload page event to get the value of JWT
-window.onload = (event) => {
-  var url = new URL(window.location.href);
-  let searchParams = new URLSearchParams(url.search);
-  storage.get("moExtensionConfig", function(config){
-    if(config.moExtensionConfig.state.is_extension_enabled == true){
 
-      document.body.style.display = 'none';
-
-      //call the common endpoint
-      chrome.runtime.sendMessage({action: "getAccessToken"},function(response) {
-        
-      if(response.data){
-        //Retrieve the values of query parameters
-        console.log(response.data);
-        let accessToken = response.data.MOjwt;
-        let SAMLResponse = response.data.SAMLResponse;
-
-        let RelayState = response.data.RelayState;
-        let actionUrl = response.data.ActionURL;
-        let applicationType = response.data.ApplicationType;
-        SAMLResponse = SAMLResponse.replace(/ /g, "+");
-        if(applicationType == "redirect"){
-            
-          if(config.moExtensionConfig.shopify_non_plus.sso.enable == true || config.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || config.moExtensionConfig.shopify_non_plus.casb.enable == true){
-            config.moExtensionConfig.shopify_non_plus.access_token = accessToken;
-            window.location.href =actionUrl;
-          }
-        }
-        if(applicationType == "post"){
-          if(config.moExtensionConfig.shopify_plus.enable == true){
-            config.moExtensionConfig.shopify_plus.access_token = accessToken;
-          }
-          if(config.moExtensionConfig.google.enable == true){
-            config.moExtensionConfig.google.access_token = accessToken;
-          }
-          
-          // Inject script to make a form POST
-          const form = document.createElement('form');
-          form.method = 'post';
-          form.action = actionUrl; // URL without query parameters
-    
-          // Create hidden fields
-          const createHiddenField = (name, value) => {
-            const hiddenField = document.createElement('input');
-            hiddenField.type = 'hidden';
-            hiddenField.name = name;
-            hiddenField.value = value;
-            return hiddenField;
-          };
-    
-          // Append hidden fields to the form
-          form.appendChild(createHiddenField('SAMLResponse', SAMLResponse));
-          form.appendChild(createHiddenField('RelayState', RelayState));
-    
-          document.body.appendChild(form);
-          form.submit();
-        }
-      }
-      });
-  
+    if(applicationType != undefined){
+      saveAccessToken(applicationType, accessToken);
+    }else{
+      console.log("Application type not found");
     }
-  });
-  }
-// };
 
+    if(methodType.toLowerCase() == "get"){
+      setTimeout(function() {
+        chrome.tabs.update(tabid, { url: actionUrl });
+      }, 5000);
+    }
+    if(methodType.toLowerCase() == "post"){
+      
+      //get jump factor
+      if(timestamp[ifactor] %9 ==0){
+        jump = (timestamp[ifactor]+ifactor)%9;
+      }else{
+        jump = timestamp[ifactor];
+      }
+      
+      samlData = getSAMLResponseStr(SAMLResponseArr,jump);
+      samlData = samlData.replace(/ /g, "+");
+      // Inject script to make a form POST
+      const form = document.createElement('form');
+      form.method = 'post';
+      form.action = actionUrl; // URL without query parameters
+      // Create hidden fields
+      const createHiddenField = (name, value) => {
+        const hiddenField = document.createElement('input');
+        hiddenField.type = 'hidden';
+        hiddenField.name = name;
+        hiddenField.value = value;
+        return hiddenField;
+      };
+      // Append hidden fields to the form
+      form.appendChild(createHiddenField('SAMLResponse', samlData));
+      form.appendChild(createHiddenField('RelayState', RelayState));
+      document.body.appendChild(form);
+      form.submit();
+    }
+}
 
+  //reorder saml resposne
+function getSAMLResponseStr(SAMLResponseArr,jump){
+    const srdata='';
+    if (SAMLResponseArr.length !== 10) {
+        throw new Error("Array must contain exactly 10 elements");
+    }
+    for (let i = 0; i < 9; i++) {
+        const newPosition = (i + 9 - jump % 9) % 9;
+        srdata =srdata+ SAMLResponseArr[i];
+    }
+    srdata =srdata+ SAMLResponseArr[9];
+    return srdata;
+}
 
+  //set the access token with the application type
+function saveAccessToken(applicationType, accessToken){
+    storage.get("moExtensionConfig", function(config){
+      config.moExtensionConfig[applicationType].access_token = accessToken;
+      storage.set({ moExtensionConfig: config.moExtensionConfig }, () => {
+      });
+      })
+}

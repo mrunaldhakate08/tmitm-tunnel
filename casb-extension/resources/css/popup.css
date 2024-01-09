@@ -324,7 +324,7 @@ a {
   align-items: flex-start;
   margin-bottom: 10px;
   color: #1D3D59 !important;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
   font-family: poppins;
   font-size: 16px;
   letter-spacing: 0.48px;
@@ -413,4 +413,37 @@ a {
 
 .suboptions{
   display: none;
+}
+
+.mo-message{
+  /* text-shadow: 0px 0px 1px #1D3D59; */
+  font-family: poppins;
+  font-size: 14px;
+  font-weight: 300;
+  letter-spacing: 0.40px;
+  text-align: center;
+}
+
+.message-wrapper{
+  background-color: aliceblue;
+}
+.message-warn-wrapper{
+  background-color: #f8928ce0;
+}
+.message-succes-wrapper{
+  background-color: rgb(0 255 34 / 24%);
+}
+.wrapper{
+  /* border: 1px solid rgba(29, 61, 89, 0.58); */
+  border-radius: 3px;
+  justify-content: center;
+  display: flex;
+}
+
+.child-toggle{
+  right: 30px !important;
+}
+
+.parent-toggle{
+  font-size:16px !important;
 }

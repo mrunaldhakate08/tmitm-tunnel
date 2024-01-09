@@ -1,3 +1,7 @@
+/*
+Script will keep the access token value in chrome extension storage and local storge in sync with each other
+*/
+
 // Initializing the storage to set the Access token
 var storage = chrome.storage.local;
 
@@ -5,27 +9,28 @@ var storage = chrome.storage.local;
 window.onload = (event) => {
 
   //update session status
-  chrome.runtime.sendMessage({action: "getCookies"}, function(response) {
+  chrome.runtime.sendMessage({action: "getCookies",domainName:"shopify.com"}, function(response) {
   });
   var storedValue = localStorage.getItem('x-access');
     
   console.log("storedValue: ",storedValue)
 
   storage.get("moExtensionConfig", async function (conf) {
-    if (conf.moExtensionConfig.shopify_non_plus.sso.access_token == "default" && storedValue != null ){
-      extensionConfig = {
-        shopify_non_plus: {
-            access_token:storedValue,
-        }
-      }
-      storage.set({ moExtensionConfig: extensionConfig }, () => {
-        console.log('Configuration saved', storedValue);
-        console.log('Updated extension config:',extensionConfig);
+    if (conf.moExtensionConfig.shopify_non_plus.enable ==true && conf.moExtensionConfig.shopify_non_plus.access_token == "default" && storedValue != null ){
+      conf.moExtensionConfig.shopify_non_plus.access_token = storedValue; 
+      storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
       }); 
-    }
-    
+    }    
     if (conf.moExtensionConfig.shopify_non_plus.access_token != "default" && storedValue == null ){
       localStorage.setItem('x-access', conf.moExtensionConfig.shopify_non_plus.access_token);    
+    }
+    if (conf.moExtensionConfig.shopify_plus.enable ==true && conf.moExtensionConfig.shopify_plus.access_token == "default" && storedValue != null ){
+      conf.moExtensionConfig.shopify_plus.access_token = storedValue; 
+      storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+      }); 
+    }    
+    if (conf.moExtensionConfig.shopify_plus.access_token != "default" && storedValue == null ){
+      localStorage.setItem('x-access', conf.moExtensionConfig.shopify_plus.access_token);    
     }
   })
 

@@ -15,7 +15,8 @@
       "storage",
       "declarativeNetRequest",
       "cookies",
-      "tabs"
+      "tabs",
+      "webRequest"
     ],
     "background": {
       "service_worker": "service-workers/background.js"
@@ -24,10 +25,6 @@
         {
         "js": ["applications/shopify/common/fetch-access-token.js"],
         "matches": ["https://admin.shopify.com/*","https://accounts.shopify.com/*"]
-        }, 
-        {
-        "js": ["applications/common/set-access-token.js"],
-        "matches": ["https://proxy.miniorange.com/common-endpoint*"]
         },
         {
           "js": ["applications/shopify/non-plus/sso/lookupHandler.js"],

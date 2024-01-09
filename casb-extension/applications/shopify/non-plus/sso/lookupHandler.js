@@ -5,6 +5,10 @@ Before submitting the form, the script upadtes the session status in the chrome 
 
 var storage = chrome.storage.local;
 
+/*
+Observe changes in the DOM and incvoke the fuction for every changes made in the DOM.
+Once the submit button is enable automate submit action.
+*/
 function handleMutations(mutationsList, observer) {
   const loginForm = document.getElementById('login_form');
   if (loginForm) {
@@ -71,6 +75,9 @@ document.head.appendChild(styleElement);
 document.body.appendChild(divElement);
 }
 
+/*
+Get the extesion status, get the session status and enable/disble proxy accordingly.
+*/
 window.onload = (event) => {
   chrome.runtime.sendMessage({action: "isExtensionEnabled"},function(response) {
     var isEnabled = response.extStatus;
@@ -79,11 +86,12 @@ window.onload = (event) => {
         let searchParams = new URLSearchParams(url.search);
         storage.get(["session_exists","moExtensionConfig"], function(conf){
         console.log("conf", conf.moExtensionConfig);
-        if(conf.moExtensionConfig.shopify_non_plus.sso.enable ==true){
-          chrome.runtime.sendMessage({action: "getCookies"}, function(response) {
+
+        if(conf.moExtensionConfig.shopify_non_plus.sso.enable ==true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
+          chrome.runtime.sendMessage({action: "getCookies", domainName:"shopify.com"}, function(response) {
           }); 
-            let disableProxy=true;
-            storage.get("session_exists", function(conf){
+
+          storage.get("session_exists", function(conf){
               console.log("Session Status : ",conf.session_exists)
                 if(conf.session_exists==true){
                   chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
@@ -110,16 +118,18 @@ window.onload = (event) => {
 function observeDOM(){
   storage.get(["moExtensionConfig","session_exists"], function(conf){
     
-    if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.access_token == "default"){
-    
-      chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
-      });
-      window.location.href = "<IDP Login URL>"
-      return false;
-    }
-    const observer = new MutationObserver(handleMutations);
-    const config = { attributes: true,childList: true, subtree: true };
-    observer.observe(document.body, config);  
+    /*SP initiate flow handler */
+    // if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.access_token == "default"){
+    //   chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
+    //   });
+    //   window.location.href = conf.moExtensionConfig.ssoUrl
+    //   return false;
+    // }
+    if(conf.moExtensionConfig.shopify_non_plus.access_token != "default"){
+      const observer = new MutationObserver(handleMutations);
+      const config = { attributes: true,childList: true, subtree: true };
+      observer.observe(document.body, config);
+    }  
   });
   
 }

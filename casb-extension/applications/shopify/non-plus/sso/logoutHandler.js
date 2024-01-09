@@ -6,6 +6,10 @@ The script has following functionalities.
 */
 var storage = chrome.storage.local;
 
+
+/*
+Remove the session cookies from extension storage and local storage.
+*/
 window.onload = (event) => {
   chrome.runtime.sendMessage({action: "isExtensionEnabled"},function(response) {
     var isEnabled = response.extStatus;
@@ -17,7 +21,7 @@ window.onload = (event) => {
             conf.moExtensionConfig.shopify_non_plus.access_token = "default";
             conf.moExtensionConfig.shopify_plus.access_token = "default";
             storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
-              console.log('Configuration saved access_token value:', conf.moExtensionConfig.shopify_non_plus.access_token);
+              console.log('Configuration updated...');
             });    
           }
         })
@@ -26,7 +30,7 @@ window.onload = (event) => {
         localStorage.setItem('x-access', 'default');
         
         //remove all the cookies
-        chrome.runtime.sendMessage({action: "removeCookies"}, function() {
+        chrome.runtime.sendMessage({action: "removeCookies", domain:"shopify.com"}, function() {
           console.log("cookies cleared..")
         });
     }

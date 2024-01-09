@@ -34,10 +34,9 @@ const storage = chrome.storage.local;
 
 // Defining the Initial values for the extension configuration
 storage.get("moExtensionConfig",function(conf){
-  console.log(conf.moExtensionConfig)
   if(conf.moExtensionConfig == undefined){
     storage.set({ moExtensionConfig: extensionConfig }, () => {
-      console.log('Configuration updated..!!');
+      console.log('Configuration updated.');
     });    
   }
 });
@@ -45,9 +44,11 @@ storage.get("moExtensionConfig",function(conf){
 
 
 importScripts('./worker.js');
+importScripts('./../applications/common/set-access-token.js')
 
 shopifyCasbDomainList = ['*://admin.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*','*://accounts.shopify.com/*']
 
+//enable scap proxy script
 function FindProxyForURL(url, host) {
   shopifyProxyWildCard = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*"
   // use proxy for specific domains
@@ -58,49 +59,33 @@ function FindProxyForURL(url, host) {
   return "DIRECT";
 }
 
+//disable scap proxy script
 function disableProxyScript(url){
   return "DIRECT";
 } 
 
+//get the extension status
 chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
   if (request.action === "isExtensionEnabled") {
     storage.get("moExtensionConfig",function (conf) { 
-      var extStatus = conf.moExtensionConfig.state.is_extension_enabled == true;
-      console.log("extStatus",extStatus);
+      var extStatus = conf.moExtensionConfig.state.is_extension_enabled;
       sendResponse({ extStatus: extStatus });
     });
   }
   return true;
 });
 
-chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
-  if (request.action === "getAccessToken") {
-    storage.get("moExtensionConfig",function (conf) { 
-      if(conf.moExtensionConfig.state.is_extension_enabled == true){
-        fetch("<COMMON ENDPOINT>", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          data:{
-            "none":"none",
-          },
-          body: JSON.stringify(request.data),
-        })
-          .then(response => response.json())
-          .then(data => {
-            sendResponse({ success: true, data: data });
-          })
-          .catch(error => {
-            console.error(error);
-            sendResponse({ success: false, error: error.message });
-          });    
-      }
-      
-    });
-  }
-  return true;
-});
+//intercept the post request and get the data from request body
+chrome.webRequest.onBeforeRequest.addListener(
+  function (details) {
+    if (details.url.includes("/set-access-token") && details.method === "POST") {
+      moFormData=details.requestBody.formData;
+      setAccessToken(moFormData,details.tabId);
+    }
+  },
+  { urls: ["https://local.miniorange.com/set-access-token*"] },
+  ["requestBody"],
+);
 
 chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
   if (changeInfo.status === 'loading') {
@@ -108,15 +93,28 @@ chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
         if(conf.session_exists == true){
           disableScapProxy();
         }
+        //handle shopify non-plus
         if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.access_token !="default" && conf.moExtensionConfig.shopify_non_plus.access_token !=undefined ){
-          console.log("conf.session_exists",conf.session_exists);
-          console.log("conf.moExtensionConfig.shopify_non_plus.sso.access_token", conf.moExtensionConfig.shopify_non_plus.access_token);
-          enableScapProxy();
+          if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true){
+            enableScapProxy();
+          }
+        }
+        //handle shopify plus casb 
+        if(conf.session_exists != true && conf.moExtensionConfig.shopify_plus.access_token !="default" && conf.moExtensionConfig.shopify_plus.access_token !=undefined){
+          if(conf.moExtensionConfig.shopify_plus.enable == true){
+            enableScapProxy();
+          }
         }
     });    
   }
 });
 
+//disable the scap proxy if tabs are closed
+chrome.tabs.onRemoved.addListener(function(){
+  disableScapProxy();
+})
+
+//Listener for disabling scap proxy even on incognito window
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
   if(request.action == "disableProxy" ){
     chrome.proxy.settings.get(
@@ -132,6 +130,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
   }
 });
 
+//Listener for enabling scap proxy
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
   if(request.action == "enableProxy" ){
     enableScapProxy();
@@ -139,6 +138,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
   }
 });
 
+//Get cookies from the current active Tab cookie store and upadate the session status
 chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
   if (request.action == "getCookies") {
 
@@ -149,7 +149,7 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
     //get cookie store for current tab
     const storeWithTab = cookieStores.find(store => store.tabIds.includes(currentTabId));
     //get session status with the cookie store associated with active tab
-    const sessionStat = await getSessionStatus(storeWithTab.id);
+    const sessionStat = await getSessionStatus(storeWithTab.id, request.domainName);
     console.log("session status: ", sessionStat);
     //set session status in storage
     await setSessionStatInLocalStorage(sessionStat);
@@ -158,6 +158,8 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
   }
 });
 
+
+//remove cookies from current active tab cookie store
 chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
   if (request.action == "removeCookies") {
 
@@ -168,7 +170,7 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
     //get cookie store for current tab
     const storeWithTab = cookieStores.find(store => store.tabIds.includes(currentTabId));
     //get session status with the cookie store associated with active tab
-    await removeAllCookies(storeWithTab.id);
+    await removeAllCookies(storeWithTab.id, request.domain);
   
     sendResponse({ message: "Value stored successfully" });
   }
@@ -220,16 +222,13 @@ function updateHeader(value, urlPatterns) {
 chrome.tabs.onUpdated.addListener(function
   (tabId, changeInfo, tab) {
   storage.get(["moExtensionConfig","session_exists"], async function (conf) {
-    console.log(conf.moExtensionConfig);
-    if (conf.moExtensionConfig.shopify_plus.enable == true) {
+    if (conf.moExtensionConfig.shopify_plus.enable == true && conf.moExtensionConfig.shopify_plus.access_token != "default") {
       updateHeader(conf.moExtensionConfig.shopify_plus.access_token, shopifyCasbDomainList);
     }
-
-    if (conf.moExtensionConfig.shopify_non_plus.casb.enable == true ) {
+    else if (conf.moExtensionConfig.shopify_non_plus.casb.enable == true && conf.moExtensionConfig.shopify_non_plus.access_token !="default" ){
       updateHeader(conf.moExtensionConfig.shopify_non_plus.access_token, shopifyCasbDomainList);
     }
-
-    if(conf.session_exists == false && (conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true)){
+    else if(conf.session_exists == false && (conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true) && conf.moExtensionConfig.shopify_non_plus.access_token!="default"){
       updateHeader(conf.moExtensionConfig.shopify_non_plus.access_token, shopifyCasbDomainList);
     }
   })
