@@ -11,18 +11,18 @@ import (
 
 func getApplicationFlowConfigShopifyPlus(jwtToken *jwtOperations.ProxyToken) *shopifyPlusModel {
 	return &shopifyPlusModel{
-		cloudAccessSecurityBroker: jwtToken.AppType.Features["CASB"],
+		cloudAccessSecurityBroker: jwtToken.AppType.Features["casb"],
 	}
 }
 
 func getApplicationFlowConfigShopifyNonPlus(jwtToken *jwtOperations.ProxyToken) *shopifyNonPlusModel {
-	if (jwtToken.AppType.Features["SSO"] == false && jwtToken.AppType.Features["MSA"] == false && jwtToken.AppType.Features["CASB"] == false) || ((jwtToken.AppType.Features["SSO"] == false && jwtToken.AppType.Features["MSA"] == false) && jwtToken.AppType.Features["CASB"] == true) {
+	if (jwtToken.AppType.Features["sso"] == false && jwtToken.AppType.Features["multi_staff"] == false && jwtToken.AppType.Features["casb"] == false) || ((jwtToken.AppType.Features["SSO"] == false && jwtToken.AppType.Features["multi_staff"] == false) && jwtToken.AppType.Features["casb"] == true) {
 		return nil
 	} else {
 		return &shopifyNonPlusModel{
-			singleSignOn:              jwtToken.AppType.Features["SSO"],
-			multiStaffLogin:           jwtToken.AppType.Features["MSA"],
-			cloudAccessSecurityBroker: jwtToken.AppType.Features["CASB"],
+			singleSignOn:              jwtToken.AppType.Features["sso"],
+			multiStaffLogin:           jwtToken.AppType.Features["multi_staff"],
+			cloudAccessSecurityBroker: jwtToken.AppType.Features["casb"],
 		}
 	}
 }
@@ -74,9 +74,10 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string) {
 	switch flowType {
-	case "shopify-non-plus":
+	case "shopify_non_plus":
 		{
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken)
+			fmt.Println(flowConfig)
 			if flowConfig == nil {
 				// Throw misconfiguration error
 			}
@@ -93,13 +94,15 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 					InjectSsoPassword(flow, jwtToken)
 				}
 			} else if flowConfig.multiStaffLogin {
-				// Work on progress flow
+				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+					InjectMultiStaffCredentials(flow, jwtToken)
+				}
 				fmt.Println("Work on progress flow")
 			} else {
 				// Throw misconfig error
 			}
 		}
-	case "shopify-plus":
+	case "shopify_plus":
 		{
 			HandleShopifyCASBRequest(flow)
 		}
@@ -110,7 +113,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string) {
 
 	switch flowType {
-	case "shopify-non-plus":
+	case "shopify_non_plus":
 		{
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken)
 			if flowConfig == nil {
@@ -121,7 +124,7 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 				// Throw misconfig error
 			}
 		}
-	case "shopify-plus":
+	case "shopify_plus":
 		{
 			HandleShopifyCASBResponse(flow)
 		}
