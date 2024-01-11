@@ -30,15 +30,14 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 			}
 
 			allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0])
-
 			if !allowed {
-				resultRestrictionTemplate.RestrictionTemplateFile = ForbiddenRestrictionCasbTemplate
-				resultRestrictionTemplate.RestrictionContext = map[string]string{
+				context := map[string]string{
 					"{ErrorCode}":    "403",
 					"{ErrorMessage}": "Access Forbidden",
 					"{ErrorBody-1}":  "Access to this resource on this server is denied.",
-					"{ErrorBody-2}":  "Your connected network <span style=\"font-size: 3.4vh;\">(" + requestIP[0] + ")</span> which is not an whitelisted network",
+					"{ErrorBody-2}":  "Your connected network <span style=\"font-size: 2vh;\">(" + requestIP[0] + ")</span> which is not an whitelisted network",
 				}
+				resultRestrictionTemplate = &RestrictionTemplate{RestrictionTemplateFile: ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 			}
 		}
 	case "TIME":
@@ -49,13 +48,14 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				allowed = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl)
 
 				if !allowed {
-					resultRestrictionTemplate.RestrictionTemplateFile = ForbiddenRestrictionCasbTemplate
-					resultRestrictionTemplate.RestrictionContext = map[string]string{
+					context := map[string]string{
 						"{ErrorCode}":    "403",
 						"{ErrorMessage}": "Access Forbidden",
 						"{ErrorBody-1}":  "You are not Allowed to Access this resource in this time period.",
 						"{ErrorBody-2}":  "Allowed Time Period :&nbsp;<code style=\"color: red\">" + policy.Config[0] + " to " + policy.Config[1] + " (" + policy.Config[2] + ")</code>",
 					}
+					resultRestrictionTemplate = &RestrictionTemplate{RestrictionTemplateFile: ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
+
 				}
 			}
 		}
@@ -66,13 +66,14 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		}
 	default:
 		{
-			resultRestrictionTemplate.RestrictionTemplateFile = ForbiddenRestrictionCasbTemplate
-			resultRestrictionTemplate.RestrictionContext = map[string]string{
+			context := map[string]string{
 				"{ErrorCode}":    "403",
 				"{ErrorMessage}": "Access Forbidden",
 				"{ErrorBody-1}":  "You are not Allowed to Access this resource in this time period.",
 				"{ErrorBody-2}":  "Allowed Time Period :&nbsp;<code style=\"color: red\">" + policy.Config[0] + " to " + policy.Config[1] + " (" + policy.Config[2] + ")</code>",
 			}
+			resultRestrictionTemplate = &RestrictionTemplate{RestrictionTemplateFile: ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
+
 		}
 	}
 	return allowed, resultRestrictionTemplate

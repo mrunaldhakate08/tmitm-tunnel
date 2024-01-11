@@ -3,9 +3,11 @@ package shopify
 import (
 	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
+	"mitmproxy-go/utility"
 	"net/http"
 )
 
@@ -55,7 +57,7 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  "(You are using an invalid access token to access the application. Please re-login and if the issue still persists contact your system admin.)",
 		}
 
-		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+		templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
 	}
 
@@ -74,7 +76,7 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string) {
 	switch flowType {
-	case "shopify_non_plus":
+	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 		{
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken)
 			fmt.Println(flowConfig)
@@ -85,10 +87,12 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
 					InjectSsoPassword(flow, jwtToken)
 				}
-				HandleShopifyCASBRequest(flow)
+				HandleShopifyCASBRequest(flow, jwtToken)
 			} else if flowConfig.cloudAccessSecurityBroker && flowConfig.multiStaffLogin {
-				// Work on progress flow
-				fmt.Println("Work on progress flow")
+				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+					InjectMultiStaffCredentials(flow, jwtToken)
+				}
+				HandleShopifyCASBRequest(flow, jwtToken)
 			} else if flowConfig.singleSignOn {
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
 					InjectSsoPassword(flow, jwtToken)
@@ -97,14 +101,21 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
 					InjectMultiStaffCredentials(flow, jwtToken)
 				}
-				fmt.Println("Work on progress flow")
 			} else {
-				// Throw misconfig error
+				errContextMap := map[string]string{
+					"{ErrorCode}":    "401",
+					"{ErrorMessage}": "Un-Authorized Access",
+					"{ErrorBody-1}":  "Access to this resource denied due to un-authorized request!",
+					"{ErrorBody-2}":  "",
+				}
+
+				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
 			}
 		}
-	case "shopify_plus":
+	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
 		{
-			HandleShopifyCASBRequest(flow)
+			HandleShopifyCASBRequest(flow, jwtToken)
 		}
 	}
 
@@ -113,20 +124,28 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string) {
 
 	switch flowType {
-	case "shopify_non_plus":
+	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 		{
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken)
 			if flowConfig == nil {
 				// Throw misconfiguration error
 			} else if flowConfig.cloudAccessSecurityBroker {
-				HandleShopifyCASBResponse(flow)
+				HandleShopifyCASBResponse(flow, jwtToken)
 			} else {
-				// Throw misconfig error
+				errContextMap := map[string]string{
+					"{ErrorCode}":    "401",
+					"{ErrorMessage}": "Un-Authorized Access",
+					"{ErrorBody-1}":  "Access to this resource denied due to un-authorized request!",
+					"{ErrorBody-2}":  "",
+				}
+
+				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
 			}
 		}
-	case "shopify_plus":
+	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
 		{
-			HandleShopifyCASBResponse(flow)
+			HandleShopifyCASBResponse(flow, jwtToken)
 		}
 	}
 

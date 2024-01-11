@@ -1,11 +1,13 @@
 package ipRestriction
 
-import "strings"
+import (
+	"strings"
+)
 
 func IpRestrictionHandler(ipList []string, restrictIP bool, ip string) bool {
 	remoteAddr := strings.Split(ip, ":")[0]
 
-	if restrictIP == false {
+	if restrictIP == true {
 		for _, str := range ipList {
 			if str == remoteAddr {
 				return true

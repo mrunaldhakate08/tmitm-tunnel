@@ -1,13 +1,20 @@
 package shopify
 
 import (
+	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
 	"mitmproxy-go/utility"
 	"strings"
 )
 
-func HandleShopifyCASBRequest(flow *proxy.Flow) {
+func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	UpdateShopifyCASBRequestCookies(flow)
+	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, "")
+	if !access {
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
+	}
 }
 
 func UpdateShopifyCASBRequestCookies(flow *proxy.Flow) {
@@ -22,7 +29,7 @@ func UpdateShopifyCASBRequestCookies(flow *proxy.Flow) {
 	}
 }
 
-func HandleShopifyCASBResponse(flow *proxy.Flow) {
+func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	UpdateShopifyCASBResponseCookies(flow)
 }
 
