@@ -103,7 +103,7 @@ func GetQueryParam(encodedStr, key string) (string, bool) {
 	return currentValue, true
 }
 
-func ConvertToShopifyUsersStruct(data bson.M) *dbModels.ShopifyNonPlus {
+func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusProxy {
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
@@ -111,7 +111,35 @@ func ConvertToShopifyUsersStruct(data bson.M) *dbModels.ShopifyNonPlus {
 	}
 
 	// Unmarshal bytes to struct
-	var documentStruct *dbModels.ShopifyNonPlus
+	var documentStruct *dbModels.ShopifyNonPlusProxy
+	err = bson.Unmarshal(bytes, &documentStruct)
+
+	return documentStruct
+}
+
+func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
+	// Convert bson.M to bytes
+	bytes, err := bson.Marshal(data)
+	if err != nil {
+		fmt.Println(err)
+	}
+
+	// Unmarshal bytes to struct
+	var documentStruct dbModels.Customer
+	err = bson.Unmarshal(bytes, &documentStruct)
+
+	return documentStruct
+}
+
+func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGroup {
+	// Convert bson.M to bytes
+	bytes, err := bson.Marshal(data)
+	if err != nil {
+		fmt.Println(err)
+	}
+
+	// Unmarshal bytes to struct
+	var documentStruct dbModels.ShopifyNonPlusGroup
 	err = bson.Unmarshal(bytes, &documentStruct)
 
 	return documentStruct
