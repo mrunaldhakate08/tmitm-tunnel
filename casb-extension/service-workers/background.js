@@ -46,8 +46,7 @@ storage.get("moExtensionConfig",function(conf){
 importScripts('./worker.js');
 importScripts('./../applications/common/set-access-token.js')
 
-shopifyCasbDomainList = ['*://admin.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*','*://accounts.shopify.com/*']
-
+shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*','*://accounts.shopify.com/*']
 //enable scap proxy script
 function FindProxyForURL(url, host) {
   shopifyProxyWildCard = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*"
@@ -83,26 +82,29 @@ chrome.webRequest.onBeforeRequest.addListener(
       setAccessToken(moFormData,details.tabId);
     }
   },
-  { urls: ["https://local.miniorange.com/set-access-token*"] },
+  { urls: ["https://proxy.miniorange.com/set-access-token*"] },
   ["requestBody"],
 );
 
 chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
   if (changeInfo.status === 'loading') {
     storage.get(["moExtensionConfig","session_exists"], function(conf){
-        if(conf.session_exists == true){
-          disableScapProxy();
-        }
-        //handle shopify non-plus
-        if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.access_token !="default" && conf.moExtensionConfig.shopify_non_plus.access_token !=undefined ){
-          if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true){
-            enableScapProxy();
+        if(conf.moExtensionConfig.state.is_extension_enabled == true){
+          //keep scap proxy enabled for shopify casb
+          if(conf.session_exists == true && conf.moExtensionConfig.shopify_non_plus.casb.enable != true){
+            disableScapProxy();
           }
-        }
-        //handle shopify plus casb 
-        if(conf.session_exists != true && conf.moExtensionConfig.shopify_plus.access_token !="default" && conf.moExtensionConfig.shopify_plus.access_token !=undefined){
-          if(conf.moExtensionConfig.shopify_plus.enable == true){
-            enableScapProxy();
+          //handle shopify non-plus
+          if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.access_token !="default" && conf.moExtensionConfig.shopify_non_plus.access_token !=undefined ){
+            if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true){
+              enableScapProxy();
+            }
+          }
+          //handle shopify plus casb 
+          if(conf.session_exists != true && conf.moExtensionConfig.shopify_plus.access_token !="default" && conf.moExtensionConfig.shopify_plus.access_token !=undefined){
+            if(conf.moExtensionConfig.shopify_plus.enable == true){
+              enableScapProxy();
+            }
           }
         }
     });    
@@ -111,7 +113,11 @@ chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
 
 //disable the scap proxy if tabs are closed
 chrome.tabs.onRemoved.addListener(function(){
-  disableScapProxy();
+  storage.get(["moExtensionConfig"], function (conf) {
+    if(conf.moExtensionConfig.state.is_extension_enabled == true){
+      disableScapProxy();
+    }  
+  });
 })
 
 //Listener for disabling scap proxy even on incognito window
@@ -121,7 +127,11 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
       {'incognito': true},
       function(config) {
         if(config!=undefined && config.value.pacScript.data.includes("FindProxyForURL")){
-          disableScapProxy();
+          storage.get(["moExtensionConfig"], function (conf) {
+            if(conf.moExtensionConfig.state.is_extension_enabled == true){
+              disableScapProxy();
+            }  
+          });
           return true;
         }
       }
@@ -133,7 +143,11 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
 //Listener for enabling scap proxy
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
   if(request.action == "enableProxy" ){
-    enableScapProxy();
+    storage.get(["moExtensionConfig"], function (conf) {
+      if(conf.moExtensionConfig.state.is_extension_enabled == true){
+        enableScapProxy();
+      }  
+    });
     return true;
   }
 });

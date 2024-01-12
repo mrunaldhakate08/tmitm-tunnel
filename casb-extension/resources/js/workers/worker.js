@@ -120,6 +120,11 @@ function setIsEnabled(extensionstate){
             storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
                 console.log("Configuration Updated");
             });
+            if(extensionstate == false){
+                chrome.runtime.sendMessage({action: "disableProxy"}, function() {
+                    console.log('Proxy disabled!')
+                });
+            }
         }
     });
 }
