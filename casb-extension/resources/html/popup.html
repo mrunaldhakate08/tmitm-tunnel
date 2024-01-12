@@ -48,6 +48,11 @@
           </span>
           <span class="col-md-6 ms-4 mo-font-style os-option" data-os="macos">MacOS</span>
         </div>
+        <button type="button" class="btn btn-outline-secondary lowered-back-button custom-toggle ms-4 back-btn-link" style="display: none;">
+          <span class="align-middle">
+            <i class="fas fa-arrow-left"></i>&nbsp; Back
+          </span>
+        </button>
         <button type="button" class="btn mo-font-style mo-btn-base-inactive custom-s mo-next-btn mt-4 next-btn" index="1" disabled="true">Next <i class="fas fa-arrow-right icon-size"></i></button>
       </div>
     </div>
@@ -75,7 +80,8 @@
     <div class="col-2 d-flex align-items-center">
       <!-- Hamburger menu button -->
       <div class="hamburger-menu ms-3" id="ham-menus">
-        <img src="/resources/images/hamburger.png" alt="hamburger" width="24" height="26">
+        <img src="/resources/images/hamburger.png" id="open-menu" alt="hamburger" width="24" height="26">
+        <img src="/resources/images/close.png" id="close-menu" style="display: none;" alt="hamburger" width="24" height="26">
       </div>
     </div>
     <div class="col-8 d-flex justify-content-center align-items-center pt-2">
@@ -88,7 +94,7 @@
         <li><a href="#" id="app-config-link"><img src="/resources/images/settings.png" alt="Option 1" class="menu-icon"> <span> Application Configurations</span></a></li>
         <!-- <li><a href="#" id="app-fetch-link"><img src="/resources/images/consolidate.png" alt="Option 2" class="menu-icon"> Fetch Organization Policy</a></li> -->
         <li><a href="#" id="app-reselect-link"><img src="/resources/images/redo.png" alt="Option 3" class="menu-icon"> Reselect OS</a></li>
-        <li><a href="#" id="reset-settings"><img src="/resources/images/touchscreen.png" alt="Option 4" class="menu-icon"> Reset setting</a></li>
+        <li><a href="#" id="reset-settings"><img src="/resources/images/touchscreen.png" alt="Option 4" class="menu-icon"> Reset Setting</a></li>
         <li><a href="https://faq.miniorange.com/kb/reverse-proxy/" target="_blank"><img src="/resources/images/conversation.png" alt="Option 5" class="menu-icon"> FAQs</a></li>
       </ul>
     </div>
@@ -126,10 +132,10 @@
       <p class="mo-text mo-message align-items-center my-1" id="mo">Select your application configuration</p>
     </div>
     <div class="message-warn-wrapper wrapper mx-4 mb-2" id="configure-app-warn-wrap" style="display: none;">
-      <p class="mo-text mo-message align-items-center my-1 px-2" id="mo">Please select Shopify Plus or Shopify Non Plus</p>
+      <p class="mo-text mo-message align-items-center py-2 px-2" id="mo">Please select Shopify Plus or Shopify Non Plus</p>
     </div>
     <div class="message-succes-wrapper wrapper mx-4 mb-2" id="configure-app-success-wrap" style="display: none;">
-      <p class="mo-text mo-message align-items-center my-1" id="mo">Configuration saved sucessfully!</p>
+      <p class="mo-text mo-message align-items-center py-2" id="mo">Configuration saved sucessfully!</p>
     </div>
     <div class="mo-app-button mo-btn-base-inactive ms-4 pb-3">
       <img src="/resources/images/shopify.png" alt="Shopify" class="ms-3 mt-2" width="30" height="30">

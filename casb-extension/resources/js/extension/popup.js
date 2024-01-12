@@ -11,7 +11,9 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
         storage.get("moExtensionConfig", async function (conf) {
             if(conf.moExtensionConfig){
                 if(conf.moExtensionConfig.state.selected_os != "default" &&  conf.moExtensionConfig.state.organization_policy_config.is_fetched == "default"){
-                    showScreen(2);
+                    // showScreen(2);
+                    //temp change to skip fetch organization policy screen
+                    showScreen(3);
                 }
                 if(conf.moExtensionConfig.state.selected_os != "default" && conf.moExtensionConfig.state.organization_policy_config.is_fetched != "default"){
                     showScreen(3);
@@ -24,7 +26,13 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
                 }
                 if((conf.moExtensionConfig.state.organization_policy_config.domain != "default")){
                     (document.getElementById('domain-input')).value = conf.moExtensionConfig.state.organization_policy_config.domain;
-                }  
+                } 
+                if(conf.moExtensionConfig.state.selected_os !=="default"){
+                    //handle back buttons
+                    document.querySelectorAll('.back-btn-link').forEach(function(btn){
+                        btn.style.display='block'
+                    });
+                } 
             }
         });
     });
@@ -70,8 +78,10 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
         
         //hamburger controller
         document.getElementById('ham-menus').addEventListener('click', function (event) {
-            let options = document.getElementById('ham-menu');
-            options.style.display = (options.style.display === 'block') ? 'none' : 'block';
+            toggleOptionsMenu();
+            // options.style.display = (options.style.display === 'block') ? 'none' : 'block';
+            // hamCloseButton.style.display = options.style.display === 'block' ? 'block' : 'none';
+
         });
 
         //shows application configuration screen and load saved policies from chrome extension storage 
@@ -95,17 +105,24 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
 
         //reselect os
         document.getElementById('app-reselect-link').addEventListener('click', function (event) {
-            document.getElementById('ham-menu').style.display = "none";
-            event.preventDefault(); 
+            event.preventDefault();
             showScreen(1); 
+            document.querySelectorAll('.back-btn-link').forEach(function(btn){
+                btn.style.display='block';
+            });
         });
 
         //reset all selected configurations
         document.getElementById('reset-settings').addEventListener('click', function (event) {
             resetConfig();
             document.getElementById('ham-menu').style.display = "none";
+            hideOptionMenu();
             event.preventDefault(); 
-            showScreen(1); 
+            showScreen(1);
+            //handle back buttons
+            document.querySelectorAll('.back-btn-link').forEach(function(btn){
+                btn.style.display='none';
+            });
         });
         
         //opens the child toggle dropdown in application configuration
@@ -118,6 +135,13 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
                     sub_options.style.display = "block";
                 }
             })
+        });
+
+        //handle back buttons
+        document.querySelectorAll('.back-btn-link').forEach(function(btn){
+            btn.addEventListener('click', function(){
+                showScreen(3);
+            });
         });
 
         //fetches organization policy from proxy server
@@ -199,9 +223,6 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
           });
         })
 
-        const navBar = document.getElementById('ham-menus');
-        navBar.addEventListener('click', function (e) {
-        });
     });
     
     //show screens for next button
@@ -368,3 +389,27 @@ function setOs(t){
         });
     }
 }
+
+//handle hamburger option screen
+function toggleOptionsMenu(){
+    let options = document.getElementById('ham-menu');
+    let hamCloseButton = document.getElementById('close-menu');
+    let hamOpenButton = document.getElementById('open-menu');
+    console.log('options.style.display',options.style.display);
+    if(options.style.display === 'block'){
+        options.style.display = 'none';
+        hamCloseButton.style.display = 'none';
+        hamOpenButton.style.display = 'block';
+    }else{
+        options.style.display = 'block';
+        hamCloseButton.style.display = 'block';
+        hamOpenButton.style.display = 'none';
+    }
+}
+ 
+//hide hamburger option menu 
+function hideOptionMenu(){
+    document.getElementById('close-menu').style.display = 'none';
+    document.getElementById('open-menu').style.display = 'block';
+
+} 
