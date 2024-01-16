@@ -47,7 +47,12 @@ func GetGroupCredentials(jwtToken *jwtOperations.ProxyToken) (string, string) {
 	}
 	fmt.Println("appId: ", appId)
 
-	data := mongoDbQueries.MongoFindOne("shopifynonplusproxies", bson.M{"_id": appId})
+	data, err := mongoDbQueries.MongoFindOneWithProjection("shopifynonplusproxies", bson.M{"_id": appId, "users.group_name": groupDataJson.Identifier}, bson.M{"customer_id": 1, "users.$": 1})
+	if err != nil {
+		fmt.Println("error Occured while fetching group credentials: ", err)
+		return "", ""
+	}
+
 	fmt.Println("data : ", data)
 
 	dataJson := utility.ConvertToShopifyNonPlusProxiesStruct(data)
@@ -57,15 +62,10 @@ func GetGroupCredentials(jwtToken *jwtOperations.ProxyToken) (string, string) {
 	customerDataJson := utility.ConvertToCustomerStruct(customerData)
 	customersArr := dataJson.Users
 
-	// mongoDb: Create a seprate collection for users and backlink data to application data and get the specific users.
-	for i := 0; i < len(customersArr); i++ {
-		if customersArr[i].GroupName == groupDataJson.Identifier {
-			groupEmail = customersArr[i].Username
-			groupPassword, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[i].Password, []byte(customersArr[i].IvKey))
-			if err != nil {
-				groupPassword = ""
-			}
-		}
+	groupEmail = customersArr[0].Username
+	groupPassword, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[0].Password, []byte(customersArr[0].IvKey))
+	if err != nil {
+		groupPassword = ""
 	}
 
 	return groupEmail, groupPassword

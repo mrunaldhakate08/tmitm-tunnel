@@ -8,11 +8,14 @@ import (
 var staticEnv *StaticEnv
 
 type StaticEnv struct {
-	ShopifyNonPlusFlowKey string `mapstructure:"shopifyNonPlusFlowKey"`
-	ShopifyPlusFlowKey    string `mapstructure:"shopifyPlusFlowKey"`
-	GoogleFlowKey         string `mapstructure:"googleFlowKey"`
-	GoogleAppKey          string `mapstructure:"googleAppKey"`
-	ShopifyAppKey         string `mapstructure:"shopifyAppKey"`
+	ShopifyNonPlusFlowKey    string `mapstructure:"shopifyNonPlusFlowKey"`
+	ShopifyPlusFlowKey       string `mapstructure:"shopifyPlusFlowKey"`
+	GoogleFlowKey            string `mapstructure:"googleFlowKey"`
+	GoogleAppKey             string `mapstructure:"googleAppKey"`
+	ShopifyAppKey            string `mapstructure:"shopifyAppKey"`
+	FeatureNameKeyCasb       string `mapstructure:"featureNameKeyCasb"`
+	FeatureNameKeyMultiStaff string `mapstructure:"featureNameKeyMultiStaff"`
+	FeatureNameKeySso        string `mapstructure:"featureNameKeySso"`
 }
 
 func RetrieveStaticEnvConfig() *StaticEnv {

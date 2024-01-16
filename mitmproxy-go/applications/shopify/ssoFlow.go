@@ -35,7 +35,11 @@ func GetAccountCredentials(jwtToken *jwtOperations.ProxyToken) string {
 	}
 	fmt.Println("appId: ", appId)
 
-	data := mongoDbQueries.MongoFindOne("shopifynonplusproxies", bson.M{"_id": appId})
+	data, err := mongoDbQueries.MongoFindOneWithProjection("shopifynonplusproxies", bson.M{"_id": appId, "users.username": jwtToken.Email}, bson.M{"customer_id": 1, "users.$": 1})
+	if err != nil {
+		fmt.Println("Error Occurred in finding User: ", err)
+		return ""
+	}
 	fmt.Println("data : ", data)
 
 	dataJson := utility.ConvertToShopifyNonPlusProxiesStruct(data)
@@ -45,14 +49,9 @@ func GetAccountCredentials(jwtToken *jwtOperations.ProxyToken) string {
 	customerDataJson := utility.ConvertToCustomerStruct(customerData)
 	customersArr := dataJson.Users
 
-	// mongoDb: Create a seprate collection for users and backlink data to application data and get the specific users.
-	for i := 0; i < len(customersArr); i++ {
-		if customersArr[i].Username == jwtToken.Email {
-			decryptedPwd, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[i].Password, []byte(customersArr[i].IvKey))
-			if err != nil {
-				decryptedPwd = ""
-			}
-		}
+	decryptedPwd, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[0].Password, []byte(customersArr[0].IvKey))
+	if err != nil {
+		decryptedPwd = ""
 	}
 
 	return decryptedPwd

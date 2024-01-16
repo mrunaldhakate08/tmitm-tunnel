@@ -1,6 +1,9 @@
 staticEnv:
   shopifyNonPlusFlowKey: shopify_non_plus
-  shopifyPlusFlowKey: shopify_non_plus
+  shopifyPlusFlowKey: shopify_plus
   googleFlowKey: google
   shopifyAppKey: shopify
   googleAppKey: google
+  featureNameKeyCasb: casb
+  featureNameKeyMultiStaff: multi_staff
+  featureNameKeySso: sso

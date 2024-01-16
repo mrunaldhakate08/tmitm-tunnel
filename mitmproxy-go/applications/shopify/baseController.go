@@ -9,22 +9,23 @@ import (
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
 	"mitmproxy-go/utility"
 	"net/http"
+	"strings"
 )
 
 func getApplicationFlowConfigShopifyPlus(jwtToken *jwtOperations.ProxyToken) *shopifyPlusModel {
 	return &shopifyPlusModel{
-		cloudAccessSecurityBroker: jwtToken.AppType.Features["casb"],
+		cloudAccessSecurityBroker: jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyCasb],
 	}
 }
 
 func getApplicationFlowConfigShopifyNonPlus(jwtToken *jwtOperations.ProxyToken) *shopifyNonPlusModel {
-	if (jwtToken.AppType.Features["sso"] == false && jwtToken.AppType.Features["multi_staff"] == false && jwtToken.AppType.Features["casb"] == false) || ((jwtToken.AppType.Features["SSO"] == false && jwtToken.AppType.Features["multi_staff"] == false) && jwtToken.AppType.Features["casb"] == true) {
+	if (jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeySso] == false && jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyMultiStaff] == false && jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyCasb] == false) || ((jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeySso] == false && jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyMultiStaff] == false) && jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyCasb] == true) {
 		return nil
 	} else {
 		return &shopifyNonPlusModel{
-			singleSignOn:              jwtToken.AppType.Features["sso"],
-			multiStaffLogin:           jwtToken.AppType.Features["multi_staff"],
-			cloudAccessSecurityBroker: jwtToken.AppType.Features["casb"],
+			singleSignOn:              jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeySso],
+			multiStaffLogin:           jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyMultiStaff],
+			cloudAccessSecurityBroker: jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyCasb],
 		}
 	}
 }
@@ -115,6 +116,9 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 		}
 	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
 		{
+			if strings.HasPrefix(flow.Request.URL.Path, "/saml/consume/organization/") {
+				SamlRequestModifier(flow)
+			}
 			HandleShopifyCASBRequest(flow, jwtToken)
 		}
 	}
