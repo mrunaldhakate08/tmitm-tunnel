@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/storage/mongoDb/connection"
 )
@@ -47,4 +48,24 @@ func MongoFind(collection string, filter bson.M) []bson.M {
 		fmt.Println(err)
 	}
 	return result
+}
+
+func MongoFindOneWithProjection(collectionName string, filter bson.M, projection bson.M) (bson.M, error) {
+	// Access the collection
+	collection := connection.Client.Database(envConfig.RetrieveMongoDbConfig().MongoDbName).Collection(collectionName)
+
+	// Describe return type
+	var result bson.M
+
+	// Prepare options with projection
+	opts := options.FindOne().SetProjection(projection)
+
+	// Execute the findOne query with projection
+	err := collection.FindOne(context.Background(), filter, opts).Decode(&result)
+	if err != nil {
+		fmt.Println(err)
+		return result, nil
+	}
+
+	return result, nil
 }

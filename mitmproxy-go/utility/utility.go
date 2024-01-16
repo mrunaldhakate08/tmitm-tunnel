@@ -173,9 +173,8 @@ func JoinRequestCookiesStringCASB(cookieMap map[string]string) string {
 		if err != nil {
 			fmt.Println("Cookie Decrypting Error: ", err)
 
-		} else {
-			kvPairs = append(kvPairs, fmt.Sprintf("%s=%s", key, value))
 		}
+		kvPairs = append(kvPairs, fmt.Sprintf("%s=%s", key, value))
 	}
 
 	// Join all the key-value pairs using "; " as separator

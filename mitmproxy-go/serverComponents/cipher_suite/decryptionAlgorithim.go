@@ -30,6 +30,8 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 func DecryptXOR(encryptedData string) (string, error) {
 	data, err := base64.StdEncoding.DecodeString(encryptedData)
 	if err != nil {
+		fmt.Println("Handle this part")
+		fmt.Println(encryptedData)
 		return encryptedData, err
 	}
 

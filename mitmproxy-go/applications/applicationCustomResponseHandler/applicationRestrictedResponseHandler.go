@@ -9,7 +9,7 @@ import (
 )
 
 func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string) {
-	filePath := utility.GetWorkingDirectory() + templatePath
+	filePath := templatePath
 
 	// Read the file into a byte slice
 	data, err := ioutil.ReadFile(filePath)
@@ -23,7 +23,6 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 	//Replace the values in error template
 	bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap)
 
-	fmt.Printf(bodyContent)
 	// Create a new response
 	response := proxy.Response{
 		StatusCode: 200, // OK status

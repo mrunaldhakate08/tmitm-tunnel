@@ -14,7 +14,7 @@ type MoApiConfig struct {
 func RetrieveMoApiConfig() *MoApiConfig {
 	if loadedMoApiConfig == nil {
 		moApiConfig := &MoApiConfig{}
-		err := viper.UnmarshalKey("MoApiConfig", moApiConfig)
+		err := viper.UnmarshalKey("moApiConfig", moApiConfig)
 		if err != nil {
 			log.Fatalln("Error reading server config", err)
 		}
