@@ -19,3 +19,10 @@ function deleteFormPostData() {
     });
 }
 
+function checkWindow(){
+    return new Promise((resolve) => {
+        chrome.windows.getCurrent({ populate: true }, function (currentWindow) {
+            resolve(currentWindow.incognito)
+        });
+    });
+}

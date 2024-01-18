@@ -2,7 +2,8 @@
 extensionConfig = {
   shopify_plus: {
       enable: false,
-      access_token: "default"
+      access_token: "default",
+      private_window_access_token: "default"
   },
   shopify_non_plus: {
       casb: {
@@ -14,11 +15,13 @@ extensionConfig = {
       multi_staff:{
         enable: false,
       },
-      access_token: "default"
+      access_token: "default",
+      private_window_access_token: "default"
   },
   google:{
     enable:false,
-    access_token:"default"
+    access_token:"default",
+    private_window_access_token: "default"
   },
   state:{
     selected_os: "default",
@@ -82,26 +85,33 @@ chrome.webRequest.onBeforeRequest.addListener(
       setAccessToken(moFormData,details.tabId);
     }
   },
-  { urls: ["https://proxy.miniorange.com/set-access-token*"] },
+  { urls: ["https://poc.miniorange.com/set-access-token*"] },
   ["requestBody"],
 );
 
 chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
   if (changeInfo.status === 'loading') {
-    storage.get(["moExtensionConfig","session_exists"], function(conf){
+    storage.get(["moExtensionConfig","session_exists"], async function(conf){
         if(conf.moExtensionConfig.state.is_extension_enabled == true){
+          isIncognitoWindow = await checkWindow();
+          if(isIncognitoWindow == true){
+            varAccessToken="private_window_access_token";
+          }else{
+            varAccessToken="access_token";
+          }
+          
           //keep scap proxy enabled for shopify casb
           if(conf.session_exists == true && conf.moExtensionConfig.shopify_non_plus.casb.enable != true){
             disableScapProxy();
           }
           //handle shopify non-plus
-          if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.access_token !="default" && conf.moExtensionConfig.shopify_non_plus.access_token !=undefined ){
+          if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus[varAccessToken] !="default" && conf.moExtensionConfig.shopify_non_plus[varAccessToken] !=undefined ){
             if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true){
               enableScapProxy();
             }
           }
           //handle shopify plus casb 
-          if(conf.session_exists != true && conf.moExtensionConfig.shopify_plus.access_token !="default" && conf.moExtensionConfig.shopify_plus.access_token !=undefined){
+          if(conf.session_exists != true && conf.moExtensionConfig.shopify_plus[varAccessToken] !="default" && conf.moExtensionConfig.shopify_plus[varAccessToken] !=undefined){
             if(conf.moExtensionConfig.shopify_plus.enable == true){
               enableScapProxy();
             }
@@ -191,6 +201,13 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
 });
 
 
+chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
+  if(request.action == "checkIncognitoWindow"){
+    isIncognito = await checkWindow();
+    sendResponse({ isIncognitoWindow: isIncognito });
+  }
+})
+
 const defaultHeaderValue = 'default';
 
 function updateHeader(value, urlPatterns) {
@@ -236,14 +253,24 @@ function updateHeader(value, urlPatterns) {
 chrome.tabs.onUpdated.addListener(function
   (tabId, changeInfo, tab) {
   storage.get(["moExtensionConfig","session_exists"], async function (conf) {
-    if (conf.moExtensionConfig.shopify_plus.enable == true && conf.moExtensionConfig.shopify_plus.access_token != "default") {
-      updateHeader(conf.moExtensionConfig.shopify_plus.access_token, shopifyCasbDomainList);
+    //check if window is incognito window
+    isIncognitoWindow = await checkWindow();
+    if(isIncognitoWindow == true){
+      varAccessToken="private_window_access_token";
+    }else{
+      varAccessToken="access_token";
     }
-    else if (conf.moExtensionConfig.shopify_non_plus.casb.enable == true && conf.moExtensionConfig.shopify_non_plus.access_token !="default" ){
-      updateHeader(conf.moExtensionConfig.shopify_non_plus.access_token, shopifyCasbDomainList);
+    if (conf.moExtensionConfig.shopify_plus.enable == true && conf.moExtensionConfig.shopify_plus[varAccessToken] != "default") {
+      updateHeader(conf.moExtensionConfig.shopify_plus[varAccessToken], shopifyCasbDomainList);
     }
-    else if(conf.session_exists == false && (conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true) && conf.moExtensionConfig.shopify_non_plus.access_token!="default"){
-      updateHeader(conf.moExtensionConfig.shopify_non_plus.access_token, shopifyCasbDomainList);
+    else if (conf.moExtensionConfig.shopify_non_plus.casb.enable == true && conf.moExtensionConfig.shopify_non_plus[varAccessToken] !="default" ){
+      updateHeader(conf.moExtensionConfig.shopify_non_plus[varAccessToken], shopifyCasbDomainList);
+    }
+    else if(conf.session_exists == false && (conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true) && conf.moExtensionConfig.shopify_non_plus[varAccessToken]!="default"){
+      updateHeader(conf.moExtensionConfig.shopify_non_plus[varAccessToken], shopifyCasbDomainList);
+    }
+    else{
+      updateHeader('default', shopifyCasbDomainList);
     }
   })
 }
