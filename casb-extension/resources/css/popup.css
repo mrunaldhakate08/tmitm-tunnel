@@ -438,16 +438,12 @@ a {
   border: 1px solid #ccc;
 }
 .message-warn-wrapper{
-  background-color: #ff8888!important;
+  background: rgb(255 0 0 / 13%); 
+  color: red;
 }
 .message-succes-wrapper{
-  background-color: rgba(61, 255, 87, 0.712) !important;
-}
-.message-succes-wrapper p{
-  color: white !important;
-}
-.message-warn-wrapper p{
-  color: white !important;
+  background: rgb(0 255 34 / 24%); 
+  color : green;
 }
 
 .wrapper{
