@@ -7,14 +7,6 @@ chrome.storage.sync.get('formPostData', async function (data) {
         return;
     }
     
-    if (data.formPostData) {
-        console.log("Form Post Data:", data.formPostData);
-    } else {
-        console.log("No form post data found.");
-    }
-    
-        console.log("data.formPostData.SAMLResponse: ",data.formPostData.SAMLResponse)
-
         // Inject script to make a form POST
         const form = document.createElement('form');
         form.method = 'post';

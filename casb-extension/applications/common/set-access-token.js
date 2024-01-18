@@ -24,7 +24,7 @@ function setAccessToken(requestFormData, tabid){
     if(methodType.toLowerCase() == "post"){
       setTimeout(function() {
         saveFormPostData(SAMLResponseArr,RelayState,actionUrl)
-        chrome.tabs.update(tabid, { url: "https://local.miniorange.com/set-access-token?isAuthorized=true" });
+        chrome.tabs.update(tabid, { url: "https://proxy.miniorange.com/set-access-token?isAuthorized=true" });
     }, 5000);
 
     }
