@@ -78,9 +78,11 @@ window.onload = (event) => {
   chrome.runtime.sendMessage({action: "isExtensionEnabled"},function(response) {
     var isEnabled = response.extStatus;
     if (isEnabled) {
-
-      //hide the form and display the loader
-      appendLoaded();
+      const passwordInput = document.getElementById('account_password');
+      if (passwordInput) {
+        appendLoaded();
+        passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
+      }
 
       chrome.runtime.sendMessage({action: "getCookies",domainName:"shopify.com"}, function(response) {
       }); 
@@ -92,10 +94,6 @@ window.onload = (event) => {
             }
         });
         
-        const passwordInput = document.getElementById('account_password');
-        if (passwordInput) {
-          passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
-        }
         const LBtn = document.getElementsByClassName('ui-button ui-button--primary ui-button--full-width ui-button--size-large ui-button--has-hover-icon captcha__submit')[0];
         
         const observer = new MutationObserver(handleMutations);

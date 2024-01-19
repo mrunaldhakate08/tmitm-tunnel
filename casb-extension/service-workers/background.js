@@ -85,7 +85,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       setAccessToken(moFormData,details.tabId);
     }
   },
-  { urls: ["https://poc.miniorange.com/set-access-token*"] },
+  { urls: ["https://proxy.miniorange.com/set-access-token*"] },
   ["requestBody"],
 );
 
@@ -106,7 +106,7 @@ chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
           }
           //handle shopify non-plus
           if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus[varAccessToken] !="default" && conf.moExtensionConfig.shopify_non_plus[varAccessToken] !=undefined ){
-            if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true){
+            if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true){
               enableScapProxy();
             }
           }

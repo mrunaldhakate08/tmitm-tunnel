@@ -43,9 +43,6 @@ function saveAccessToken(applicationType, accessToken){
       }
       storage.set({ moExtensionConfig: config.moExtensionConfig }, () => {
       });
-      storage.get("moExtensionConfig", function(as){
-        console.log("moExtensionConfig", as.moExtensionConfig);
-      })
     })
   });
 }

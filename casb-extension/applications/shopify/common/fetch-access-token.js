@@ -11,6 +11,7 @@ window.onload = (event) => {
   //update session status
   chrome.runtime.sendMessage({action: "getCookies",domainName:"shopify.com"}, function(response) {
   });
+  //local storage is different for different windows
   var storedValue = localStorage.getItem('x-access');
     
   console.log("storedValue: ",storedValue)
@@ -19,7 +20,6 @@ window.onload = (event) => {
     chrome.runtime.sendMessage({action: "checkIncognitoWindow"}, function(response) {
       if(response.isIncognitoWindow == true){
         varAccessToken="private_window_access_token";
-        storedValue = localStorage.getItem('private-window-x-access');
       }else{
         varAccessToken="access_token";
       }
@@ -28,7 +28,7 @@ window.onload = (event) => {
         storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
         }); 
       }    
-      if (conf.moExtensionConfig.shopify_non_plus[varAccessToken] != "default" && storedValue == null ){
+      if (conf.moExtensionConfig.shopify_non_plus[varAccessToken] != "default" && (storedValue == null || storedValue == 'undefined') ){
         localStorage.setItem('x-access', conf.moExtensionConfig.shopify_non_plus[varAccessToken]);    
       }
       if (conf.moExtensionConfig.shopify_plus.enable ==true && conf.moExtensionConfig.shopify_plus[varAccessToken] == "default" && storedValue != null ){
@@ -36,7 +36,7 @@ window.onload = (event) => {
         storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
         }); 
       }    
-      if (conf.moExtensionConfig.shopify_plus[varAccessToken] != "default" && storedValue == null ){
+      if (conf.moExtensionConfig.shopify_plus[varAccessToken] != "default" && (storedValue == null || storedValue == 'undefined') ){
         localStorage.setItem('x-access', conf.moExtensionConfig.shopify_plus[varAccessToken]);    
       }
     });

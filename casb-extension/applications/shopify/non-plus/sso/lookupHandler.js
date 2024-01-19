@@ -125,15 +125,12 @@ function observeDOM(){
     //   window.location.href = conf.moExtensionConfig.ssoUrl
     //   return false;
     // }
-    console.log('observing DOM here')
     chrome.runtime.sendMessage({action: "checkIncognitoWindow"}, function(response) {
       if(response.isIncognitoWindow == true){
         varAccessToken="private_window_access_token";
       }else{
         varAccessToken="access_token";
       }
-      console.log("response.isIncognitoWindow",response.isIncognitoWindow);
-      console.log("conf.moExtensionConfig",conf.moExtensionConfig.shopify_non_plus[varAccessToken]);
       if(conf.moExtensionConfig.shopify_non_plus[varAccessToken] != "default"){
         const observer = new MutationObserver(handleMutations);
         const config = { attributes: true,childList: true, subtree: true };
