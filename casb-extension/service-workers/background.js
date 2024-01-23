@@ -275,3 +275,11 @@ chrome.tabs.onUpdated.addListener(function
   })
 }
 );
+
+//Listener to generate random password 
+chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
+  if(request.action == "generatePass" ){
+    const randomString = generateRandomString(request.length);
+    sendResponse({ 'pass' :randomString });
+  }
+});
