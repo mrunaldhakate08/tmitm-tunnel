@@ -32,9 +32,17 @@ function setAccessToken(requestFormData, tabid){
 
   //set the access token with the application type
 function saveAccessToken(applicationType, accessToken){
+  isIncognitoWindow = checkWindow();
+  chrome.windows.getCurrent({ populate: true }, function (currentWindow) {
     storage.get("moExtensionConfig", function(config){
-      config.moExtensionConfig[applicationType].access_token = accessToken;
+      if(currentWindow.incognito == true){
+        config.moExtensionConfig[applicationType].private_window_access_token = accessToken;  
+      }
+      else{
+        config.moExtensionConfig[applicationType].access_token = accessToken;
+      }
       storage.set({ moExtensionConfig: config.moExtensionConfig }, () => {
       });
-      })
+    })
+  });
 }

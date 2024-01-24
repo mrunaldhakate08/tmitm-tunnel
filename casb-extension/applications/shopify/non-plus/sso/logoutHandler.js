@@ -18,10 +18,17 @@ window.onload = (event) => {
         storage.get("moExtensionConfig", function (conf) {
           if(conf.moExtensionConfig){
             //remove access-token
-            conf.moExtensionConfig.shopify_non_plus.access_token = "default";
-            conf.moExtensionConfig.shopify_plus.access_token = "default";
-            storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
-              console.log('Configuration updated...');
+            chrome.runtime.sendMessage({action: "checkIncognitoWindow"}, function(response) {
+              if(response.isIncognitoWindow == true){
+                varAccessToken="private_window_access_token";
+              }else{
+                varAccessToken="access_token";
+              }
+              conf.moExtensionConfig.shopify_non_plus[varAccessToken] = "default";
+              conf.moExtensionConfig.shopify_plus[varAccessToken] = "default";
+              storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+                console.log('Configuration updated...');
+              });
             });    
           }
         })

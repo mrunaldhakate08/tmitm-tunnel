@@ -9,7 +9,8 @@ var storage = chrome.storage.local;
 extensionConfig = {
     shopify_plus: {
         enable: false,
-        access_token: "default"
+        access_token: "default",
+        private_window_access_token: "default"
     },
     shopify_non_plus: {
         casb: {
@@ -21,11 +22,13 @@ extensionConfig = {
         multi_staff:{
           enable: false,
         },
-        access_token: "default"
+        access_token: "default",
+        private_window_access_token: "default"
     },
     google:{
         enable:false,
-        access_token:"default"
+        access_token:"default",
+        private_window_access_token: "default"
     },
     state:{
       selected_os: "default",

@@ -19,3 +19,21 @@ function deleteFormPostData() {
     });
 }
 
+function checkWindow(){
+    return new Promise((resolve) => {
+        chrome.windows.getCurrent({ populate: true }, function (currentWindow) {
+            resolve(currentWindow.incognito)
+        });
+    });
+}
+
+function generateRandomString(length){
+    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()abcdefghijklmnopqrstuvwxyz';
+    let randomString = '';
+    for (let i = 0; i < length; i++) {
+      const randomIndex = Math.floor(Math.random() * characters.length);
+      randomString += characters.charAt(randomIndex);
+    }
+    return randomString;
+  
+}

@@ -104,7 +104,9 @@ window.onload = (event) => {
             
             const passwordInput = document.getElementById('account_password');
             if (passwordInput) {
-              passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
+                chrome.runtime.sendMessage({action: "generatePass", length:10}, function(responseString) {
+                  passwordInput.value = responseString.pass;
+                });
             }
             const continueBtn = document.getElementsByName('commit')[0];
             continueBtn.addEventListener('click', observeDOM);
@@ -125,11 +127,18 @@ function observeDOM(){
     //   window.location.href = conf.moExtensionConfig.ssoUrl
     //   return false;
     // }
-    if(conf.moExtensionConfig.shopify_non_plus.access_token != "default"){
-      const observer = new MutationObserver(handleMutations);
-      const config = { attributes: true,childList: true, subtree: true };
-      observer.observe(document.body, config);
-    }  
+    chrome.runtime.sendMessage({action: "checkIncognitoWindow"}, function(response) {
+      if(response.isIncognitoWindow == true){
+        varAccessToken="private_window_access_token";
+      }else{
+        varAccessToken="access_token";
+      }
+      if(conf.moExtensionConfig.shopify_non_plus[varAccessToken] != "default"){
+        const observer = new MutationObserver(handleMutations);
+        const config = { attributes: true,childList: true, subtree: true };
+        observer.observe(document.body, config);
+      }
+    });  
   });
   
 }
