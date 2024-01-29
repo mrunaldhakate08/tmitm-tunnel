@@ -76,11 +76,12 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string) {
+	fmt.Println("flowType - ", flowType)
 	switch flowType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 		{
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken)
-			fmt.Println(flowConfig)
+			fmt.Println("flowConfig: ", flowConfig)
 			if flowConfig == nil {
 				// Throw misconfiguration error
 			}
@@ -135,6 +136,8 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 				// Throw misconfiguration error
 			} else if flowConfig.cloudAccessSecurityBroker {
 				HandleShopifyCASBResponse(flow, jwtToken)
+			} else if flowConfig.singleSignOn || flowConfig.multiStaffLogin {
+				// Do nothing in this case
 			} else {
 				errContextMap := map[string]string{
 					"{ErrorCode}":    "401",
