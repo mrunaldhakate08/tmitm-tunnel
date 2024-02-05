@@ -93,7 +93,7 @@ window.onload = (event) => {
 
           storage.get("session_exists", function(conf){
               console.log("Session Status : ",conf.session_exists)
-                if(conf.session_exists==true){
+                if(conf.session_exists==true && conf.moExtensionConfig.shopify_non_plus.casb.enable !=true && conf.moExtensionConfig.shopify_plus.enable !=true){
                   chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
                   });
                 }else{
@@ -104,9 +104,9 @@ window.onload = (event) => {
             
             const passwordInput = document.getElementById('account_password');
             if (passwordInput) {
-                chrome.runtime.sendMessage({action: "generatePass", length:10}, function(responseString) {
-                  passwordInput.value = responseString.pass;
-                });
+                // chrome.runtime.sendMessage({action: "generatePass", length:10}, function(responseString) {
+                  passwordInput.value = "B1C9DSBalsg178493&*&*^CJBH";
+                // });
             }
             const continueBtn = document.getElementsByName('commit')[0];
             continueBtn.addEventListener('click', observeDOM);

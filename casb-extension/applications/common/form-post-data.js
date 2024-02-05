@@ -1,7 +1,8 @@
-let storage = chrome.storage.sync;
+let storage = chrome.storage.local;
 
 window.onload = async(event) => {
-chrome.storage.sync.get('formPostData', async function (data) {
+    chrome.storage.local.get('formPostData', async function (data) {
+        chrome.runtime.sendMessage({action: "enableProxy"}, function() {});
     if (chrome.runtime.lastError) {
         console.error("Error retrieving formPostData:", chrome.runtime.lastError);
         return;
@@ -23,6 +24,7 @@ chrome.storage.sync.get('formPostData', async function (data) {
         form.appendChild(createHiddenField('SAMLResponse', data.formPostData.SAMLResponse));
         form.appendChild(createHiddenField('RelayState', data.formPostData.RelayState));
         document.body.appendChild(form);
+        chrome.runtime.sendMessage({action: "deleteFormPostData"}, function() {});
         form.submit();
     });
 }

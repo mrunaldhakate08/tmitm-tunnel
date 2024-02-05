@@ -1,7 +1,8 @@
 const warning_msg="Please either select Shopify plus or Shopify Non-plus";
 const configuration_saved_msg="Configuration saved successfully";
 const configuration_msg="Please select your application Configuration";
-const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
+//windows installer dropbox uri
+const s3_uri="https://www.dropbox.com/scl/fi/awkgxnftrbm4su9ih5wnw/miniorange-cert-installer.msi?rlkey=nuo2n87tohrca7mlc6hp7qgw6&dl=0";
 
 
 (function () {
@@ -103,6 +104,13 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
             showScreen(3); 
         });
 
+        document.getElementById('save-conf-link').addEventListener('click', function (event) {
+            setPolicyConfig();
+            document.getElementById('ham-menu').style.display = "none";
+            hideOptionMenu();
+            showScreen(3); 
+        });
+
         //reselect os
         document.getElementById('app-reselect-link').addEventListener('click', function (event) {
             event.preventDefault();
@@ -155,6 +163,8 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
         // handle toggle changes
         document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
             toggle.addEventListener('change', function() {
+                chrome.runtime.sendMessage({ action: 'resetMOAccessToken' });
+                chrome.runtime.sendMessage({action:'disableProxy'})
                 success_msg_wrapper.style.display='block';
                 configure_app_wrapper.style.display='none';
                 setTimeout(() => { success_msg_wrapper.style.display = "none",configure_app_wrapper.style.display='block'; }, 3000);
@@ -205,6 +215,17 @@ const s3_uri="< S3_URL_FOR_CERT_INSTALLER_BINARY>";
                     if(attr.includes('multi_staff')){
                         if(document.getElementById('shopify_non_plus.sso').checked == true){
                                 document.getElementById('shopify_non_plus.sso').checked = false
+                        }
+                    }
+                    if(attr.includes('multi_staff') || attr.includes('sso')){
+                        if(toggle.checked == false && document.getElementById('shopify_non_plus.casb').checked == true){
+                            document.getElementById('shopify_non_plus.casb').checked = false
+                            document.getElementById('shopify_non_plus').checked = false
+                        }
+                    }
+                    if(attr.includes('casb') && toggle.checked ==true){
+                        if(document.getElementById('shopify_non_plus.sso').checked != true && document.getElementById('shopify_non_plus.multi_staff').checked != true){
+                            document.getElementById('shopify_non_plus.sso').checked = true
                         }
                     }
                     if(document.getElementById('shopify_plus').checked == true){
@@ -358,17 +379,13 @@ function getIpAddr(){
         currentIPText.innerHTML = 'Current IP: '+ data.ip;
       }
     })
-    .catch(error => {
-      console.error('Error fetching IP address:', error);
-      document.getElementById('ipAddress').innerText = 'Error';
-    });
 }
 
 //redirect user to download the cert installer binary
 function getBinary(){
     storage.get("moExtensionConfig", function (conf) {
         var os_type = conf.moExtensionConfig.state.selected_os;
-        window.open(s3_uri+'/'+os_type);
+        window.open(s3_uri);
     })
 }
 

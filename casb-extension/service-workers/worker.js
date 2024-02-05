@@ -92,3 +92,25 @@ function enableScapProxy(){
     });
   }
   
+
+//reset access token  
+function resetAccessToken(accessTokenType){
+  storage.get(["moExtensionConfig"], async function (conf) {
+    if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true){
+      conf.moExtensionConfig.shopify_non_plus[accessTokenType] = "default";
+      storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+          console.log("Configuration Updated");
+      });
+      storage.set({"overrideLocalStorage":true});
+    }
+    else if(conf.moExtensionConfig.shopify_plus.enable == true){
+      conf.moExtensionConfig.shopify_plus[accessTokenType] = "default";
+      storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+          console.log("Configuration Updated");
+      });
+      storage.set({"overrideLocalStorage":true});
+    }
+    
+    
+  })
+}

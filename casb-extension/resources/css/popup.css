@@ -460,3 +460,11 @@ a {
 .parent-toggle{
   font-size:16px !important;
 }
+
+.save-button{
+  width: 128px;
+  font-family: poppins;
+  font-size: 12px;
+  height: 36px;
+  padding-top: 4px;
+}

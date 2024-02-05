@@ -44,7 +44,12 @@ storage.get("moExtensionConfig",function(conf){
   }
 });
 
-
+//disable proxy if extension is turned off
+storage.get(["moExtensionConfig"], function (conf) {
+  if(conf.moExtensionConfig != undefined && conf.moExtensionConfig.state.is_extension_enabled != true){
+    disableScapProxy();
+  } 
+});
 
 importScripts('./worker.js');
 importScripts('./../applications/common/set-access-token.js')
@@ -52,7 +57,7 @@ importScripts('./../applications/common/set-access-token.js')
 shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*','*://accounts.shopify.com/*']
 //enable scap proxy script
 function FindProxyForURL(url, host) {
-  shopifyProxyWildCard = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*"
+  shopifyProxyWildCard = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com"
   // use proxy for specific domains
 
   if (shExpMatch(host, shopifyProxyWildCard))
@@ -89,19 +94,22 @@ chrome.webRequest.onBeforeRequest.addListener(
   ["requestBody"],
 );
 
+//enable proxy based on the the app configurations and flush the access token based on the session status
 chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
   if (changeInfo.status === 'loading') {
     storage.get(["moExtensionConfig","session_exists"], async function(conf){
-        if(conf.moExtensionConfig.state.is_extension_enabled == true){
-          isIncognitoWindow = await checkWindow();
-          if(isIncognitoWindow == true){
-            varAccessToken="private_window_access_token";
-          }else{
+        console.log("configurations", conf.moExtensionConfig)
+        //check incognito window status
+        isIncognitoWindow = await checkWindow();
+        if(isIncognitoWindow == true){
+          varAccessToken="private_window_access_token";
+        }else{
             varAccessToken="access_token";
-          }
-          
+        }
+
+        if(conf.moExtensionConfig.state.is_extension_enabled == true){
           //keep scap proxy enabled for shopify casb
-          if(conf.session_exists == true && conf.moExtensionConfig.shopify_non_plus.casb.enable != true){
+          if(conf.session_exists == true && conf.moExtensionConfig.shopify_non_plus.casb.enable != true && conf.moExtensionConfig.shopify_plus.enable !=true){
             disableScapProxy();
           }
           //handle shopify non-plus
@@ -114,38 +122,38 @@ chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
           if(conf.session_exists != true && conf.moExtensionConfig.shopify_plus[varAccessToken] !="default" && conf.moExtensionConfig.shopify_plus[varAccessToken] !=undefined){
             if(conf.moExtensionConfig.shopify_plus.enable == true){
               enableScapProxy();
+              updateHeader(conf.moExtensionConfig.shopify_plus[varAccessToken], shopifyCasbDomainList);
             }
           }
+        }else{
+          //disable proxy if extension is turned off
+          disableScapProxy();
         }
     });    
   }
 });
 
-//disable the scap proxy if tabs are closed
-chrome.tabs.onRemoved.addListener(function(){
-  storage.get(["moExtensionConfig"], function (conf) {
-    if(conf.moExtensionConfig.state.is_extension_enabled == true){
-      disableScapProxy();
-    }  
-  });
-})
-
 //Listener for disabling scap proxy even on incognito window
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
   if(request.action == "disableProxy" ){
-    chrome.proxy.settings.get(
-      {'incognito': true},
-      function(config) {
-        if(config!=undefined && config.value.pacScript.data.includes("FindProxyForURL")){
-          storage.get(["moExtensionConfig"], function (conf) {
-            if(conf.moExtensionConfig.state.is_extension_enabled == true){
-              disableScapProxy();
-            }  
-          });
-          return true;
+
+    //check if the user has enabled the extension in the incognito mode and set the incognito flag accordingly
+    chrome.extension.isAllowedIncognitoAccess(function (isAllowed){
+      var incognitoFlag = isAllowed ? true : false;
+      chrome.proxy.settings.get(
+        {'incognito': incognitoFlag},
+        function(config) {
+          if(config!=undefined && config.value.pacScript.data.includes("FindProxyForURL")){
+            storage.get(["moExtensionConfig"], function (conf) {
+              if(conf.moExtensionConfig.state.is_extension_enabled == true){
+                disableScapProxy();
+              }  
+            });
+            return true;
+          }
         }
-      }
-    );
+      );
+    })
     
   }
 });
@@ -271,6 +279,7 @@ chrome.tabs.onUpdated.addListener(function
     }
     else{
       updateHeader('default', shopifyCasbDomainList);
+      disableScapProxy();
     }
   })
 }
@@ -283,3 +292,36 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
     sendResponse({ 'pass' :randomString });
   }
 });
+
+//listener for the the reseting access token to default
+chrome.runtime.onMessage.addListener( async function(request){
+  if(request.action == "resetMOAccessToken"){
+    isIncognito = await checkWindow();
+    if(isIncognito == true){
+      varAccessToken="private_window_access_token";
+    }else{
+      varAccessToken="access_token";
+    }
+    resetAccessToken(varAccessToken);
+  }
+  return true
+});
+
+//reset access token on incognito window removal and disable proxy
+chrome.windows.onRemoved.addListener((windowId) => {
+  chrome.windows.getAll({}, (windows) => {
+    //filter only incognito windows
+    const remainingIncognitoWindows = windows.filter(window => window.incognito).length;
+    if (remainingIncognitoWindows == 0) {
+      resetAccessToken("private_window_access_token");
+      disableScapProxy();
+    }
+  });
+});
+
+chrome.runtime.onMessage.addListener(async function(request){
+  if(request.action == "deleteFormPostData"){
+    deleteFormPostData();
+  }
+  return true;
+})
