@@ -24,7 +24,7 @@ func LoadServerConfig() *Config {
 	flag.BoolVar(&config.Version, "version", false, "show version")
 	flag.StringVar(&config.Addr, "addr", envConfig.RetrieveServerConfig().TcpPort, "proxy listen addr")
 	flag.StringVar(&config.WebAddr, "web_addr", envConfig.RetrieveServerConfig().WebsocketPort, "web interface listen addr")
-	flag.BoolVar(&config.Ssl_insecure, "ssl_insecure", false, "not verify upstream server SSL/TLS certificates.")
+	flag.BoolVar(&config.Ssl_insecure, "ssl_insecure", true, "not verify upstream server SSL/TLS certificates.")
 	flag.StringVar(&config.Dump, "dump", "", "dump filename")
 	flag.IntVar(&config.DumpLevel, "dump_level", 1, "dump level: 0 - header, 1 - header + body")
 	flag.StringVar(&config.MapperDir, "mapper_dir", "", "mapper files dirpath")

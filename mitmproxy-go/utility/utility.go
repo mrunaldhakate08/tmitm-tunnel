@@ -6,7 +6,6 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"log"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/cipher_suite"
 	"mitmproxy-go/storage/mongoDb/dbModels"
 	"net/http"
 	"net/url"
@@ -50,12 +49,35 @@ func GetClientIp(flow *proxy.Flow) string {
 	}
 }
 
-func GetCookieValue(request *http.Request, cookieName string) (string, error) {
-	cookie, err := request.Cookie(cookieName)
-	if err != nil {
-		return "", err
+func ParseCookieString(cookieString string) map[string]string {
+	cookieMap := make(map[string]string)
+	cookies := strings.Split(cookieString, "; ")
+
+	if len(cookies) <= 1 {
+		return nil
 	}
-	return cookie.Value, nil
+
+	for _, cookiePair := range cookies {
+		cookieParts := strings.SplitN(cookiePair, "=", 2)
+		key := cookieParts[0]
+		value, err := url.QueryUnescape(cookieParts[1])
+		if err != nil {
+			panic(err) // Handle errors appropriately
+		}
+		cookieMap[key] = value
+	}
+
+	return cookieMap
+}
+
+func BuildCookieString(cookieMap map[string]string) string {
+	cookiePairs := make([]string, 0, len(cookieMap))
+	for key, value := range cookieMap {
+		encodedValue := url.QueryEscape(value)
+		cookiePair := fmt.Sprintf("%s=%s", key, encodedValue)
+		cookiePairs = append(cookiePairs, cookiePair)
+	}
+	return strings.Join(cookiePairs, "; ")
 }
 
 func ConvertStringToObjectId(objectId string) primitive.ObjectID {
@@ -143,60 +165,6 @@ func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGro
 	err = bson.Unmarshal(bytes, &documentStruct)
 
 	return documentStruct
-}
-
-func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string {
-	cookieMap := make(map[string]string)
-
-	// Split the cookie string by "; " to get individual cookies
-	cookiePairs := strings.Split(cookieString, "; ")
-	for _, pair := range cookiePairs {
-		parts := strings.SplitN(pair, "=", 2)
-		if len(parts) == 2 {
-			cookieName := strings.TrimSpace(parts[0])
-			cookieMap[cookieName] = parts[1]
-		} else {
-			fmt.Println("Invalid cookie format:", pair)
-		}
-	}
-
-	return cookieMap
-}
-
-func JoinRequestCookiesStringCASB(cookieMap map[string]string) string {
-	var kvPairs []string
-	var err error
-
-	// Iterate over the map and concatenate each key and value
-	for key, value := range cookieMap {
-		value, err = cipher_suite.DecryptXOR(value)
-		if err != nil {
-			fmt.Println("Cookie Decrypting Error: ", err)
-
-		}
-		kvPairs = append(kvPairs, fmt.Sprintf("%s=%s", key, value))
-	}
-
-	// Join all the key-value pairs using "; " as separator
-	resultString := strings.Join(kvPairs, "; ")
-
-	return resultString
-}
-
-func UpdateResponseCookieCASB(setCookieValue string) string {
-	splitCookieValue := strings.Split(setCookieValue, ";")
-	cookieValue := strings.Split(splitCookieValue[0], "=")
-	cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1])
-	splitCookieValue[0] = strings.Join(cookieValue, "=")
-
-	return strings.Join(splitCookieValue, "; ")
-}
-
-func UpdateResponseCookieArrCASB(setCookieArr []string) ([]string, bool) {
-	for i := 0; i < len(setCookieArr); i++ {
-		setCookieArr[i] = UpdateResponseCookieCASB(setCookieArr[i])
-	}
-	return setCookieArr, true
 }
 
 func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string) string {

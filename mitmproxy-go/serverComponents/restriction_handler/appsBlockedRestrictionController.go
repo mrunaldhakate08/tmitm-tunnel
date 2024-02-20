@@ -2,16 +2,17 @@ package restrictionHandler
 
 import (
 	"mitmproxy-go/serverComponents/jwt_operations"
+	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 )
 
-func checkApplicationInBlockedList(tokenConfig *jwtOperations.ProxyToken, appName string) *CasbAppAccess {
+func checkApplicationInBlockedList(tokenConfig *jwtOperations.ProxyToken, appName string) *restrictionStructures.CasbAppAccess {
 	for i := 0; i < len(tokenConfig.AppConfig.AppsBlocked); i++ {
 		if appName == tokenConfig.AppConfig.AppsBlocked[i] {
-			return &CasbAppAccess{
+			return &restrictionStructures.CasbAppAccess{
 				AppFound: true,
 				Access:   false,
-				Template: &RestrictionTemplate{
-					RestrictionTemplateFile: ForbiddenRestrictionCasbTemplate,
+				Template: &restrictionStructures.RestrictionTemplate{
+					RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate,
 					RestrictionContext: map[string]string{
 						"{ErrorCode}":    "403",
 						"{ErrorMessage}": "Forbidden Access",
@@ -22,5 +23,5 @@ func checkApplicationInBlockedList(tokenConfig *jwtOperations.ProxyToken, appNam
 			}
 		}
 	}
-	return &CasbAppAccess{AppFound: false, Access: false, Template: nil}
+	return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: nil}
 }

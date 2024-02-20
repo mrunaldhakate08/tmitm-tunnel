@@ -1,10 +1,12 @@
-package restrictionHandler
+package restrictionStructures
 
 import "mitmproxy-go/utility"
 
 type RestrictionTemplate struct {
 	RestrictionTemplateFile string
 	RestrictionContext      map[string]string
+	BodyInjection           [][]byte
+	IsBodyInjection         bool
 }
 
 type CasbAppAccess struct {

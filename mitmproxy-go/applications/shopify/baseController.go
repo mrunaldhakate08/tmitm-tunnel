@@ -6,7 +6,7 @@ import (
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
-	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
+	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/utility"
 	"net/http"
 	"strings"
@@ -46,7 +46,10 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		CASB requires cookie encryption
 	*/
 
-	jwtToken, err := jwtOperations.ParseJWTToken(flow.Request.Header.Get("X-Access-Auth"))
+	var jwtToken *jwtOperations.ProxyToken
+	var err error
+
+	jwtToken, err = jwtOperations.ParseJWTToken(flow.Request.Header.Get("X-Access-Auth"))
 	if err != nil {
 		jwtToken = nil
 		fmt.Println("JWt error: ", err)
@@ -58,29 +61,31 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  "(You are using an invalid access token to access the application. Please re-login and if the issue still persists contact your system admin.)",
 		}
 
-		templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
-	}
+	} else {
 
-	switch webCycleType {
-	case "request":
-		{
-			requestHandler(flow, jwtToken, jwtToken.AppType.AppName)
-		}
-	case "response":
-		{
-			responseHandler(flow, jwtToken, jwtToken.AppType.AppName)
+		switch webCycleType {
+		case "request":
+			{
+				requestHandler(flow, jwtToken, jwtToken.AppType.AppName)
+			}
+		case "response":
+			{
+				responseHandler(flow, jwtToken, jwtToken.AppType.AppName)
+			}
 		}
 	}
 
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string) {
+	fmt.Println("flowType - ", flowType)
 	switch flowType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 		{
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken)
-			fmt.Println(flowConfig)
+			fmt.Println("flowConfig: ", flowConfig)
 			if flowConfig == nil {
 				// Throw misconfiguration error
 			}
@@ -135,6 +140,8 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 				// Throw misconfiguration error
 			} else if flowConfig.cloudAccessSecurityBroker {
 				HandleShopifyCASBResponse(flow, jwtToken)
+			} else if flowConfig.singleSignOn || flowConfig.multiStaffLogin {
+				// Do nothing in this case
 			} else {
 				errContextMap := map[string]string{
 					"{ErrorCode}":    "401",

@@ -4,6 +4,7 @@ staticEnv:
   googleFlowKey: google
   shopifyAppKey: shopify
   googleAppKey: google
+  atlassianAppKey: atlassian
   featureNameKeyCasb: casb
   featureNameKeyMultiStaff: multi_staff
   featureNameKeySso: sso

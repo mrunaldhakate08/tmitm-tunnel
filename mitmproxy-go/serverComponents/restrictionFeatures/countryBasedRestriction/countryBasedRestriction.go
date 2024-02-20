@@ -1,4 +1,4 @@
-package locationBasedRestriction
+package countryBasedRestriction
 
 import (
 	"encoding/json"
@@ -35,6 +35,8 @@ func Restriction(ipAddress string) *LocationRestriction {
 	}
 }
 
+var LocationListSession = make(map[string]string)
+
 func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, error) {
 	url := fmt.Sprintf("http://%s/json/%s?key=%s&fields=%s", locationRestrictionConfig.HostName, locationRestrictionConfig.IPAddress, locationRestrictionConfig.APIKey, locationRestrictionConfig.QueryKey)
 
@@ -53,24 +55,31 @@ func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, err
 }
 
 func EvaluateRestriction(ipAddress string, locations []string) bool {
+	var userLocation string
 	remoteAddr := strings.Split(ipAddress, ":")[0]
 
-	locationRestriction := Restriction(remoteAddr)
-	locationData, err := locationRestriction.GetLocation()
-	if err != nil {
-		fmt.Println("Error retrieving location:", err)
-		return false
-	}
+	if value, exists := LocationListSession[remoteAddr]; exists {
+		userLocation = value
+	} else {
+		locationRestriction := Restriction(remoteAddr)
+		locationData, err := locationRestriction.GetLocation()
+		if err != nil {
+			fmt.Println("Error retrieving location:", err)
+			return false
+		}
 
-	var locationDataJson LocationData
-	err = json.Unmarshal(locationData, &locationDataJson)
-	if err != nil {
-		fmt.Println("Error decoding JSON:", err)
-		return false
+		var locationDataJson LocationData
+		err = json.Unmarshal(locationData, &locationDataJson)
+		if err != nil {
+			fmt.Println("Error decoding JSON:", err)
+			return false
+		}
+		userLocation = locationDataJson.Country
+		LocationListSession[remoteAddr] = userLocation
 	}
 
 	for i := 0; i <= len(locations); i++ {
-		if locations[i] == locationDataJson.Country {
+		if locations[i] == userLocation {
 			return true
 		}
 	}

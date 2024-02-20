@@ -1,5 +1,6 @@
 server:
-  tcpPort: :7000
+  tcpPort: :4433
+  staticContentPort: 2529
   websocketPort: :9081
   serverHost: scap.miniorange.com
   sessionStoreSecret: mastPlanHaiReBaba

@@ -1,5 +1,37 @@
 package preventAccessFiles
 
+import (
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"strings"
+)
+
+var casbApplicationExportData = map[string]func(*proxy.Request) bool{
+	"atlassian": func(request *proxy.Request) bool {
+		if (strings.Contains(request.URL.Host, "api.media.atlassian.com") && strings.Contains(request.URL.String(), "/binary") && !strings.Contains(request.URL.String(), "/artifact") && request.URL.Query().Get("dl") == "true") || ((strings.HasPrefix(request.URL.Path, "/si/jira.issueviews:") || (strings.HasPrefix(request.URL.Path, "/sr/jira.issueviews:"))) && strings.Contains(request.URL.Host, ".atlassian.net")) {
+			return false
+		}
+		return true
+	},
+}
+
+func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string) bool {
+
+	if networkCycle == "request" {
+		if access, ok := casbApplicationExportData[casbApp]; ok {
+			// Call the function if the key exists
+			return access(flow.Request)
+		}
+	} else {
+		if flow.Response.Header.Get("Content-Disposition") != "" {
+			return false
+		} else if flow.Response.Header.Get("Content-Type") == "application/octet-stream" || flow.Response.Header.Get("Content-Type") == "application/gzip" || flow.Response.Header.Get("Content-Type") == "application/zip" || flow.Response.Header.Get("Content-Type") == "application/x-tar" || flow.Response.Header.Get("Content-Type") == "application/pdf" || flow.Response.Header.Get("Content-Type") == "application/msword" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-excel" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-powerpoint" {
+			return false
+		}
+	}
+
+	return true
+}
+
 func preventShareAccessFiles() {
 
 }
@@ -7,3 +39,5 @@ func preventShareAccessFiles() {
 func preventDownloadAccessFiles() {
 
 }
+
+//
