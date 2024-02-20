@@ -9,6 +9,7 @@ var loadedServerConfig *ServerConfig
 
 type ServerConfig struct {
 	TcpPort              string `mapstructure:"tcpPort"`
+	StaticContentPort    string `mapstructure:"staticContentPort"`
 	WebsocketPort        string `mapstructure:"websocketPort"`
 	ServerHost           string `mapstructure:"serverHost"`
 	SessionStoreSecret   string `mapstructure:"sessionStoreSecret"`

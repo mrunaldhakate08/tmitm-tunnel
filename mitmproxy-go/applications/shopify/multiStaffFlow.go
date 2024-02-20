@@ -12,17 +12,16 @@ import (
 )
 
 func InjectMultiStaffCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	fmt.Println("jwtToken.Email : ", jwtToken.Email)
 	groupEmail, groupPassword := GetGroupCredentials(jwtToken)
 
-	fmt.Println("groupEmail: ", groupEmail)
-	fmt.Println("groupPassword: ", groupPassword)
 	updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "account[email]", groupEmail)
 	if update {
+		fmt.Println("email update: done")
 		flow.Request.Body = []byte(updatedValue)
 	}
 	updatedValue, update = utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", groupPassword)
 	if update {
+		fmt.Println("pw update: done")
 		flow.Request.Body = []byte(updatedValue)
 	}
 }
@@ -60,13 +59,20 @@ func GetGroupCredentials(jwtToken *jwtOperations.ProxyToken) (string, string) {
 
 	customerData := mongoDbQueries.MongoFindOne("customers", bson.M{"_id": dataJson.CustomerID})
 	customerDataJson := utility.ConvertToCustomerStruct(customerData)
+	fmt.Println("customerDataJson: ", customerDataJson)
 	customersArr := dataJson.Users
 
 	groupEmail = customersArr[0].Username
+	fmt.Println("customersArr[0].Username: ", customersArr[0].Username)
+	fmt.Println("customersArr[0].Password: ", customersArr[0].Password)
+	fmt.Println("customersArr[0].IvKey: ", customersArr[0].IvKey)
+	fmt.Println("customerDataJson.APIKey: ", customerDataJson.APIKey)
 	groupPassword, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[0].Password, []byte(customersArr[0].IvKey))
 	if err != nil {
 		groupPassword = ""
 	}
 
+	fmt.Println("groupEmail: ", groupEmail)
+	fmt.Println("groupPassword: ", groupPassword)
 	return groupEmail, groupPassword
 }

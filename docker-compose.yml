@@ -1,0 +1,13 @@
+version: '3.9'
+
+services:
+  mitmproxy_server_go:
+    container_name: morp_mitmproxy_server_go_container
+    image: miniorange-rp-mitmproxy-server-go:latest
+    tty: true
+    stdin_open: true
+    command: /bin/sh -c "./mitmproxy-go"
+    restart: always
+    ports:
+      - "443:443"
+
