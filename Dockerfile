@@ -8,6 +8,10 @@ RUN apk update
 
 RUN apk add build-base 
 
+RUN apk add brotli
+
+RUN apk add brotli-dev  
+
 RUN go mod tidy
 
 RUN go build -o mitmproxy-go main.go

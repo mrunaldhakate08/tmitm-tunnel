@@ -3,6 +3,7 @@ package applications
 import (
 	"mitmproxy-go/applications/atlassian"
 	deafult_application "mitmproxy-go/applications/default_application"
+	"mitmproxy-go/applications/office365"
 	"mitmproxy-go/applications/shopify"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -19,6 +20,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().AtlassianAppKey:
 		{
 			atlassian.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().O365AppKey:
+		{
+			office365.RequestModifier(flow)
 		}
 	default:
 		{
@@ -39,6 +44,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().AtlassianAppKey:
 		{
 			atlassian.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().O365AppKey:
+		{
+			office365.ResponseModifier(flow)
 		}
 	default:
 		{
