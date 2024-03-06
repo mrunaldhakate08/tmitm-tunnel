@@ -81,9 +81,7 @@ window.onload = (event) => {
       const passwordInput = document.getElementById('account_password');
       if (passwordInput) {
         appendLoaded();
-        // chrome.runtime.sendMessage({action: "generatePass", length:10}, function(responseString) {
-          passwordInput.value = "B1C9DSBalsg178493&*&*^CJBH";
-        // });
+        passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
       }
 
       chrome.runtime.sendMessage({action: "getCookies",domainName:"shopify.com"}, function(response) {

@@ -104,9 +104,7 @@ window.onload = (event) => {
             
             const passwordInput = document.getElementById('account_password');
             if (passwordInput) {
-                // chrome.runtime.sendMessage({action: "generatePass", length:10}, function(responseString) {
-                  passwordInput.value = "B1C9DSBalsg178493&*&*^CJBH";
-                // });
+              passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
             }
             const continueBtn = document.getElementsByName('commit')[0];
             continueBtn.addEventListener('click', observeDOM);
