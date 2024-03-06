@@ -49,7 +49,7 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 	var jwtToken *jwtOperations.ProxyToken
 	var err error
 
-	jwtToken, err = jwtOperations.ParseJWTToken(flow.Request.Header.Get("X-Access-Auth"))
+	jwtToken, err = jwtOperations.ParseJWTToken(flow.Request.Header.Get("mo-access-auth"))
 	if err != nil {
 		jwtToken = nil
 		fmt.Println("JWt error: ", err)
