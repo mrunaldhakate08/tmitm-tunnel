@@ -20,8 +20,20 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 
 	case "shopify":
 		{
+			var shopifyColletionName string
+			switch parsedToken.AppType.AppName {
+			case "shopify_non_plus":
+				{
+					shopifyColletionName = "shopifynonplussessions"
+				}
+			case "shopify_plus":
+				{
+					shopifyColletionName = "shopifyplussessions"
+				}
+
+			}
 			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data := mongoDbQueries.MongoFindOne("shopifysessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
+			data := mongoDbQueries.MongoFindOne(shopifyColletionName, bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
 			return data != nil
 		}
 	case "o365":
