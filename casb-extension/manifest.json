@@ -34,10 +34,6 @@
       "matches": ["https://accounts.shopify.com/login?*"]
     },
     {
-      "js": ["applications/shopify/non-plus/sso/logoutHandler.js"],
-      "matches": ["https://*.shopify.com/logout*"]
-    },
-    {
       "js": ["applications/common/form-post-data.js"],
       "matches": ["https://proxy.miniorange.com/set-access-token?isAuthorized=true"]
     }

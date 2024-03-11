@@ -1,5 +1,7 @@
 //enable scap proxy
 function enableScapProxy(){
+  return new Promise((resolve) => {
+    console.log("enabling proxy....")
     config = {
       mode: "pac_script",
       pacScript: {}
@@ -9,26 +11,34 @@ function enableScapProxy(){
       { value: config, scope: "regular" },
       function () { }
     );
+    resolve(true);
+  })
   }
   //disble scap proxy
   function disableScapProxy(){
-    config = {
-      mode: "pac_script",
-      pacScript: {}
-    };
-    config.pacScript.data = disableProxyScript.toString();
-    chrome.proxy.settings.set(
-      { value: config, scope: "regular" },
-      function () { }
-    );
+    return new Promise((resolve) => {
+      config = {
+        mode: "pac_script",
+        pacScript: {}
+      };
+      config.pacScript.data = disableProxyScript.toString();
+      chrome.proxy.settings.set(
+        { value: config, scope: "regular" },
+        function () { }
+      );
+      resolve(true);
+    })
   } 
   
   //get current tabID
-  function getCurrentTabId() {
+  function getCurrentTab() {
     return new Promise((resolve) => {
       chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+        console.log("tabs=>", tabs)
         if (tabs.length > 0) {
-          resolve(tabs[0].id);
+          resolve(tabs[0] );
+        }else{
+          resolve(false);
         }
       });
     });
@@ -44,51 +54,105 @@ function enableScapProxy(){
   }
   
   //get the sesssion status by reading cookies
-  function getSessionStatus(store_id, domain_name){
+  function checkifCookieExists(store_id, domain_name, cookie_name){
     return new Promise((resolve) => {
-      let identity_session_cookie=false;
-      let sid_cookie=false;
-      let is_loggedin= false;
+      let proxy_token_exists= false
       chrome.cookies.getAll({domain:domain_name, storeId :store_id},function(cookies) {
         for (var i = 0; i < cookies.length; i++) {
-          
-          if(cookies[i].name=="logged_in"){
-            is_loggedin= true;
-          }
-          if(cookies[i].name=="_identity_session"){
-            identity_session_cookie=true;
-          }
-          if(cookies[i].name=="koa.sid"){
-            sid_cookie=true;
+          if(cookies[i].name==cookie_name){
+              proxy_token_exists=true;
+              break;
           }
         }
-        resolve(is_loggedin && identity_session_cookie && sid_cookie);
+        resolve(proxy_token_exists);
+      });
+    });
+  }
+
+  /*
+    Checks if cookie exists and return the cookie value if the cookie found.
+    If cookie does not exists return value as default.
+  */
+  function getMoProxyCookieValue(store_id, domain_name,cookie_name){
+    return new Promise((resolve) => {
+      let cookie_value= "default";
+      chrome.cookies.getAll({domain:domain_name, storeId :store_id},function(cookies) {
+        for (var i = 0; i < cookies.length; i++) {
+          // console.log(cookies)
+          if(cookies[i].name==cookie_name){
+            cookie_value = cookies[i].value;
+            break;
+          }
+        }
+        resolve(cookie_value);
       });
     });
   }
 
   //remove all cookies
-  function removeAllCookies(store_id, domain_name){
+  function removeCookies(store_id,custom_cookie_name, custom_cookie_domain){
     return new Promise((resolve)=>{
-      chrome.cookies.getAll({domain:domain_name, storeId :store_id},function(cookies) {
+      chrome.cookies.getAll({name:custom_cookie_name, storeId :store_id},function(cookies) {
         for (var i = 0; i < cookies.length; i++) {
-          chrome.cookies.remove({ url: `http${cookies[i].secure ? 's' : ''}://${cookies[i].domain}${cookies[i].path}`, name: cookies[i].name }, function(){
+          if(cookies[i].name == custom_cookie_name){
+            console.log("cookie name", custom_cookie_name)
+            chrome.cookies.remove({ url: `http${cookies[i].secure ? 's' : ''}://${cookies[i].domain}${cookies[i].path}`, name: cookies[i].name }, function(){
             console.log("cookies cleared successfully");
           });
+          }
         }
         resolve();
       });
     })
   }
+
+  function updateCookie(store_id,custom_cookie_name, custom_cookie_domain,custom_cookie_value){
+      chrome.cookies.getAll({name:custom_cookie_name, storeId :store_id},function(cookies) {
+        for (var i = 0; i < cookies.length; i++) {
+          if(cookies[i].name == custom_cookie_name){
+            try{
+              chrome.cookies.set({
+                domain:cookies[i].domain,
+                expirationDate:cookies[i].expirationDate,
+                httpOnly:cookies[i].httpOnly,
+                name:cookies[i].name,
+                partitionKey:cookies[i].partitionKey,
+                path:cookies[i].path,
+                sameSite:cookies[i].sameSite,
+                secure:cookies[i].secure,
+                storeId:store_id,
+                value:custom_cookie_value,
+                url:`http${cookies[i].secure ? 's' : ''}://${custom_cookie_domain}/${cookies[i].path}`
+                }, function(updatedCookie) {
+                console.log('Cookie has been updated',updatedCookie);
+              });
+            }
+            catch(error){
+              console.log("Failed to set cookie")
+            }  
+          }
+        }
+      })
+  }
   
-  //set session status in chrome local storage
-  function setSessionStatInLocalStorage(sessionStat) {
+  function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList){
+      
+      var moHeaderSet = [
+      [app_constants.mo_custom_auth_header_name,tos_mo_custom_header_value],
+      ]
+      console.log("domain list=>", domainList)
+      if(mo_proxy_custom_header != tos_mo_custom_header_value || mo_proxy_custom_header == undefined){
+        updateHeader(moHeaderSet,domainList)
+      }
+}
+
+function UpdateSessionStatus(sessionStat){
     return new Promise((resolve) => {
+      console.log("updating session status")
       storage.set({
         "session_exists":sessionStat,
         }, function() {
         resolve();
       });
     });
-  }
-  
+}

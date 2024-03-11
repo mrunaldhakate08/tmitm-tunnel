@@ -81,9 +81,7 @@ window.onload = (event) => {
       const passwordInput = document.getElementById('account_password');
       if (passwordInput) {
         appendLoaded();
-        chrome.runtime.sendMessage({action: "generatePass", length:10}, function(responseString) {
-          passwordInput.value = responseString.pass;
-        });
+        passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
       }
 
       chrome.runtime.sendMessage({action: "getCookies",domainName:"shopify.com"}, function(response) {
@@ -97,7 +95,6 @@ window.onload = (event) => {
         });
         
         const LBtn = document.getElementsByClassName('ui-button ui-button--primary ui-button--full-width ui-button--size-large ui-button--has-hover-icon captcha__submit')[0];
-        
         const observer = new MutationObserver(handleMutations);
         const config = { attributes: true,childList: true, subtree: true };
         observer.observe(LBtn, config);

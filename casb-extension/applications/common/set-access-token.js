@@ -41,8 +41,15 @@ function saveAccessToken(applicationType, accessToken){
       else{
         config.moExtensionConfig[applicationType].access_token = accessToken;
       }
+      //enabling proxy here
+      chrome.runtime.sendMessage({action: "enableProxy"}, async function() {
+        if (chrome.runtime.lastError) {
+          console.error("Lost recieving end while enabling proxy");
+        }
+      });
       storage.set({ moExtensionConfig: config.moExtensionConfig }, () => {
       });
+      storage.set({"overrideLocalStorage":false});
     })
   });
 }

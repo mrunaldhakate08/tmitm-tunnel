@@ -7,14 +7,14 @@ function saveFormPostData(samlResponse, relayState, actionUrl) {
         }
     };
 
-    chrome.storage.sync.set(dataToSave, function() {
+    chrome.storage.local.set(dataToSave, function() {
         console.log("Form post data saved successfully.");
     });
 }
 
 
 function deleteFormPostData() {
-    chrome.storage.sync.remove('formPostData', function() {
+    chrome.storage.local.remove('formPostData', function() {
         console.log("Form post data deleted successfully.");
     });
 }

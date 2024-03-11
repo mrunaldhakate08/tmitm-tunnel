@@ -127,6 +127,8 @@ function setIsEnabled(extensionstate){
                 chrome.runtime.sendMessage({action: "disableProxy"}, function() {
                     console.log('Proxy disabled!')
                 });
+                chrome.runtime.sendMessage({action: "resetMOAccessToken"}, function() {
+                })
             }
         }
     });

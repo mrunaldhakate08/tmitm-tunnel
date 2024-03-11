@@ -1,7 +1,7 @@
-let storage = chrome.storage.sync;
+let storage = chrome.storage.local;
 
 window.onload = async(event) => {
-chrome.storage.sync.get('formPostData', async function (data) {
+chrome.storage.local.get('formPostData', async function (data) {
     if (chrome.runtime.lastError) {
         console.error("Error retrieving formPostData:", chrome.runtime.lastError);
         return;
@@ -22,6 +22,7 @@ chrome.storage.sync.get('formPostData', async function (data) {
         // Append hidden fields to the form
         form.appendChild(createHiddenField('SAMLResponse', data.formPostData.SAMLResponse));
         form.appendChild(createHiddenField('RelayState', data.formPostData.RelayState));
+        chrome.runtime.sendMessage({action: "deleteFormPostData"}, function() {});
         document.body.appendChild(form);
         form.submit();
     });
