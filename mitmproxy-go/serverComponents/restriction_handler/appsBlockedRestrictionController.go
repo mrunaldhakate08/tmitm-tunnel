@@ -23,5 +23,5 @@ func checkApplicationInBlockedList(tokenConfig *jwtOperations.ProxyToken, appNam
 			}
 		}
 	}
-	return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: nil}
+	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: true, Template: nil}
 }

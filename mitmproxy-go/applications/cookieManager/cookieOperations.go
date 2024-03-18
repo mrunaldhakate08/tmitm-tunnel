@@ -76,7 +76,7 @@ func UpdateCASBRequestCookies(flow *proxy.Flow) {
 	}
 }
 
-func UpdateyCASBResponseCookies(flow *proxy.Flow) {
+func UpdateCASBResponseCookies(flow *proxy.Flow) {
 	updatedCookie, updateCookieCheck := UpdateResponseCookieArrCASB(flow.Response.Header["Set-Cookie"])
 	if updateCookieCheck {
 		flow.Response.Header.Del("Set-Cookie")

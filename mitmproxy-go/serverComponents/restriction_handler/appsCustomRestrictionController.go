@@ -20,5 +20,5 @@ func checkApplicationInCustomRestrictedList(flow *proxy.Flow, config *jwtOperati
 			}
 		}
 	}
-	return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: restrictionTemplate}
+	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: true, Template: nil}
 }

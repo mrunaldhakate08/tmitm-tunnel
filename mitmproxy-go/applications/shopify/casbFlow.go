@@ -13,15 +13,15 @@ import (
 )
 
 func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	cookieManager.UpdateCASBRequestCookies(flow)
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, "", "request", "shopify")
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
+	cookieManager.UpdateCASBRequestCookies(flow)
 }
 
 func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	cookieManager.UpdateyCASBResponseCookies(flow)
+	cookieManager.UpdateCASBResponseCookies(flow)
 }
 
 func SamlRequestModifier(flow *proxy.Flow) {
