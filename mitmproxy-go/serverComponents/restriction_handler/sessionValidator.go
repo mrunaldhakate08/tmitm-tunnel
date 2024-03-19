@@ -26,6 +26,7 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 				{
 					shopifyColletionName = "shopifynonplussessions"
 				}
+			// Need to fix this on proxy end in sync keeping it this way so it won't affect non-plus flow
 			case "shopify_plus":
 				{
 					shopifyColletionName = "shopifyplussessions"
@@ -34,6 +35,14 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 			}
 			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
 			data := mongoDbQueries.MongoFindOne(shopifyColletionName, bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
+			fmt.Println(data)
+			return data != nil
+		}
+	case "shopify_plus":
+		{
+			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
+			data := mongoDbQueries.MongoFindOne("shopifyplussessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
+			fmt.Println(data)
 			return data != nil
 		}
 	case "o365":
