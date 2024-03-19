@@ -52,7 +52,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	}
 
 	if access {
-		cookieManager.UpdateyCASBResponseCookies(flow)
+		cookieManager.UpdateCASBResponseCookies(flow)
 	}
 }
 
