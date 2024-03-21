@@ -2,10 +2,11 @@ package restrictionHandler
 
 import (
 	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/storage/mongoDb/mongoDbQueries"
 	"mitmproxy-go/utility"
+
+	"go.mongodb.org/mongo-driver/bson"
 )
 
 func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
@@ -36,7 +37,7 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 			data := mongoDbQueries.MongoFindOne(shopifyColletionName, bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
 			return data != nil
 		}
-	case "o365":
+	case "office365":
 		{
 			return true
 

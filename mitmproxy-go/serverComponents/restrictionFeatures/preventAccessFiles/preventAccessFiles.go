@@ -1,6 +1,7 @@
 package preventAccessFiles
 
 import (
+	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"strings"
 )
@@ -8,6 +9,12 @@ import (
 var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 	"atlassian": func(request *proxy.Request) bool {
 		if (strings.Contains(request.URL.Host, "api.media.atlassian.com") && strings.Contains(request.URL.String(), "/binary") && !strings.Contains(request.URL.String(), "/artifact") && request.URL.Query().Get("dl") == "true") || ((strings.HasPrefix(request.URL.Path, "/si/jira.issueviews:") || (strings.HasPrefix(request.URL.Path, "/sr/jira.issueviews:"))) && strings.Contains(request.URL.Host, ".atlassian.net")) {
+			return false
+		}
+		return true
+	},
+	"office365": func(request *proxy.Request) bool {
+		if (strings.Contains(request.URL.Host, "officeapps.live.com") || strings.Contains(request.URL.Host, ".sharepoint.com")) && (strings.Contains(request.URL.String(), "type=downloadpdfwithoutcomments") || strings.Contains(request.URL.String(), "type=downloadpdf") || strings.Contains(request.URL.String(), "download.aspx") || strings.Contains(request.URL.String(), "XlFileHandler.aspx")) {
 			return false
 		}
 		return true
@@ -22,10 +29,19 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 			return access(flow.Request)
 		}
 	} else {
-		if flow.Response.Header.Get("Content-Disposition") != "" {
-			return false
-		} else if flow.Response.Header.Get("Content-Type") == "application/octet-stream" || flow.Response.Header.Get("Content-Type") == "application/gzip" || flow.Response.Header.Get("Content-Type") == "application/zip" || flow.Response.Header.Get("Content-Type") == "application/x-tar" || flow.Response.Header.Get("Content-Type") == "application/pdf" || flow.Response.Header.Get("Content-Type") == "application/msword" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-excel" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-powerpoint" {
-			return false
+		if casbApp == "office365" {
+			if access, ok := casbApplicationExportData[casbApp]; ok {
+				// Call the function if the key exists
+				return access(flow.Request)
+			}
+		} else {
+			if flow.Response.Header.Get("Content-Disposition") != "" {
+				fmt.Println("Content-Disposition")
+				return false
+			} else if flow.Response.Header.Get("Content-Type") == "application/octet-stream" || flow.Response.Header.Get("Content-Type") == "application/gzip" || flow.Response.Header.Get("Content-Type") == "application/zip" || flow.Response.Header.Get("Content-Type") == "application/x-tar" || flow.Response.Header.Get("Content-Type") == "application/pdf" || flow.Response.Header.Get("Content-Type") == "application/msword" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-excel" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-powerpoint" {
+				fmt.Println("Content-Disposition part 2", flow.Response.Header.Get("Content-Type"))
+				return false
+			}
 		}
 	}
 
