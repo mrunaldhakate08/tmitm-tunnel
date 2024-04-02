@@ -21,6 +21,7 @@ type StaticEnv struct {
 	ShopifyAccessTokenKey    string `mapstructure:"shopifyAccessTokenKey"`
 	AtlassianAccessTokenKey  string `mapstructure:"atlassianAccessTokenKey"`
 	GoogleAccessTokenKey     string `mapstructure:"googleAccessTokenKey"`
+	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
 }
 
 func RetrieveStaticEnvConfig() *StaticEnv {

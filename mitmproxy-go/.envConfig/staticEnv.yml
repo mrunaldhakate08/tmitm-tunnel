@@ -12,3 +12,4 @@ staticEnv:
   shopifyAccessTokenKey: MOPROXYTOKEN-SHOPIFY
   atlassianAccessTokenKey: MOPROXYTOKEN-ATLASSIAN
   googleAccessTokenKey: MOPROXYTOKEN-GOOGLE
+  office365AccessTokenKey: MOPROXYTOKEN-OFFICE365
