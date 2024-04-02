@@ -1,0 +1,7 @@
+auth:
+  jwtSigningKey: qwertyuiop
+  internalApiKey: ZTEyb0kyMjgyekI3ZHNnMTIzNGWWNzYXVh
+  ipProApiKey: WXvCZ0r4l
+  ipProApiQueryKey: 1204249
+  cookieEncryptionKey: tvJ4ipFJqGfoDoCT # 16-byte Key
+  aesEncryptionKey: oD4qGoCTtvJFipJf # 16-byte Key
