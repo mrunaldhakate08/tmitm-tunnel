@@ -7,6 +7,7 @@ import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
+	"mitmproxy-go/services"
 	"mitmproxy-go/utility"
 	"net/http"
 	"strings"
@@ -19,7 +20,7 @@ func getApplicationFlowConfigShopifyPlus(jwtToken *jwtOperations.ProxyToken) *sh
 }
 
 func getApplicationFlowConfigShopifyNonPlus(jwtToken *jwtOperations.ProxyToken) *shopifyNonPlusModel {
-	if (jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeySso] == false && jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyMultiStaff] == false && jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyCasb] == false) || ((jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeySso] == false && jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyMultiStaff] == false) && jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyCasb] == true) {
+	if jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeySso] == false {
 		return nil
 	} else {
 		return &shopifyNonPlusModel{
@@ -46,10 +47,9 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		CASB requires cookie encryption
 	*/
 
-	var jwtToken *jwtOperations.ProxyToken
-	var err error
-
-	jwtToken, err = jwtOperations.ParseJWTToken(flow.Request.Header.Get("mo-access-auth"))
+	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	fmt.Println("tokenValue Shopify: ", tokenValue)
+	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	if err != nil {
 		jwtToken = nil
 		fmt.Println("JWt error: ", err)
@@ -91,21 +91,16 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 			}
 			if flowConfig.cloudAccessSecurityBroker && flowConfig.singleSignOn {
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					InjectSsoPassword(flow, jwtToken)
-				}
-				HandleShopifyCASBRequest(flow, jwtToken)
-			} else if flowConfig.cloudAccessSecurityBroker && flowConfig.multiStaffLogin {
-				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					InjectMultiStaffCredentials(flow, jwtToken)
+					InjectSSOCredentials(flow, jwtToken)
 				}
 				HandleShopifyCASBRequest(flow, jwtToken)
 			} else if flowConfig.singleSignOn {
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					InjectSsoPassword(flow, jwtToken)
+					InjectSSOCredentials(flow, jwtToken)
 				}
-			} else if flowConfig.multiStaffLogin {
+			} else if flowConfig.multiStaffLogin && flowConfig.singleSignOn {
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					InjectMultiStaffCredentials(flow, jwtToken)
+					InjectSSOCredentials(flow, jwtToken)
 				}
 			} else {
 				errContextMap := map[string]string{

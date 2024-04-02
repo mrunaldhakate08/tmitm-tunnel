@@ -11,35 +11,47 @@ import (
 	"mitmproxy-go/utility"
 )
 
-func InjectSsoPassword(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	userEmail, exists := utility.GetQueryParam(string(flow.Request.Body), "account[email]")
-	if exists {
-		fmt.Println("jwtToken.Email : ", jwtToken.Email)
-		if userEmail == jwtToken.Email {
-			password := GetAccountCredentials(jwtToken)
-			fmt.Println("password: ", password)
-			updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", password)
-			if update {
-				flow.Request.Body = []byte(updatedValue)
-			}
-		}
+func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	groupEmail, groupPassword := GetUserMappedCredentials(jwtToken)
+
+	updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "account[email]", groupEmail)
+	if update {
+		fmt.Println("email update: done")
+		flow.Request.Body = []byte(updatedValue)
+	}
+	updatedValue, update = utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", groupPassword)
+	if update {
+		fmt.Println("pw update: done")
+		flow.Request.Body = []byte(updatedValue)
 	}
 }
 
-func GetAccountCredentials(jwtToken *jwtOperations.ProxyToken) string {
+func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken) (string, string) {
+
 	var err error
-	decryptedPwd := ""
+	groupPassword := ""
+	groupEmail := ""
+
+	groupId, err := primitive.ObjectIDFromHex(jwtToken.GroupId)
+	if err != nil {
+		fmt.Println("err in GroupId : ", err)
+	}
+	groupData := mongoDbQueries.MongoFindOne("shopifynonplusgroups", bson.M{"_id": groupId})
+	groupDataJson := utility.ConvertToShopifyNonPlusGroupsStruct(groupData)
+
+	fmt.Println("groupDataJson.Identifier: ", groupDataJson.Identifier)
 	appId, err := primitive.ObjectIDFromHex(jwtToken.ApplicationId)
 	if err != nil {
 		fmt.Println("err in AppID : ", err)
 	}
 	fmt.Println("appId: ", appId)
 
-	data, err := mongoDbQueries.MongoFindOneWithProjection("shopifynonplusproxies", bson.M{"_id": appId, "users.username": jwtToken.Email}, bson.M{"customer_id": 1, "users.$": 1})
+	data, err := mongoDbQueries.MongoFindOneWithProjection("shopifynonplusproxies", bson.M{"_id": appId, "users.group_name": groupDataJson.Identifier}, bson.M{"customer_id": 1, "users.$": 1})
 	if err != nil {
-		fmt.Println("Error Occurred in finding User: ", err)
-		return ""
+		fmt.Println("error Occured while fetching group credentials: ", err)
+		return "", ""
 	}
+
 	fmt.Println("data : ", data)
 
 	dataJson := utility.ConvertToShopifyNonPlusProxiesStruct(data)
@@ -47,12 +59,20 @@ func GetAccountCredentials(jwtToken *jwtOperations.ProxyToken) string {
 
 	customerData := mongoDbQueries.MongoFindOne("customers", bson.M{"_id": dataJson.CustomerID})
 	customerDataJson := utility.ConvertToCustomerStruct(customerData)
+	fmt.Println("customerDataJson: ", customerDataJson)
 	customersArr := dataJson.Users
 
-	decryptedPwd, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[0].Password, []byte(customersArr[0].IvKey))
+	groupEmail = customersArr[0].Username
+	fmt.Println("customersArr[0].Username: ", customersArr[0].Username)
+	fmt.Println("customersArr[0].Password: ", customersArr[0].Password)
+	fmt.Println("customersArr[0].IvKey: ", customersArr[0].IvKey)
+	fmt.Println("customerDataJson.APIKey: ", customerDataJson.APIKey)
+	groupPassword, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[0].Password, []byte(customersArr[0].IvKey))
 	if err != nil {
-		decryptedPwd = ""
+		groupPassword = ""
 	}
 
-	return decryptedPwd
+	fmt.Println("groupEmail: ", groupEmail)
+	fmt.Println("groupPassword: ", groupPassword)
+	return groupEmail, groupPassword
 }

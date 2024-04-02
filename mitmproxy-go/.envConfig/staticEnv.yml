@@ -9,3 +9,6 @@ staticEnv:
   featureNameKeyCasb: casb
   featureNameKeyMultiStaff: multi_staff
   featureNameKeySso: sso
+  shopifyAccessTokenKey: MOPROXYTOKEN-SHOPIFY
+  atlassianAccessTokenKey: MOPROXYTOKEN-ATLASSIAN
+  googleAccessTokenKey: MOPROXYTOKEN-GOOGLE
