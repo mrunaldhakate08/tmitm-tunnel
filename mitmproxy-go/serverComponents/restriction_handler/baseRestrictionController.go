@@ -90,14 +90,8 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 			{
 				fmt.Println("default")
 
-				context := map[string]string{
-					"{ErrorCode}":    "403",
-					"{ErrorMessage}": "Access Forbidden",
-					"{ErrorBody-1}":  "You are not Allowed to Access this resource in this time period.",
-					"{ErrorBody-2}":  "Allowed Time Period :&nbsp;<code style=\"color: red\">" + policy.Config[0] + " to " + policy.Config[1] + " (" + policy.Config[2] + ")</code>",
-				}
-				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
-
+				allowed = true
+				resultRestrictionTemplate = nil
 			}
 		}
 	} else if flowType == "response" && (policy.Layer == "RES" || policy.Layer == "BOTH") {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -52,7 +53,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	}
 
 	if access {
-		cookieManager.UpdateCASBResponseCookies(flow)
+		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().O365AppKey)
 	}
 }
 

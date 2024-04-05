@@ -21,7 +21,7 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("Returning Parsed Token : ", parsedToken)
+	//fmt.Println("Returning Parsed Token : ", parsedToken)
 	return parsedToken, nil
 
 }

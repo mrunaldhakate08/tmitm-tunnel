@@ -9,7 +9,7 @@ import (
 )
 
 func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
-	fmt.Println("parsedToken.CasbApplication: ", parsedToken.CasbApplication)
+	//fmt.Println("parsedToken.CasbApplication: ", parsedToken.CasbApplication)
 
 	// Session By-Pass key for development purpouse
 	if parsedToken.AuthKey == "4c73c8be28f92ac42e4f0af4ac69fcf383484b57" {
@@ -46,6 +46,11 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 			return data != nil
 		}
 	case "o365":
+		{
+			return true
+
+		}
+	case "google":
 		{
 			return true
 

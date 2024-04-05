@@ -1,6 +1,7 @@
 package preventAccessFiles
 
 import (
+	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"strings"
 )
@@ -12,19 +13,26 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		}
 		return true
 	},
+	"google": func(request *proxy.Request) bool {
+		if strings.Contains(request.URL.String(), "/sharing/boq/driveshare") || strings.Contains(request.URL.String(), "/export?format") || strings.Contains(request.URL.String(), "&export=download") || (strings.Contains(request.URL.Host, "mail-attachment.googleusercontent.com") || (strings.Contains(request.URL.Host, "mail-attachment.google.com") && strings.Contains(request.URL.String(), "/attachment/u/0/"))) || (request.URL.Host == "drive.usercontent.google.com" && strings.Contains(request.URL.Path, "/download")) {
+			fmt.Println("File Restricted")
+			return false
+		}
+		return true
+	},
 }
 
 func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string) bool {
-
 	if networkCycle == "request" {
 		if access, ok := casbApplicationExportData[casbApp]; ok {
 			// Call the function if the key exists
 			return access(flow.Request)
+		} else {
+			return true
 		}
+
 	} else {
-		if flow.Response.Header.Get("Content-Disposition") != "" {
-			return false
-		} else if flow.Response.Header.Get("Content-Type") == "application/octet-stream" || flow.Response.Header.Get("Content-Type") == "application/gzip" || flow.Response.Header.Get("Content-Type") == "application/zip" || flow.Response.Header.Get("Content-Type") == "application/x-tar" || flow.Response.Header.Get("Content-Type") == "application/pdf" || flow.Response.Header.Get("Content-Type") == "application/msword" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-excel" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-powerpoint" {
+		if flow.Response.Header.Get("Content-Type") == "application/octet-stream" || flow.Response.Header.Get("Content-Type") == "application/gzip" || flow.Response.Header.Get("Content-Type") == "application/zip" || flow.Response.Header.Get("Content-Type") == "application/x-tar" || flow.Response.Header.Get("Content-Type") == "application/pdf" || flow.Response.Header.Get("Content-Type") == "application/msword" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-excel" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-powerpoint" {
 			return false
 		}
 	}
