@@ -14,6 +14,7 @@ type ServerConfig struct {
 	ServerHost           string `mapstructure:"serverHost"`
 	SessionStoreSecret   string `mapstructure:"sessionStoreSecret"`
 	ServerLoggerConstant string `mapstructure:"serverLoggerConstant"`
+	EnableDebuggingMode  bool   `mapstructure:"enableDebuggingMode"`
 }
 
 func RetrieveServerConfig() *ServerConfig {
