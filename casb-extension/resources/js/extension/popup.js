@@ -1,9 +1,8 @@
 const warning_msg="Please either select Shopify plus or Shopify Non-plus";
 const configuration_saved_msg="Configuration saved successfully";
 const configuration_msg="Please select your application Configuration";
-//windows installer dropbox uri
-const s3_uri="https://www.dropbox.com/scl/fi/awkgxnftrbm4su9ih5wnw/miniorange-cert-installer.msi?rlkey=nuo2n87tohrca7mlc6hp7qgw6&dl=0";
-
+const windows_msi_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/images/miniorange-secure-trust-agent.msi";
+const macos_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/images/miniorange-cert-installer.zip";
 
 (function () {
 
@@ -86,12 +85,15 @@ const s3_uri="https://www.dropbox.com/scl/fi/awkgxnftrbm4su9ih5wnw/miniorange-ce
         });
 
         //shows application configuration screen and load saved policies from chrome extension storage 
-        document.getElementById('app-config-link').addEventListener('click', function (event) {
-            event.preventDefault();
-            LoadPolicyConfig(); 
-            showScreen(4); 
-        });
-
+        var appConfigureBtns = document.querySelectorAll('.app-config-link');
+        appConfigureBtns.forEach(function(btn){
+            btn.addEventListener('click', function (event) {
+                console.log("app-configuration")
+                event.preventDefault();
+                LoadPolicyConfig(); 
+                showScreen(4); 
+            })
+        })
         //hide fetch organisation policy screen
         // document.getElementById('app-fetch-link').addEventListener('click', function (event) {
         //     event.preventDefault(); 
@@ -104,12 +106,18 @@ const s3_uri="https://www.dropbox.com/scl/fi/awkgxnftrbm4su9ih5wnw/miniorange-ce
             showScreen(3); 
         });
 
+        document.getElementById('reload-ip').addEventListener('click', function (event) {
+            event.preventDefault();
+            getIpAddr();
+        });
+
         document.getElementById('save-conf-link').addEventListener('click', function (event) {
             setPolicyConfig();
             document.getElementById('ham-menu').style.display = "none";
             hideOptionMenu();
             showScreen(3); 
         });
+
 
         //reselect os
         document.getElementById('app-reselect-link').addEventListener('click', function (event) {
@@ -183,25 +191,26 @@ const s3_uri="https://www.dropbox.com/scl/fi/awkgxnftrbm4su9ih5wnw/miniorange-ce
                         parentToggle = document.getElementById(childToggleId.split('.')[0])
                         if(this.checked ==  true){
                             parentToggle.checked =  true;
-                        }else{
-                            var suboptionsToggles = (((this.parentElement).parentElement).parentElement).querySelectorAll('.custom-toggle[type="checkbox"]');
-                            var pstate =  false;
-                            if(suboptionsToggles){
-                                suboptionsToggles.forEach(function(ctoggle){
-                                pstate = pstate || ctoggle.checked;
-                                })
-                                if(pstate == false){
-                                    parentToggle.checked = false;
-                                }
-                            }
-                        }
+                        } 
+                        // else{
+                        //     var suboptionsToggles = (((this.parentElement).parentElement).parentElement).querySelectorAll('.custom-toggle[type="checkbox"]');
+                        //     var pstate =  false;
+                        //     if(suboptionsToggles){
+                        //         suboptionsToggles.forEach(function(ctoggle){
+                        //         pstate = pstate || ctoggle.checked;
+                        //         })
+                        //         if(pstate == false){
+                        //             parentToggle.checked = false;
+                        //         }
+                        //     }
+                        // }
                     }
                 }
 
                 //handle shopify plus, shopify non-plus -> sso multi-staff rule
-                if(attr == 'shopify_non_plus' && toggle.checked ==true){
-                    document.getElementById('shopify_non_plus.sso').checked=true
-                }
+                // if(attr == 'shopify_non_plus' && toggle.checked ==true){
+                //     document.getElementById('shopify_non_plus.sso').checked=true
+                // }
                 if(attr == 'shopify_non_plus' && toggle.checked ==false){
                     disableShopifyNonPlusFeatures();
                 }
@@ -212,20 +221,20 @@ const s3_uri="https://www.dropbox.com/scl/fi/awkgxnftrbm4su9ih5wnw/miniorange-ce
                                 document.getElementById('shopify_non_plus.multi_staff').checked = false;
                         }
                     }
-                    if(attr.includes('multi_staff')){
-                        if(document.getElementById('shopify_non_plus.sso').checked == true){
-                                document.getElementById('shopify_non_plus.sso').checked = false
-                        }
-                    }
-                    if(attr.includes('multi_staff') || attr.includes('sso')){
-                        if(toggle.checked == false && document.getElementById('shopify_non_plus.casb').checked == true){
-                            document.getElementById('shopify_non_plus.casb').checked = false
-                            document.getElementById('shopify_non_plus').checked = false
-                        }
-                    }
+                    // if(attr.includes('multi_staff')){
+                    //     if(document.getElementById('shopify_non_plus.sso').checked == true){
+                    //             document.getElementById('shopify_non_plus.sso').checked = false
+                    //     }
+                    // }
+                    // if(attr.includes('multi_staff') || attr.includes('sso')){
+                    //     if(toggle.checked == false && document.getElementById('shopify_non_plus.casb').checked == true){
+                    //         document.getElementById('shopify_non_plus.casb').checked = false
+                    //         document.getElementById('shopify_non_plus').checked = false
+                    //     }
+                    // }
                     if(attr.includes('casb') && toggle.checked ==true){
-                        if(document.getElementById('shopify_non_plus.sso').checked != true && document.getElementById('shopify_non_plus.multi_staff').checked != true){
-                            document.getElementById('shopify_non_plus.sso').checked = true
+                        if(document.getElementById('shopify_non_plus').checked != true && document.getElementById('shopify_non_plus.multi_staff').checked != true){
+                            document.getElementById('shopify_non_plus').checked = true
                         }
                     }
                     if(document.getElementById('shopify_plus').checked == true){
@@ -318,7 +327,11 @@ function LoadPolicyConfig(){
         var attr = toggle.getAttribute('id');
         var attrs = attr.split('.');
         if(attrs.length ==1){
-            toggle.checked =false;
+            
+            // Map shopify_non_plus.sso key in extension to shopify_non_plus_checkbox
+            if(attrs[0]=="shopify_non_plus" && conf.moExtensionConfig[attrs[0]]["sso"] != undefined){
+                toggle.checked = conf.moExtensionConfig[attrs[0]]["sso"].enable
+            }
             if(conf.moExtensionConfig[attrs[0]] != undefined && conf.moExtensionConfig[attrs[0]].enable ==true){
                 console.log("adding toggle check", toggle.checked, toggle)
                 toggle.checked =true;
@@ -333,6 +346,7 @@ function LoadPolicyConfig(){
             }
         }
         })
+        document.getElementById('shopify_non_plus.sso_url').value = conf.moExtensionConfig.shopify_non_plus.sso_url;
         }
     })
 }
@@ -342,16 +356,21 @@ function setPolicyConfig(){
     var configSettings={}
     document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
         var attr = toggle.getAttribute('id');
-        if(attr != "shopify_non_plus"){
-            configSettings[attr]=toggle.checked;
+        
+        // Map enabling shopify_non_plus to shopify_non_plus.sso checkbox
+        if(attr === "shopify_non_plus"){
+            attr = "shopify_non_plus.sso"
         }
+        configSettings[attr]=toggle.checked;
+        console.log("setting policy config",configSettings);
     })
+    configSettings['shopify_non_plus.sso_url']=document.getElementById('shopify_non_plus.sso_url').value;
     configurePolicy(configSettings);
 }
 
 //disable shopify non plus toggles
 function disableShopifyNonPlusFeatures(){
-    document.getElementById('shopify_non_plus.sso').checked=false
+    // document.getElementById('shopify_non_plus.sso').checked=false
     document.getElementById('shopify_non_plus.casb').checked=false
     document.getElementById('shopify_non_plus.multi_staff').checked=false
 }
@@ -385,7 +404,19 @@ function getIpAddr(){
 function getBinary(){
     storage.get("moExtensionConfig", function (conf) {
         var os_type = conf.moExtensionConfig.state.selected_os;
-        window.open(s3_uri);
+        switch (os_type) {
+            case 'windows':
+                window.open(windows_msi_binary_url);
+            break;
+            case 'linux':
+                window.open(macos_binary_url);
+            break;
+            case 'macos':
+                window.open(macos_binary_url);
+            break;
+            default:
+            break;
+        }
     })
 }
 

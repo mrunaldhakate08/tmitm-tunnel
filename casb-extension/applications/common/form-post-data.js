@@ -3,7 +3,7 @@ let storage = chrome.storage.local;
 window.onload = async(event) => {
 chrome.storage.local.get('formPostData', async function (data) {
     if (chrome.runtime.lastError) {
-        console.error("Error retrieving formPostData:", chrome.runtime.lastError);
+        console.log("Error retrieving formPostData:", chrome.runtime.lastError);
         return;
     }
     

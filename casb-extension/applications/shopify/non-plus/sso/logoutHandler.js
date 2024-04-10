@@ -32,9 +32,6 @@ window.onload = (event) => {
             });    
           }
         })
-
-        //update the local storage
-        localStorage.setItem('x-access', 'default');
         
         //remove all the cookies
         chrome.runtime.sendMessage({action: "removeCookies", domain:"shopify.com"}, function() {

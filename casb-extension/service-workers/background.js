@@ -1,9 +1,7 @@
 // Define the default configuration values
 extensionConfig = {
   shopify_plus: {
-      enable: false,
-      access_token: "default",
-      private_window_access_token: "default"
+      enable: false
   },
   shopify_non_plus: {
       casb: {
@@ -15,13 +13,10 @@ extensionConfig = {
       multi_staff:{
         enable: false,
       },
-      access_token: "default",
-      private_window_access_token: "default"
+      sso_url:""
   },
   atlassian:{
     enable:false,
-    access_token:"default",
-    private_window_access_token: "default"
   },
   state:{
     selected_os: "default",
@@ -30,31 +25,19 @@ extensionConfig = {
       domain: "default"
     },
     is_extension_enabled:false,
-  }
+  },
 }
 
-const app_constants = {
-  atlassian:{
-    mo_proxy_token_name :"MOPROXYTOKEN-ATLASSIAN",
-    mo_proxy_cookie_domain:"atlassian.com",
-    app_session_cookie_name:"cloud.session.token",
-    app_session_cookie_domain:"id.atlassian.com",
-    mo_uuid_cookie_name:"MOUUID-ATLASSIAN",
-    mo_uuid_header_name:"mo-user-uuid"
-  },
-  shopify:{
-    mo_proxy_token_name :"MOPROXYTOKEN-SHOPIFY",
-    primary_app_session_cookie_name:"_identity_session",
-    secondary_app_session_cookie_name:"logged_in",
-    tertiary_app_session_cookie_name:"koa.sid",
-    app_session_cookie_domain:"shopify.com",
-  },
-  mo_custom_auth_header_name:"Mo-Access-Auth"
+cf_cookie_config={
+  cf_clearance_cookie_name:"cf_clearance",
+  cf_clearance_cookie_domain:"shopify.com",
+  cf_clearance_cookie_value:"default",
+  cf_cookie_expiry_to_set:"default"
 }
 
 
 const storage = chrome.storage.local;
-
+importScripts('./../constants/appconstants.js')
 importScripts('./listeners.js')
 importScripts('./worker.js');
 importScripts('./../applications/common/set-access-token.js')
@@ -72,6 +55,15 @@ storage.get("moExtensionConfig",function(conf){
   }
 });
 
+// set cloudflare clearance cookie attributes in storage
+storage.get("cf_cookie_attrs",function(conf){
+  if(conf.cf_cookie_attrs == undefined){
+    storage.set({ cf_cookie_attrs : cf_cookie_config }, () => {
+      console.log('Configuration updated.', cf_cookie_config);
+    });    
+  }
+});
+
 //disable proxy if extension is turned off
 storage.get(["moExtensionConfig"], function (conf) {
   if(conf.moExtensionConfig != undefined && conf.moExtensionConfig.state.is_extension_enabled != true){
@@ -81,7 +73,7 @@ storage.get(["moExtensionConfig"], function (conf) {
 
 //enable scap proxy script
 function FindProxyForURL(url, host) {
-  shopifyProxyWildCards="*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com|"
+  shopifyProxyWildCards="*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com"
   atlassianProxyWildCard="*atlassian.com|*atlassian.net|*us-east-1.prod.public.atl-paas.net|*prod.atl-paas.net|*media.atlassian.com|*services.atlassian.com|*cloudfront.net|*prod-east.frontend.public.atl-paas.net"
   // use proxy for specific domains
 
@@ -103,23 +95,26 @@ function disableProxyScript(url){
 */
 chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
-    storage.get("moExtensionConfig", async function(conf){
+    storage.get(["moExtensionConfig",], async function(conf){
       if(conf.moExtensionConfig.state.is_extension_enabled == true){
         if( conf.moExtensionConfig.atlassian.enable == true || conf.moExtensionConfig.shopify_plus.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true || 
           conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true){
             
             var application_type=details.requestBody && details.requestBody.formData.ta[0];
 
+            var currentTab = await getCurrentTab();  
+            var currentTabId= currentTab.id;
+            var cookieStores = await getAllCookieStores();
+            var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+
             //handle atlassian requests
             if(details.requestBody && application_type == "atlassian"){
               var headers=details.requestHeaders;
-              var currentTab = await getCurrentTab();  
-              var currentTabId= currentTab.id;
-              var cookieStores = await getAllCookieStores();
-              var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
               var moAtlassianTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com",app_constants.atlassian.mo_proxy_token_name);
 
               var proxyTokenHeader =headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined ;
+              /// check update header
+              //headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0],atlassianCasbDomainList);
               headerAssertionHandler(proxyTokenHeader, moAtlassianTokenCookieValue,atlassianCasbDomainList);
             }
 
@@ -132,6 +127,14 @@ chrome.webRequest.onBeforeRequest.addListener(
             }
               //Listener for set access token url
             if(details.url.includes("/set-access-token") && details.method == "POST"){
+              if(application_type.includes('shopify')){
+                let redirection_flag ={
+                  redirect_to_admin: true
+                }
+                storage.set({ redirection_flag: redirection_flag }, () => {
+                  console.log('Configuration updated.');
+                })
+              }
               moFormData=details.requestBody.formData;
               setAccessToken(moFormData,details.tabId);
               enableScapProxy();
@@ -220,35 +223,71 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 */
 chrome.webRequest.onBeforeSendHeaders.addListener(
   async function(details) {
-    storage.get(["moExtensionConfig","session_exists"], async function(conf){ 
+    storage.get(["moExtensionConfig","session_exists","redirection_flag","cf_cookie_attrs"], async function(conf){ 
       if(conf.moExtensionConfig.state.is_extension_enabled == true){
         
-        isIncognitoWindow = await checkWindow();
-        if(isIncognitoWindow == true){
-          varAccessToken="private_window_access_token";
-        }else{
-          varAccessToken="access_token";
-        }
-        
-        //handle logout
-        if(details && details.url.includes('/logout')){
-            //reset header
-            disableScapProxy();
-            headerAssertionHandler(proxyTokenHeader,"default", shopifyCasbDomainList)
-
-            //reset extension configurations
-            conf.session_exists = false;
-            conf.moExtensionConfig.shopify_non_plus[varAccessToken] = "default";
-            conf.moExtensionConfig.shopify_plus[varAccessToken] = "default";
-            storage.set({ moExtensionConfig: conf.moExtensionConfig,session_exists: conf.session_exists}, () => {
-              console.log('Configuration updated...');
-            });
-        }
-
         var currentTab = await getCurrentTab();  
         var currentTabId= currentTab.id;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        var mo_proxy_token_value= await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain,app_constants.shopify.mo_proxy_token_name);
+        
+
+        //bypass cloudflare captchas
+        var cf_clearance_cookie_value  = await getMoProxyCookieValue(storeTabId.id,conf.cf_cookie_attrs.cf_clearance_cookie_domain,conf.cf_cookie_attrs.cf_clearance_cookie_name);
+        console.log("cf_clearance_cookie_value",cf_clearance_cookie_value);
+
+        if(cf_clearance_cookie_value !="default"){
+          updateCookie(storeTabId.id,conf.cf_cookie_attrs.cf_clearance_cookie_name, conf.cf_cookie_attrs.cf_clearance_cookie_domain,cf_clearance_cookie_value)
+          
+          conf.cf_cookie_attrs.cf_clearance_cookie_value = cf_clearance_cookie_value;
+          
+          var currDate = new Date();
+          var expDate = new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate()+15);
+          conf.cf_cookie_attrs.cf_cookie_expiry_to_set = expDate.toString();
+
+          storage.set({ cf_cookie_attrs: conf.cf_cookie_attrs}, () => {
+          });
+        }
+
+        //handle logout
+        if(details && details.url.includes('/logout')){
+            disableScapProxy();
+            updateCookie(storeTabId.id,app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain,"default");
+        }
+        
+        /*
+        This is to handle accounts.shopify.com as the common login endpoint  
+        */
+        if(details && details.url.includes('/login?rid=')){
+          if(conf.session_exists != true && mo_proxy_token_value == "default" && (conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true)){
+            chrome.tabs.update(details.tabId, { url: "https://accounts.shopify.com"});
+          }
+        }
+
+        //handle lookup flow of SP initiated flow when token and session do not exist
+        if(details && details.url.includes('/lookup')){
+          
+          if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true){
+            if(conf.session_exists !== true && mo_proxy_token_value == "default" && conf.moExtensionConfig.shopify_non_plus.sso_url){
+              console.log("redirecting user to SSO URL", conf)
+              chrome.tabs.update(details.tabId, { url: conf.moExtensionConfig.shopify_non_plus.sso_url});
+            }
+          }
+        }
+
+
+        //handle redirection to accounts
+        if(details && details.url.includes('accounts') && details.url.includes('personal')){
+          console.log("redirection_flag=>", conf.redirection_flag,conf.redirection_flag.redirect_to_admin);
+          if(conf.redirection_flag && conf.redirection_flag.redirect_to_admin ==  true){
+            conf.redirection_flag.redirect_to_admin =  false;
+            storage.set({ redirection_flag: conf.redirection_flag}, () => {
+            });
+            chrome.tabs.update(details.tabId, { url: "https://admin.shopify.com"});
+          }
+        }
+
         var primary_session_cookie_status = await checkifCookieExists(storeTabId.id,app_constants.shopify.app_session_cookie_domain,app_constants.shopify.primary_app_session_cookie_name)
         var sec_session_cookie_status = await checkifCookieExists(storeTabId.id,app_constants.shopify.app_session_cookie_domain,app_constants.shopify.secondary_app_session_cookie_name)
         var ter_session_cookie_status = await checkifCookieExists(storeTabId.id,app_constants.shopify.app_session_cookie_domain,app_constants.shopify.tertiary_app_session_cookie_name)
@@ -256,25 +295,27 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         var headers=details.requestHeaders;
         var proxyTokenHeader =headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined ;
+        
+        //always update header with updated cookie value
+        headerAssertionHandler(proxyTokenHeader,mo_proxy_token_value, shopifyCasbDomainList);
 
         //keep scap proxy enabled for shopify casb
-        if(conf.session_exists == true && conf.moExtensionConfig.shopify_non_plus.casb.enable != true){
+        if(conf.session_exists == true && conf.moExtensionConfig.shopify_non_plus.casb.enable != true && conf.moExtensionConfig.shopify_plus.enable != true){
           disableScapProxy()
         }
-        //handle shopify non-plus
-        if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus[varAccessToken] !="default" && conf.moExtensionConfig.shopify_non_plus[varAccessToken] !=undefined ){
-          if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true){
-            headerAssertionHandler(proxyTokenHeader,conf.moExtensionConfig.shopify_non_plus[varAccessToken], shopifyCasbDomainList)
+        else if(mo_proxy_token_value !="default" && conf.session_exists != true){
+          if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || 
+            conf.moExtensionConfig.shopify_non_plus.casb.enable == true || conf.moExtensionConfig.shopify_plus.enable == true){  
             enableScapProxy();
           }
         }
-        //handle shopify plus casb 
-        if(conf.session_exists != true && conf.moExtensionConfig.shopify_plus[varAccessToken] !="default" && conf.moExtensionConfig.shopify_plus[varAccessToken] !=undefined){
-          if(conf.moExtensionConfig.shopify_plus.enable == true){
-            headerAssertionHandler(proxyTokenHeader,conf.moExtensionConfig.shopify_plus[varAccessToken], shopifyCasbDomainList)
-            enableScapProxy();
-          }
+        else if(mo_proxy_token_value =="default"){
+          disableScapProxy();
         }
+      }else{
+        //disable proxy and header if the extension is not enabled
+        disableScapProxy();
+        headerAssertionHandler(proxyTokenHeader, "default", shopifyCasbDomainList);
       }
     })
   },

@@ -42,20 +42,6 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
     }
 });
 
-  //remove cookies from current active tab cookie store
-chrome.runtime.onMessage.addListener( async function (request, sender, sendResponse) {
-    if (request.action == "resetMOToken") {
-        var currentTab = await getCurrentTab();
-        var currentTabId= currentTab.id;
-        var currentTabUrl = currentTab.url;
-        var cookieStores = await getAllCookieStores();
-        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-        updateCookie(storeTabId.id,MO_PROXY_TOKEN_NAME, MO_COOKIE_DOMAIN_NAME, currentTabUrl,"default");
-        return true;
-    }
-});
-
-
 chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
     if(request.action == "checkIncognitoWindow"){
         isIncognito = await checkWindow();
@@ -63,17 +49,6 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
     }
 })
 
-//reset access token on incognito window removal and disable proxy
-chrome.windows.onRemoved.addListener((windowId) => {
-    chrome.windows.getAll({}, (windows) => {
-    //filter only incognito windows
-    const remainingIncognitoWindows = windows.filter(window => window.incognito).length;
-    if (remainingIncognitoWindows == 0) {
-        console.log("disabling proxy here")
-        disableScapProxy();
-    }
-    });
-});
 
 chrome.runtime.onMessage.addListener(async function(request){
     if(request.action == "deleteFormPostData"){
@@ -87,6 +62,36 @@ chrome.runtime.onMessage.addListener(async function(request){
 chrome.runtime.onMessage.addListener(function(request){
     if(request.action == "updateHeaders"){
         updateHeader(request.headerName,request.headerValue,atlassianCasbDomainList)
+    }
+    return true;
+})
+
+chrome.runtime.onMessage.addListener(async function(request){
+    if(request.action == "resetMOAccessToken"){
+        var currentTab = await getCurrentTab();  
+        var currentTabId= currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        
+        for(apps in app_constants){
+            if(app_constants.hasOwnProperty(apps)){ 
+                if(typeof app_constants[apps] == "object" && app_constants[apps]){
+                    updateCookie(storeTabId.id,app_constants[apps].mo_proxy_token_name, app_constants[apps].mo_proxy_cookie_domain,"default");
+                }
+            }
+        }
+    }
+    return true;
+})
+
+chrome.runtime.onMessage.addListener(async function(request, sender,sendResponse){
+    if(request.action == "getCookieValue"){
+        var currentTab = await getCurrentTab();  
+        var currentTabId= currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        var cookie_value =await getMoProxyCookieValue(storeTabId.id, request.cookie_domain,request.cookie_name);
+        sendResponse({cookie_value:cookie_value});
     }
     return true;
 })

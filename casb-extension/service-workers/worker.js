@@ -112,7 +112,7 @@ function enableScapProxy(){
           if(cookies[i].name == custom_cookie_name){
             try{
               chrome.cookies.set({
-                domain:cookies[i].domain,
+                domain:custom_cookie_domain,
                 expirationDate:cookies[i].expirationDate,
                 httpOnly:cookies[i].httpOnly,
                 name:cookies[i].name,
@@ -133,6 +133,27 @@ function enableScapProxy(){
           }
         }
       })
+  }
+  function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, cookie_value){
+    try{
+      var cookieToSet = {
+          domain:custom_cookie_domain,
+          httpOnly:true,
+          name:custom_cookie_name,
+          secure:true,
+          sameSite:'no_restriction',
+          storeId:store_id,
+          value:cookie_value,
+          url:`https://${custom_cookie_domain}`
+      }
+      console.log('cookie before setting', cookieToSet);
+      chrome.cookies.set(cookieToSet, function(updatedCookie) {
+        console.log('Cookie has been updated',updatedCookie);
+      });
+    }
+    catch(error){
+      console.log("Failed to set cookie", error);
+    }
   }
   
   function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList){

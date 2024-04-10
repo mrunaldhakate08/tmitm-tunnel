@@ -21,16 +21,13 @@
   "background": {
     "service_worker": "service-workers/background.js"
   },
-  "content_scripts": [{
-      "js": ["applications/shopify/common/fetch-access-token.js"],
-      "matches": ["https://admin.shopify.com/*", "https://accounts.shopify.com/*"]
+  "content_scripts": [
+    {
+      "js": ["applications/shopify/non-plus/sso/lookupHandler.js", "constants/appconstants.js"],
+      "matches": ["https://accounts.shopify.com/lookup*" ]
     },
     {
-      "js": ["applications/shopify/non-plus/sso/lookupHandler.js"],
-      "matches": ["https://accounts.shopify.com/lookup*"]
-    },
-    {
-      "js": ["applications/shopify/non-plus/sso/loginHandler.js"],
+      "js": ["applications/shopify/non-plus/sso/loginHandler.js", "constants/appconstants.js"],
       "matches": ["https://accounts.shopify.com/login?*"]
     },
     {
