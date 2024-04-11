@@ -23,11 +23,11 @@
   },
   "content_scripts": [
     {
-      "js": ["applications/shopify/non-plus/sso/lookupHandler.js", "constants/appconstants.js"],
+      "js": ["applications/shopify/non-plus/sso/lookupHandler.js", "application-constants/application-properties.js"],
       "matches": ["https://accounts.shopify.com/lookup*" ]
     },
     {
-      "js": ["applications/shopify/non-plus/sso/loginHandler.js", "constants/appconstants.js"],
+      "js": ["applications/shopify/non-plus/sso/loginHandler.js", "application-constants/application-properties.js"],
       "matches": ["https://accounts.shopify.com/login?*"]
     },
     {

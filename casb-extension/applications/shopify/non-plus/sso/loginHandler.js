@@ -8,8 +8,8 @@ var storage = chrome.storage.local;
 
 //observe changes in the DOM and click on the login button as soon as the button is enabled
 function handleMutations(mutationsList, observer) {
-    const LBtn = document.getElementsByClassName('ui-button ui-button--primary ui-button--full-width ui-button--size-large ui-button--has-hover-icon captcha__submit')[0];
-    LBtn.click();
+    const login_button = document.querySelectorAll('button[type="submit"]')[0];
+    login_button.click();
     observer.disconnect();
 }
 
@@ -80,7 +80,7 @@ window.onload = (event) => {
     if (isEnabled) {
       storage.get(["session_exists","moExtensionConfig"], function(conf){
 
-        if(conf.moExtensionConfig.shopify_non_plus.sso.enable ==true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
+        if(conf.moExtensionConfig.shopify_non_plus.sso.enable ==true ){
           
           //get moproxy token cookie value for shopify
           chrome.runtime.sendMessage({action: "getCookieValue", cookie_domain:app_constants.shopify.mo_proxy_cookie_domain, cookie_name:app_constants.shopify.mo_proxy_token_name}, function(cookies) {
@@ -107,10 +107,10 @@ window.onload = (event) => {
                 }
                 
                 try{
-                  const LBtn = document.getElementsByClassName('ui-button ui-button--primary ui-button--full-width ui-button--size-large ui-button--has-hover-icon captcha__submit')[0];
+                  const login_button = document.querySelectorAll('button[type="submit"]')[0];
                   const observer = new MutationObserver(handleMutations);
                   const config = { attributes: true,childList: true, subtree: true };
-                  observer.observe(LBtn, config);
+                  observer.observe(login_button, config);
                 }catch(error){
                   console.log("error occured while observing mutations")
                 }

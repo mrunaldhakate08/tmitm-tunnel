@@ -32,21 +32,6 @@ function setAccessToken(requestFormData, tabid){
 
   //set the access token with the application type
 async function saveAccessToken(applicationType, accessToken, moEmail,tabid){
-  // isIncognitoWindow = checkWindow();
-  // chrome.windows.getCurrent({ populate: true }, function (currentWindow) {
-  //   storage.get("moExtensionConfig", function(config){
-  //     if(currentWindow.incognito == true){
-  //       config.moExtensionConfig[applicationType].private_window_access_token = accessToken;  
-  //     }
-  //     else{
-  //       config.moExtensionConfig[applicationType].access_token = accessToken;
-  //     }
-  //     storage.set({ moExtensionConfig: config.moExtensionConfig }, () => {
-  //     });
-  //     storage.set({"overrideLocalStorage":false});
-  //   })
-  // });
-  // set moproxy shopify cookie with acccess token from form posts 
   var currentTab = await getCurrentTab();  
   var currentTabId= currentTab.id;
   var cookieStores = await getAllCookieStores();
@@ -57,8 +42,8 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid){
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain,accessToken )
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_scap_email_cookie_name, app_constants.shopify.mo_proxy_cookie_domain,moEmail)
   }
-  if(applicationType.includes("atlassian")){
-    console.log("Application type is shopify=> setting token cookie for shopify", applicationType);
+  if(applicationType === "atlassian"){
+    console.log("Application type is atlassian=> setting token cookie for atlassian", applicationType);
         setCustomCookie(storeTabId.id,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,accessToken)
   }
   

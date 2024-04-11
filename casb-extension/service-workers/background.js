@@ -37,7 +37,7 @@ cf_cookie_config={
 
 
 const storage = chrome.storage.local;
-importScripts('./../constants/appconstants.js')
+importScripts('./../application-constants/application-properties.js')
 importScripts('./listeners.js')
 importScripts('./worker.js');
 importScripts('./../applications/common/set-access-token.js')

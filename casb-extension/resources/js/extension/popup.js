@@ -1,8 +1,8 @@
 const warning_msg="Please either select Shopify plus or Shopify Non-plus";
 const configuration_saved_msg="Configuration saved successfully";
 const configuration_msg="Please select your application Configuration";
-const windows_msi_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/images/miniorange-secure-trust-agent.msi";
-const macos_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/images/miniorange-cert-installer.zip";
+const windows_msi_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniorange-secure-trust-agent.msi";
+const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniorange-cert-installer.zip";
 
 (function () {
 
@@ -192,18 +192,6 @@ const macos_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/images/
                         if(this.checked ==  true){
                             parentToggle.checked =  true;
                         } 
-                        // else{
-                        //     var suboptionsToggles = (((this.parentElement).parentElement).parentElement).querySelectorAll('.custom-toggle[type="checkbox"]');
-                        //     var pstate =  false;
-                        //     if(suboptionsToggles){
-                        //         suboptionsToggles.forEach(function(ctoggle){
-                        //         pstate = pstate || ctoggle.checked;
-                        //         })
-                        //         if(pstate == false){
-                        //             parentToggle.checked = false;
-                        //         }
-                        //     }
-                        // }
                     }
                 }
 
@@ -221,17 +209,6 @@ const macos_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/images/
                                 document.getElementById('shopify_non_plus.multi_staff').checked = false;
                         }
                     }
-                    // if(attr.includes('multi_staff')){
-                    //     if(document.getElementById('shopify_non_plus.sso').checked == true){
-                    //             document.getElementById('shopify_non_plus.sso').checked = false
-                    //     }
-                    // }
-                    // if(attr.includes('multi_staff') || attr.includes('sso')){
-                    //     if(toggle.checked == false && document.getElementById('shopify_non_plus.casb').checked == true){
-                    //         document.getElementById('shopify_non_plus.casb').checked = false
-                    //         document.getElementById('shopify_non_plus').checked = false
-                    //     }
-                    // }
                     if(attr.includes('casb') && toggle.checked ==true){
                         if(document.getElementById('shopify_non_plus').checked != true && document.getElementById('shopify_non_plus.multi_staff').checked != true){
                             document.getElementById('shopify_non_plus').checked = true
@@ -409,10 +386,10 @@ function getBinary(){
                 window.open(windows_msi_binary_url);
             break;
             case 'linux':
-                window.open(macos_binary_url);
+                window.open(unix_binary_url);
             break;
             case 'macos':
-                window.open(macos_binary_url);
+                window.open(unix_binary_url);
             break;
             default:
             break;

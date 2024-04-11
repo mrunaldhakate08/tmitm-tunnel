@@ -42,12 +42,6 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
     }
 });
 
-chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
-    if(request.action == "checkIncognitoWindow"){
-        isIncognito = await checkWindow();
-        sendResponse({ isIncognitoWindow: isIncognito });
-    }
-})
 
 
 chrome.runtime.onMessage.addListener(async function(request){
