@@ -1,0 +1,58 @@
+pipeline {
+    agent any
+    environment {
+        SERVER_IP = "65.1.13.34"
+        APP_DIR = "/home/ec2-user/mo-casb"
+        GIT_URL = "bitbucket.org/miniorange/mo-casb.git"
+        GIT_BRANCH_NAME="Development-mitm"
+        DEPLOY_SCRIPT_NAME="auto-deploy.sh"
+
+        MITM_SERVER_IMAGE_NAME="miniorange-rp-mitmproxy-server-go"
+        VULN_REPORT="mitm-vuln-report.txt"
+    }
+
+    stages {
+        
+        stage('Checkout repo') {
+            steps {
+                checkout scmGit(branches: [[name: '*/Development-mitm']], extensions: [], userRemoteConfigs: [[credentialsId: 'git-creds-mrunal', url: 'https://momrunal@bitbucket.org/miniorange/mo-casb.git']])
+            } 
+        }
+        stage("Build Docker Images"){
+            steps{
+                script{
+                    sh 'docker system prune -f && docker image prune -af'
+                    sh 'docker build --no-cache -t ${MITM_SERVER_IMAGE_NAME} .'
+                }
+            }   
+        }
+        stage("Docker image vulenerabiltiy Analysis"){
+            steps{
+                script{
+                    sh 'TMPDIR=/var/lib/jenkins/trivy-cache trivy image  --severity HIGH,CRITICAL --cache-dir /var/lib/jenkins/trivy-cache/temp ${MITM_SERVER_IMAGE_NAME}:latest >> ${VULN_REPORT}'
+                }
+            }
+        }
+        
+        stage("Deploy to production server"){
+            steps{
+                withCredentials([usernameColonPassword(credentialsId: 'git-creds-mrunal', variable: 'GIT_CREDS')]) {
+                    script{
+                        sshagent(credentials: ['reverse-proxy-staging-key']) {
+                            sh "ssh -o StrictHostKeyChecking=no ec2-user@${SERVER_IP} 'cd ${APP_DIR} && git restore . && git pull https://${GIT_CREDS}@${GIT_URL} ${GIT_BRANCH_NAME} && sh ${DEPLOY_SCRIPT_NAME}'"
+                        }
+                    }
+                }
+            }
+        }
+        
+    }
+    post { 
+        always { 
+            emailext attachLog: true, body: 'Application Deployment Status: $BUILD_STATUS\n\n Deployment Logs:\n ${FILE, path="mitm-vuln-report.txt"} \n\n$DEFAULT_CONTENT', subject: 'MTIM Test Env Deployment- $BUILD_STATUS', to: 'mrunal.dhakate@xecurify.com'
+            script{
+                sh 'rm -rf $VULN_REPORT'
+            }
+        }
+    }
+}
