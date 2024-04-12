@@ -2,7 +2,7 @@ package main
 
 import (
 	_ "mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/live_log_stream"
+	"mitmproxy-go/loggerComponents/access_log_stream"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/serverConfig"
 	"mitmproxy-go/storage/mongoDb/connection"
@@ -13,7 +13,7 @@ func main() {
 	config := serverConfig.LoadServerConfig()
 
 	// Initializing the Server Access Logs Live Stream
-	live_log_stream.InitializeLiveLogStream(config)
+	access_log_stream.InitializeLiveLogStream(config)
 
 	// Initializing the Server Debug and Error Logs Streams
 	server_log_recorder.InitializeServerLogStream()

@@ -170,7 +170,6 @@ func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGro
 func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string) string {
 	// Replacing substrings
 	for key, value := range errContextMap {
-		fmt.Println(key, value)
 		templateString = strings.ReplaceAll(templateString, key, value)
 	}
 	return templateString

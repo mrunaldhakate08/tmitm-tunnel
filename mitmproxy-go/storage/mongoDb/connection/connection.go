@@ -32,7 +32,6 @@ var (
 	// Variables for logs
 	packageName = "connection"
 	filePath    = utility.GetWorkingDirectory() + "/storage/mongoDb/connection/connection.go"
-	uuid        = envConfig.RetrieveServerConfig().ServerLoggerConstant
 )
 
 func EstablishConnection() {
