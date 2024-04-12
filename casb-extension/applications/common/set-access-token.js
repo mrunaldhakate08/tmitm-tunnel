@@ -38,12 +38,10 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid){
   var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
   if(applicationType.includes("shopify")){
-    console.log("Application type is shopify=> setting token cookie for shopify", applicationType);
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain,accessToken )
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_scap_email_cookie_name, app_constants.shopify.mo_proxy_cookie_domain,moEmail)
   }
   if(applicationType === "atlassian"){
-    console.log("Application type is atlassian=> setting token cookie for atlassian", applicationType);
         setCustomCookie(storeTabId.id,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,accessToken)
   }
   

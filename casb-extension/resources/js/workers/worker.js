@@ -93,7 +93,6 @@ function setPolicyData(data, parent=null){
 
 //set the application configuration policy into moextension
 function configurePolicy(policies){
-    console.log("incoming policies", policies)
     storage.get("moExtensionConfig", function (conf) {
         Object.keys(policies).forEach(function(policykey){
             var attrs = policykey.split('.');
@@ -144,7 +143,4 @@ function resetConfig(){
             });
         }
     });
-    // storage.set({ moExtensionConfig: extensionConfig }, () => {
-    //     console.log("Configuration reset", extensionConfig);
-    // });
 }

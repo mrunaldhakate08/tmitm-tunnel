@@ -14,7 +14,6 @@ function handleMutations(mutationsList, observer) {
   if (loginForm) {
     appendLoadedContent();
     const LBtn = document.querySelectorAll('button[type="submit"]')[0];
-    console.log(LBtn)
     LBtn.click();
     observer.disconnect();
   }
@@ -136,7 +135,6 @@ window.onload = (event) => {
                 passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
               }
               const continueBtn = document.querySelectorAll('button[type="submit"]')[0];
-              console.log(continueBtn)
 
               if(cookies.cookie_value != "default"){
                 continueBtn.addEventListener('click', observeDOM);

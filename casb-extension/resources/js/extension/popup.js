@@ -79,8 +79,6 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
         //hamburger controller
         document.getElementById('ham-menus').addEventListener('click', function (event) {
             toggleOptionsMenu();
-            // options.style.display = (options.style.display === 'block') ? 'none' : 'block';
-            // hamCloseButton.style.display = options.style.display === 'block' ? 'block' : 'none';
 
         });
 
@@ -88,7 +86,6 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
         var appConfigureBtns = document.querySelectorAll('.app-config-link');
         appConfigureBtns.forEach(function(btn){
             btn.addEventListener('click', function (event) {
-                console.log("app-configuration")
                 event.preventDefault();
                 LoadPolicyConfig(); 
                 showScreen(4); 
@@ -195,10 +192,6 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
                     }
                 }
 
-                //handle shopify plus, shopify non-plus -> sso multi-staff rule
-                // if(attr == 'shopify_non_plus' && toggle.checked ==true){
-                //     document.getElementById('shopify_non_plus.sso').checked=true
-                // }
                 if(attr == 'shopify_non_plus' && toggle.checked ==false){
                     disableShopifyNonPlusFeatures();
                 }
@@ -310,7 +303,6 @@ function LoadPolicyConfig(){
                 toggle.checked = conf.moExtensionConfig[attrs[0]]["sso"].enable
             }
             if(conf.moExtensionConfig[attrs[0]] != undefined && conf.moExtensionConfig[attrs[0]].enable ==true){
-                console.log("adding toggle check", toggle.checked, toggle)
                 toggle.checked =true;
             }
         }
@@ -339,7 +331,6 @@ function setPolicyConfig(){
             attr = "shopify_non_plus.sso"
         }
         configSettings[attr]=toggle.checked;
-        console.log("setting policy config",configSettings);
     })
     configSettings['shopify_non_plus.sso_url']=document.getElementById('shopify_non_plus.sso_url').value;
     configurePolicy(configSettings);
@@ -400,7 +391,6 @@ function getBinary(){
 function setOs(t){
     if(t.target.classList.contains('os-option')){
         var os_type = t.target.getAttribute('data-os');
-        console.log('os_type',os_type)
         var nextbtn =this.querySelector('.next-btn');
         if (nextbtn && nextbtn.hasAttribute('disabled')) {
             nextbtn.removeAttribute('disabled');
@@ -420,7 +410,6 @@ function toggleOptionsMenu(){
     let options = document.getElementById('ham-menu');
     let hamCloseButton = document.getElementById('close-menu');
     let hamOpenButton = document.getElementById('open-menu');
-    console.log('options.style.display',options.style.display);
     if(options.style.display === 'block'){
         options.style.display = 'none';
         hamCloseButton.style.display = 'none';

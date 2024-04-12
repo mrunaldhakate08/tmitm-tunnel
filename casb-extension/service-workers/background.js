@@ -270,7 +270,6 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           
           if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true){
             if(conf.session_exists !== true && mo_proxy_token_value == "default" && conf.moExtensionConfig.shopify_non_plus.sso_url){
-              console.log("redirecting user to SSO URL", conf)
               chrome.tabs.update(details.tabId, { url: conf.moExtensionConfig.shopify_non_plus.sso_url});
             }
           }
@@ -279,7 +278,6 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         //handle redirection to accounts
         if(details && details.url.includes('accounts') && details.url.includes('personal')){
-          console.log("redirection_flag=>", conf.redirection_flag,conf.redirection_flag.redirect_to_admin);
           if(conf.redirection_flag && conf.redirection_flag.redirect_to_admin ==  true){
             conf.redirection_flag.redirect_to_admin =  false;
             storage.set({ redirection_flag: conf.redirection_flag}, () => {
@@ -333,7 +331,6 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 const defaultHeaderValue = 'default';
 
 function updateHeader(headersInfo,urlPatterns) {
-  console.log("headerinfo", headersInfo, urlPatterns)
   const rules = urlPatterns.map((pattern, index) => ({
     id: index + 1,
     priority: 1,
