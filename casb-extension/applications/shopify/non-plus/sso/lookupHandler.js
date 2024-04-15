@@ -13,7 +13,7 @@ function handleMutations(mutationsList, observer) {
   const loginForm = document.getElementById('login_form');
   if (loginForm) {
     appendLoadedContent();
-    const LBtn = document.getElementsByClassName('ui-button ui-button--primary ui-button--full-width ui-button--size-large ui-button--has-hover-icon captcha__submit')[0];
+    const LBtn = document.querySelectorAll('button[type="submit"]')[0];
     LBtn.click();
     observer.disconnect();
   }
@@ -82,33 +82,65 @@ window.onload = (event) => {
   chrome.runtime.sendMessage({action: "isExtensionEnabled"},function(response) {
     var isEnabled = response.extStatus;
     if (isEnabled) {
-        var url = new URL(window.location.href);
-        let searchParams = new URLSearchParams(url.search);
+
         storage.get(["session_exists","moExtensionConfig"], function(conf){
-        console.log("conf", conf.moExtensionConfig);
-
-        if(conf.moExtensionConfig.shopify_non_plus.sso.enable ==true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
-          chrome.runtime.sendMessage({action: "getCookies", domainName:"shopify.com"}, function(response) {
-          }); 
-
-          storage.get("session_exists", function(conf){
-              console.log("Session Status : ",conf.session_exists)
-                if(conf.session_exists==true && conf.moExtensionConfig.shopify_non_plus.casb.enable !=true && conf.moExtensionConfig.shopify_plus.enable !=true){
-                  chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
-                  });
-                }else{
+          // const email_feild=document.getElementById('account_email');
+          var email_feild;
+          var email_inputs=document.querySelectorAll('input[type="email"]');
+          if(email_inputs.length ==1 ){
+            email_feild =email_inputs[0]; 
+          }  
+          if(conf.moExtensionConfig.shopify_non_plus.sso.enable ==true){
+            
+            //get moproxy token cookie value for shopify
+            chrome.runtime.sendMessage({action: "getCookieValue", cookie_domain:app_constants.shopify.mo_proxy_cookie_domain, cookie_name:app_constants.shopify.mo_proxy_token_name}, function(cookies) {
+              
+              //handle proxy on/off on the basis of enabled features if session exists 
+              if(conf.session_exists==true){
+                
+                //handle CASB
+                if( conf.moExtensionConfig.shopify_non_plus.casb.enable ==true && conf.moExtensionConfig.shopify_plus.enable ==true){
                   chrome.runtime.sendMessage({action: "enableProxy"}, function(proxyres) {
                   });
+                }else if( conf.moExtensionConfig.shopify_non_plus.sso.enable ==true && conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
+                  //disable proxy in other cases
+                  chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
+                  });
                 }
-            });
+
+              }else if(conf.session_exists != true && cookies.cookie_value != "default"){
+                
+                //if session does not exists, interact as the fresh login
+                // hide email feild div while loging in and auto submit password
             
-            const passwordInput = document.getElementById('account_password');
-            if (passwordInput) {
-              passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
-            }
-            const continueBtn = document.getElementsByName('commit')[0];
-            continueBtn.addEventListener('click', observeDOM);
-        } 
+                var input_wrapper = email_feild.parentElement;
+                input_wrapper.style.display='none';
+
+                var continue_wrapper=document.querySelectorAll('button[type="submit"]')[0]
+                continue_wrapper.innerHTML='Login with miniOrange';
+
+                //auto-fill email field if token is not default
+                if(email_feild){
+                  chrome.runtime.sendMessage({action: "getCookieValue", cookie_domain:app_constants.shopify.mo_proxy_cookie_domain, cookie_name:app_constants.shopify.mo_scap_email_cookie_name}, function(moCookies) {
+                    email_feild.value=moCookies.cookie_value;
+                  })
+                }else{
+                  console.log("email field not found!");
+                }
+              }
+              
+              var pass_inputs=document.querySelectorAll('input[type="password"]');
+              if (pass_inputs.length==1) {
+                const passwordInput = pass_inputs[0];
+                passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
+              }
+              const continueBtn = document.querySelectorAll('button[type="submit"]')[0];
+
+              if(cookies.cookie_value != "default"){
+                continueBtn.addEventListener('click', observeDOM);
+              }
+            });
+          } 
       });
     }
   });   
@@ -116,29 +148,9 @@ window.onload = (event) => {
 
 
 function observeDOM(){
-  storage.get(["moExtensionConfig","session_exists"], function(conf){
-    
-    /*SP initiate flow handler */
-    // if(conf.session_exists != true && conf.moExtensionConfig.shopify_non_plus.access_token == "default"){
-    //   chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
-    //   });
-    //   window.location.href = conf.moExtensionConfig.ssoUrl
-    //   return false;
-    // }
-    chrome.runtime.sendMessage({action: "checkIncognitoWindow"}, function(response) {
-      if(response.isIncognitoWindow == true){
-        varAccessToken="private_window_access_token";
-      }else{
-        varAccessToken="access_token";
-      }
-      if(conf.moExtensionConfig.shopify_non_plus[varAccessToken] != "default"){
-        const observer = new MutationObserver(handleMutations);
-        const config = { attributes: true,childList: true, subtree: true };
-        observer.observe(document.body, config);
-      }
-    });  
-  });
-  
+  const observer = new MutationObserver(handleMutations);
+  const config = { attributes: true,childList: true, subtree: true };
+  observer.observe(document.body, config);
 }
 
 

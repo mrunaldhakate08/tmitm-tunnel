@@ -25,6 +25,12 @@
       </div>
       <hr class="mt-1 mo-hr-color">
       <div class="row mt-4" id="os-selector">
+        <div class="app-text text-center">
+          <h4>Download Secure Trust Agent</h4>
+        </div>
+        <div class="ms-3 py-3">
+          <label class="app-text">Select your Operating System:</label>
+        </div>
         <div class="d-flex mo-os-button align-items-center mo-btn-base-inactive ms-4 option os-option os-selector-div" data-os="windows">
           <input type="radio" name="os" id="windows-radio" class="hidden-radio" />
           <span class="float-left ms-3">
@@ -33,7 +39,9 @@
           <span class="col-md-6 ms-4 mo-font-style os-option" data-os="windows">Windows</span>
         </div>
       
-        <div class="d-flex mo-os-button align-items-center mo-btn-base-inactive ms-4 mt-3 option os-option os-selector-div" data-os="linux">
+        <!-- Hide Linux Option -->
+        <!-- <div class="d-flex mo-os-button align-items-center mo-btn-base-inactive ms-4 mt-3 option os-option os-selector-div" data-os="linux" "> -->
+        <div class=" mo-os-button align-items-center mo-btn-base-inactive ms-4 mt-3 option os-option os-selector-div" data-os="linux" style="display: none;!important">
           <input type="radio" name="os" id="linux-radio" class="hidden-radio" />
           <span class="float-left ms-3">
             <img src="/resources/images/linux-logo.png" alt="Linux" width="30" height="35">
@@ -91,7 +99,7 @@
     <hr class="mt-1 mo-hr-color">
     <div id="ham-menu" class="menu">
       <ul>
-        <li><a href="#" id="app-config-link"><img src="/resources/images/settings.png" alt="Option 1" class="menu-icon"> <span> Application Configurations</span></a></li>
+        <li><a href="#" class="app-config-link"><img src="/resources/images/settings.png" alt="Option 1" class="menu-icon"> <span> Application Configurations</span></a></li>
         <!-- <li><a href="#" id="app-fetch-link"><img src="/resources/images/consolidate.png" alt="Option 2" class="menu-icon"> Fetch Organization Policy</a></li> -->
         <li><a href="#" id="app-reselect-link"><img src="/resources/images/redo.png" alt="Option 3" class="menu-icon"> Reselect OS</a></li>
         <li><a href="#" id="reset-settings"><img src="/resources/images/touchscreen.png" alt="Option 4" class="menu-icon"> Reset Setting</a></li>
@@ -110,7 +118,20 @@
       <p id="powerStatus" class="mo-text">Click to turn <b>On</b> secure channel</p>
   </div>
   <div class="d-flex justify-content-center mt-2 ip-box">
-      <p id="currentIP" class="mo-font-color mt-2">Current IP: Loading</p>
+      <p id="currentIP" class="mo-font-color mt-2">Current IP: Loading</p><span class="mt-2 px-2"><a href="#" id="reload-ip"><img src="/resources/images/redo.png" width="20px" height="20px" alt="Option 3" class="reload-icon"></a></span>
+  </div>
+
+  <!-- <div id="app-config-link"class="d-flex justify-content-center mt-2 ip-box"> -->
+    <!-- <div class="app-config-link quick-access-btn ip-box d-flex justify-content-center mt-2 ip-box">  
+    <img src="/resources/images/settings.png" alt="Option 1" class="menu-icon" style="
+    margin-top: 0.3em;"> <span><p class="mo-font-color mt-2">Configure Apps</p></span>
+  </div> -->
+  <div class="app-config-link quick-access-btn d-flex justify-content-center mt-3">
+    <button type="button" class="btn btn-outline-secondary quick-access-button custom-toggle">
+      <img src="/resources/images/settings.png" alt="Option 1" class="button-icon"><span class="align-middle">
+        Configure Applications
+      </span>
+    </button>
   </div>
 </div>
 
@@ -135,7 +156,7 @@
       <p class="mo-text mo-message align-items-center py-2 px-2" id="mo">Please select Shopify Plus or Shopify Non Plus</p>
     </div>
     <div class="message-succes-wrapper wrapper mx-4 mb-2" id="configure-app-success-wrap" style="display: none;">
-      <p class="mo-text mo-message align-items-center py-2" id="mo">Configuration saved sucessfully!</p>
+      <p class="mo-text mo-message align-items-center pt-1" id="mo">Configuration saved sucessfully!</p>
     </div>
     <div class="mo-app-button mo-btn-base-inactive ms-4 pb-3">
       <img src="/resources/images/shopify.png" alt="Shopify" class="ms-3 mt-2" width="30" height="30">
@@ -151,13 +172,6 @@
       </div>
       <div class="px-4 pb-1 suboptions">
         <div class="d-flex pt-1">
-          <div class="mo-app-text ms-3 mt-1">Single Sign On</div>
-          <div class="toggle-switch form-check form-switch">
-            <input class="form-check-input custom-toggle child-option" type="checkbox" id="shopify_non_plus.sso">
-            <label class="form-check-label" for="shopify_non_plus"></label>
-          </div>
-        </div>
-        <div class="d-flex pt-1">
           <div class="mo-app-text ms-3 mt-1">Multi Staff</div>
           <div class="toggle-switch form-check form-switch">
             <input class="form-check-input custom-toggle child-option" type="checkbox" id="shopify_non_plus.multi_staff">
@@ -169,6 +183,12 @@
           <div class="toggle-switch form-check form-switch">
             <input class="form-check-input custom-toggle child-option" type="checkbox" id="shopify_non_plus.casb">
             <label class="form-check-label" for="shopify_non_plus"></label>
+          </div>
+        </div>
+        <div class="d-flex pt-1">
+          <div class="mo-app-text ms-3 mt-1">SSO URL</div>
+          <div class="input-group custom-input">
+            <input class="form-control" type="text" placeholder="Ex-https://sso-url" id="shopify_non_plus.sso_url">
           </div>
         </div>
       </div>

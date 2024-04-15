@@ -9,8 +9,6 @@ var storage = chrome.storage.local;
 extensionConfig = {
     shopify_plus: {
         enable: false,
-        access_token: "default",
-        private_window_access_token: "default"
     },
     shopify_non_plus: {
         casb: {
@@ -22,21 +20,18 @@ extensionConfig = {
         multi_staff:{
           enable: false,
         },
-        access_token: "default",
-        private_window_access_token: "default"
+        sso_url:""
     },
-    google:{
+    atlassian:{
         enable:false,
-        access_token:"default",
-        private_window_access_token: "default"
     },
     state:{
-      selected_os: "default",
-      organization_policy_config:{
-        is_fetched: false,
-        doamin: "default"
-      },
-      is_extension_enabled:false,
+    selected_os: "default",
+    organization_policy_config:{
+        is_fetched: "default",
+        domain: "default"
+    },
+    is_extension_enabled:false,
     }
 }
 
@@ -78,7 +73,7 @@ function fetchOrganizationPolicy(){
                 });
             })
                 .catch(error => {
-                console.error('Error fetching data:', error);
+                console.log('Error fetching data:', error);
             });
 }
 
@@ -101,11 +96,14 @@ function configurePolicy(policies){
     storage.get("moExtensionConfig", function (conf) {
         Object.keys(policies).forEach(function(policykey){
             var attrs = policykey.split('.');
-            if(attrs.length ==1){
+            if(attrs.length ==1 && !policykey.includes('sso_url')){
                 conf.moExtensionConfig[attrs[0]].enable = policies[policykey]
             }
-            if(attrs.length ==2){
+            if(attrs.length ==2 && !policykey.includes('sso_url')){
                 conf.moExtensionConfig[attrs[0]][attrs[1]].enable = policies[policykey]
+            }
+            if(policykey.includes('sso_url')){
+                conf.moExtensionConfig[attrs[0]][attrs[1]] = policies[policykey];
             }
         })
         storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
@@ -113,6 +111,7 @@ function configurePolicy(policies){
         });  
     }) 
 }
+
 
 //set extension power state in moextension
 function setIsEnabled(extensionstate){
@@ -144,7 +143,4 @@ function resetConfig(){
             });
         }
     });
-    // storage.set({ moExtensionConfig: extensionConfig }, () => {
-    //     console.log("Configuration reset", extensionConfig);
-    // });
 }

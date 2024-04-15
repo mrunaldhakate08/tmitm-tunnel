@@ -8,8 +8,8 @@ var storage = chrome.storage.local;
 
 //observe changes in the DOM and click on the login button as soon as the button is enabled
 function handleMutations(mutationsList, observer) {
-    const LBtn = document.getElementsByClassName('ui-button ui-button--primary ui-button--full-width ui-button--size-large ui-button--has-hover-icon captcha__submit')[0];
-    LBtn.click();
+    const login_button = document.querySelectorAll('button[type="submit"]')[0];
+    login_button.click();
     observer.disconnect();
 }
 
@@ -78,26 +78,46 @@ window.onload = (event) => {
   chrome.runtime.sendMessage({action: "isExtensionEnabled"},function(response) {
     var isEnabled = response.extStatus;
     if (isEnabled) {
-      const passwordInput = document.getElementById('account_password');
-      if (passwordInput) {
-        appendLoaded();
-        passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
-      }
+      storage.get(["session_exists","moExtensionConfig"], function(conf){
 
-      chrome.runtime.sendMessage({action: "getCookies",domainName:"shopify.com"}, function(response) {
-      }); 
-        
-        storage.get("session_exists", function(conf){
+        if(conf.moExtensionConfig.shopify_non_plus.sso.enable ==true ){
+          
+          //get moproxy token cookie value for shopify
+          chrome.runtime.sendMessage({action: "getCookieValue", cookie_domain:app_constants.shopify.mo_proxy_cookie_domain, cookie_name:app_constants.shopify.mo_proxy_token_name}, function(cookies) {
+            //handle proxy on/off on the basis of enabled features if session exists 
             if(conf.session_exists==true){
-              chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
-              });
+              
+              //handle CASB
+              if( conf.moExtensionConfig.shopify_non_plus.casb.enable ==true && conf.moExtensionConfig.shopify_plus.enable ==true){
+                chrome.runtime.sendMessage({action: "enableProxy"}, function(proxyres) {
+                });
+              }else if( conf.moExtensionConfig.shopify_non_plus.sso.enable ==true && conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
+                //disable proxy in other cases
+                chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
+                });
+              }
+              }
+              else if(conf.session_exists != true && cookies.cookie_value != "default"){
+
+                //Auto fill dummy password
+                var pass_inputs=document.querySelectorAll('input[type="password"]');
+                if (pass_inputs.length==1) {
+                  const passwordInput = pass_inputs[0];
+                  passwordInput.value = 'dwfuiqeAGIPQ32U9R132FJOJ592C@$';
+                }
+                
+                try{
+                  const login_button = document.querySelectorAll('button[type="submit"]')[0];
+                  const observer = new MutationObserver(handleMutations);
+                  const config = { attributes: true,childList: true, subtree: true };
+                  observer.observe(login_button, config);
+                }catch(error){
+                  console.log("error occured while observing mutations")
+                }
             }
-        });
-        
-        const LBtn = document.getElementsByClassName('ui-button ui-button--primary ui-button--full-width ui-button--size-large ui-button--has-hover-icon captcha__submit')[0];
-        const observer = new MutationObserver(handleMutations);
-        const config = { attributes: true,childList: true, subtree: true };
-        observer.observe(LBtn, config);
+          }); 
+        } 
+      });
       }
     });
 };

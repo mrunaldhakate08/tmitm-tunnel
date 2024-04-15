@@ -7,11 +7,11 @@ function setAccessToken(requestFormData, tabid){
     const applicationType = requestFormData.ta[0];
     const actionUrl = requestFormData.au[0];
     const SAMLResponseArr = requestFormData.sr[0];
-
+    const moEmail = requestFormData.email ? requestFormData.email[0] : 'demouser1@clementinesecurity.com';
 
 
     if(applicationType != undefined){
-      saveAccessToken(applicationType, accessToken);
+      saveAccessToken(applicationType, accessToken, moEmail,tabid);
     }else{
       console.log("Application type not found");
     }
@@ -31,25 +31,18 @@ function setAccessToken(requestFormData, tabid){
 }
 
   //set the access token with the application type
-function saveAccessToken(applicationType, accessToken){
-  isIncognitoWindow = checkWindow();
-  chrome.windows.getCurrent({ populate: true }, function (currentWindow) {
-    storage.get("moExtensionConfig", function(config){
-      if(currentWindow.incognito == true){
-        config.moExtensionConfig[applicationType].private_window_access_token = accessToken;  
-      }
-      else{
-        config.moExtensionConfig[applicationType].access_token = accessToken;
-      }
-      //enabling proxy here
-      chrome.runtime.sendMessage({action: "enableProxy"}, async function() {
-        if (chrome.runtime.lastError) {
-          console.error("Lost recieving end while enabling proxy");
-        }
-      });
-      storage.set({ moExtensionConfig: config.moExtensionConfig }, () => {
-      });
-      storage.set({"overrideLocalStorage":false});
-    })
-  });
+async function saveAccessToken(applicationType, accessToken, moEmail,tabid){
+  var currentTab = await getCurrentTab();  
+  var currentTabId= currentTab.id;
+  var cookieStores = await getAllCookieStores();
+  var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+
+  if(applicationType.includes("shopify")){
+        setCustomCookie(storeTabId.id,app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain,accessToken )
+        setCustomCookie(storeTabId.id,app_constants.shopify.mo_scap_email_cookie_name, app_constants.shopify.mo_proxy_cookie_domain,moEmail)
+  }
+  if(applicationType === "atlassian"){
+        setCustomCookie(storeTabId.id,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,accessToken)
+  }
+  
 }
