@@ -22,6 +22,9 @@ type StaticEnv struct {
 	AtlassianAccessTokenKey  string `mapstructure:"atlassianAccessTokenKey"`
 	GoogleAccessTokenKey     string `mapstructure:"googleAccessTokenKey"`
 	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
+	ServerOperationsId       string `mapstructure:"serverOperationsId"`
+	ServerOperationName      string `mapstructure:"serverOperationName"`
+	InvalidTokenUuid         string `mapstructure:"invalidTokenUuid"`
 }
 
 func RetrieveStaticEnvConfig() *StaticEnv {

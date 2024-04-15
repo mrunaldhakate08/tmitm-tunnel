@@ -1,19 +1,29 @@
 package main
 
 import (
-	"mitmproxy-go/loggerComponents/live_log_stream"
+	_ "mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/access_log_stream"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/serverConfig"
 	"mitmproxy-go/storage/mongoDb/connection"
 )
 
 func main() {
+	// Initializing the Server Debug and Error Logs Streams
+	server_log_recorder.InitializeServerLogStream()
+
+	// Initializing server configurations onto the system
 	config := serverConfig.LoadServerConfig()
 
+	// Initializing the Server Access Logs Live Stream
+	access_log_stream.InitializeLiveLogStream(config)
+
+	// Initializing the database connection
 	connection.EstablishConnection()
 
-	live_log_stream.InitializeLiveLogStream(config)
-
+	// Loading the Certificate Authority in MITM server engine
 	certificateAuthority := serverConfig.LoadCertificateConfig(config)
 
+	// Launching the MITM service
 	serverConfig.LaunchMitmServer(config, certificateAuthority)
 }
