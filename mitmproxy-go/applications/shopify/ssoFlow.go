@@ -1,9 +1,9 @@
 package shopify
 
 import (
-	"fmt"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -11,68 +11,114 @@ import (
 	"mitmproxy-go/utility"
 )
 
-func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	groupEmail, groupPassword := GetUserMappedCredentials(jwtToken)
+func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	funcName := "func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 
-	updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "account[email]", groupEmail)
-	if update {
-		fmt.Println("email update: done")
-		flow.Request.Body = []byte(updatedValue)
-	}
-	updatedValue, update = utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", groupPassword)
-	if update {
-		fmt.Println("pw update: done")
-		flow.Request.Body = []byte(updatedValue)
+	// started SSO Credentials Injections
+	groupEmail, groupPassword := GetUserMappedCredentials(jwtToken, uuid, rcuid)
+	if groupPassword == "" || groupEmail == "" {
+		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+			"groupEmail":    groupEmail,
+			"groupPassword": groupPassword,
+		}, "Error occurred in updating the group Email.", "Error occurred while retrieving the SSO credentials.")
+	} else {
+		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+			"groupEmail":    groupEmail,
+			"groupPassword": "****************",
+		}, "Retrieved the groupEmail and groupPassword.")
+
+		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "account[email]", groupEmail)
+		if update {
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+				"groupEmail": groupEmail,
+			}, "Group Email has been successfully updated.")
+			flow.Request.Body = []byte(updatedValue)
+		} else {
+			go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+				"groupEmail": groupEmail,
+			}, "Error occurred in updating the group Email.", "Invalid group ID received in token to fetch mapped email or 'account[email]' form field name is changed.")
+		}
+
+		updatedValue, update = utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", groupPassword)
+		if update {
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{}, "Group Password has been successfully updated.")
+			flow.Request.Body = []byte(updatedValue)
+		} else {
+			go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+				"groupEmail": groupEmail,
+			}, "Error occurred in updating the group Email.", "Invalid group ID received in token to fetch password or 'account[password]' form field name is changed.")
+		}
 	}
 }
 
-func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken) (string, string) {
+func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) (string, string) {
+	funcName := "func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) (string, string)"
 
 	var err error
 	groupPassword := ""
 	groupEmail := ""
 
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+		"jwtToken.GroupId": jwtToken.GroupId,
+	}, "User mapping credentials fetching flow initiated.")
+
 	groupId, err := primitive.ObjectIDFromHex(jwtToken.GroupId)
 	if err != nil {
-		fmt.Println("err in GroupId : ", err)
+		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+			"groupEmail":       groupEmail,
+			"jwtToken.GroupId": jwtToken.GroupId,
+		}, err.Error(), "Invalid group ID format.")
 	}
 	groupData := mongoDbQueries.MongoFindOne("shopifynonplusgroups", bson.M{"_id": groupId})
 	groupDataJson := utility.ConvertToShopifyNonPlusGroupsStruct(groupData)
 
-	fmt.Println("groupDataJson.Identifier: ", groupDataJson.Identifier)
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+		"groupDataJson.Identifier": groupDataJson.Identifier,
+	}, "Group identifier fetched successfully.")
+
 	appId, err := primitive.ObjectIDFromHex(jwtToken.ApplicationId)
 	if err != nil {
-		fmt.Println("err in AppID : ", err)
+		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+			"groupEmail":             groupEmail,
+			"jwtToken.GroupId":       jwtToken.GroupId,
+			"jwtToken.ApplicationId": jwtToken.ApplicationId,
+		}, err.Error(), "Invalid application ID format.")
 	}
-	fmt.Println("appId: ", appId)
+
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+		"application-id": appId,
+	}, "Application ID fetched successfully.")
 
 	data, err := mongoDbQueries.MongoFindOneWithProjection("shopifynonplusproxies", bson.M{"_id": appId, "users.group_name": groupDataJson.Identifier}, bson.M{"customer_id": 1, "users.$": 1})
 	if err != nil {
-		fmt.Println("error Occured while fetching group credentials: ", err)
+		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+			"groupEmail":             groupEmail,
+			"jwtToken.GroupId":       jwtToken.GroupId,
+			"jwtToken.ApplicationId": jwtToken.ApplicationId,
+		}, err.Error(), "Error occurred while retrieving the credentials from database.")
 		return "", ""
 	}
 
-	fmt.Println("data : ", data)
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{}, "SSO credentials data retrieved successfully.")
 
 	dataJson := utility.ConvertToShopifyNonPlusProxiesStruct(data)
-	fmt.Println("dataJson: ", jwtToken.Email)
-
 	customerData := mongoDbQueries.MongoFindOne("customers", bson.M{"_id": dataJson.CustomerID})
 	customerDataJson := utility.ConvertToCustomerStruct(customerData)
-	fmt.Println("customerDataJson: ", customerDataJson)
 	customersArr := dataJson.Users
-
 	groupEmail = customersArr[0].Username
-	fmt.Println("customersArr[0].Username: ", customersArr[0].Username)
-	fmt.Println("customersArr[0].Password: ", customersArr[0].Password)
-	fmt.Println("customersArr[0].IvKey: ", customersArr[0].IvKey)
-	fmt.Println("customerDataJson.APIKey: ", customerDataJson.APIKey)
+
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
+		"customersArr[0].Username": customersArr[0].Username,
+		"customersArr[0].Password": "*************",
+		"customersArr[0].IvKey":    "*************",
+		"customerDataJson.APIKey":  "*************",
+	}, "Accessing SSO credentials data.")
+
 	groupPassword, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[0].Password, []byte(customersArr[0].IvKey))
 	if err != nil {
+		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{}, err.Error(), "Error occurred while decrypting the password.")
 		groupPassword = ""
 	}
 
-	fmt.Println("groupEmail: ", groupEmail)
-	fmt.Println("groupPassword: ", groupPassword)
 	return groupEmail, groupPassword
 }
