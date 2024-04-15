@@ -38,7 +38,7 @@ pipeline {
             steps{
                 withCredentials([usernameColonPassword(credentialsId: 'git-creds-mrunal', variable: 'GIT_CREDS')]) {
                     script{
-                        sshagent(credentials: ['reverse-proxy-staging-key']) {
+                        sshagent(credentials: ['mitm-staging-key']) {
                             sh "ssh -o StrictHostKeyChecking=no ec2-user@${SERVER_IP} 'cd ${APP_DIR} && git restore . && git pull https://${GIT_CREDS}@${GIT_URL} ${GIT_BRANCH_NAME} && sh ${DEPLOY_SCRIPT_NAME}'"
                         }
                     }
@@ -49,7 +49,7 @@ pipeline {
     }
     post { 
         always { 
-            emailext attachLog: true, body: 'Application Deployment Status: $BUILD_STATUS\n\n Deployment Logs:\n ${FILE, path="mitm-vuln-report.txt"} \n\n$DEFAULT_CONTENT', subject: 'MTIM Test Env Deployment- $BUILD_STATUS', to: 'mrunal.dhakate@xecurify.com'
+            emailext attachLog: true,attachmentsPattern: 'mitm-vuln-report.txt', body: 'Application Deployment Status: $BUILD_STATUS\n \n$DEFAULT_CONTENT', subject: 'MTIM Staging Env Deployment- $BUILD_STATUS', to: 'proxysupport@xecurify.com'
             script{
                 sh 'rm -rf $VULN_REPORT'
             }
