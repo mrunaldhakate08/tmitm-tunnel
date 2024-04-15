@@ -73,14 +73,9 @@ storage.get(["moExtensionConfig"], function (conf) {
 
 //enable scap proxy script
 function FindProxyForURL(url, host) {
-  shopifyProxyWildCards="*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com"
-  atlassianProxyWildCard="*atlassian.com|*atlassian.net|*us-east-1.prod.public.atl-paas.net|*prod.atl-paas.net|*media.atlassian.com|*services.atlassian.com|*cloudfront.net|*prod-east.frontend.public.atl-paas.net"
-  // use proxy for specific domains
-
-  if (shExpMatch(host, shopifyProxyWildCards))
+  proxyWildCards = "";
+  if (shExpMatch(host, proxyWildCards))
     return "PROXY scap.miniorange.com:443";
-  if (shExpMatch(host, atlassianProxyWildCard))
-    return "PROXY scap.miniorange.com:433";
   return "DIRECT";
 }
 
@@ -137,7 +132,6 @@ chrome.webRequest.onBeforeRequest.addListener(
               }
               moFormData=details.requestBody.formData;
               setAccessToken(moFormData,details.tabId);
-              enableScapProxy();
             }
           }
         }
@@ -178,7 +172,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         if(atlassianSessionCookieStatus !=true && moAtlassianTokenCookieValue == "default"){
 
           if(details != undefined && details.url != undefined && details.url.includes('/callback') && details.initiator.includes('.miniorange.com')){
-            await enableScapProxy();
+            await enableScapProxy("atlassian");
           }
         
         }else if(details != undefined && details.url != undefined && details.url.includes('/logout')){
@@ -195,7 +189,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
             disableScapProxy();
             updateCookie(storeTabId.id,app_constants.atlassian.app_session_cookie_name,app_constants.atlassian.app_session_cookie_domain,"default");
           }else{
-            await enableScapProxy();
+            await enableScapProxy("atlassian");
           }
         
         }
@@ -304,7 +298,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         else if(mo_proxy_token_value !="default" && conf.session_exists != true){
           if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || 
             conf.moExtensionConfig.shopify_non_plus.casb.enable == true || conf.moExtensionConfig.shopify_plus.enable == true){  
-            enableScapProxy();
+            enableScapProxy("shopify");
           }
         }
         else if(mo_proxy_token_value =="default"){

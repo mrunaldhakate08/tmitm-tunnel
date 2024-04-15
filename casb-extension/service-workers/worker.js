@@ -1,11 +1,11 @@
 //enable scap proxy
-function enableScapProxy(){
+function enableScapProxy(app_name){
   return new Promise((resolve) => {
     config = {
       mode: "pac_script",
       pacScript: {}
     };
-    config.pacScript.data = FindProxyForURL.toString();
+    config.pacScript.data = getAppBasedPacScript(app_name)
     chrome.proxy.settings.set(
       { value: config, scope: "regular" },
       function () { }
@@ -29,6 +29,22 @@ function enableScapProxy(){
     })
   } 
   
+  function getAppBasedPacScript(appname){
+    var pacScript = FindProxyForURL.toString();
+    var wildcardDomains;
+    switch(appname){
+      case "shopify":
+        wildcardDomains = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com"
+        break;
+      case "atlassian":
+        wildcardDomains = "*atlassian.com|*atlassian.net|*us-east-1.prod.public.atl-paas.net|*prod.atl-paas.net|*media.atlassian.com|*services.atlassian.com|*cloudfront.net|*prod-east.frontend.public.atl-paas.net"
+      default:
+        wildcardDomains = ""
+    }
+    var pacScriptWithDomains = pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
+    return pacScriptWithDomains;
+  }
+
   //get current tabID
   function getCurrentTab() {
     return new Promise((resolve) => {

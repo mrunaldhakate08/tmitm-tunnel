@@ -100,7 +100,7 @@ window.onload = (event) => {
                 
                 //handle CASB
                 if( conf.moExtensionConfig.shopify_non_plus.casb.enable ==true && conf.moExtensionConfig.shopify_plus.enable ==true){
-                  chrome.runtime.sendMessage({action: "enableProxy"}, function(proxyres) {
+                  chrome.runtime.sendMessage({action: "enableProxy",appname:"shopify"}, function(proxyres) {
                   });
                 }else if( conf.moExtensionConfig.shopify_non_plus.sso.enable ==true && conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
                   //disable proxy in other cases
