@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	log "github.com/sirupsen/logrus"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.mongodb.org/mongo-driver/mongo/readpref"
@@ -26,8 +27,9 @@ var (
 	dbName               = envConfig.RetrieveMongoDbConfig().MongoDbName
 	dbConnectionProtocol = envConfig.RetrieveMongoDbConfig().MongoDbProtocol
 	clusterEndpoint      = envConfig.RetrieveMongoDbConfig().MongoDbURI
-	dbConnectionString   = "%s%s:%s@%s/%s"
-	queryString          = "?tls=true&replicaSet=rs0&readpreference=secondaryPreferred&retryWrites=false"
+	dbConnectionString   = "%s%s:%s@%s/%s?%s"
+	timeOutConnection    = "/?timeoutMS=" + envConfig.RetrieveMongoDbConfig().MongoTimeOutConnection
+	queryStringTls       = "&tls=true&replicaSet=rs0&readpreference=secondaryPreferred&retryWrites=false"
 
 	// Variables for logs
 	packageName = "connection"
@@ -37,9 +39,9 @@ var (
 func EstablishConnection() {
 	funcName := "func EstablishConnection()"
 	var clientSetup *mongo.Client
-	connectionURI := fmt.Sprintf(dbConnectionString, dbConnectionProtocol, username, password, clusterEndpoint, dbName)
+	connectionURI := fmt.Sprintf(dbConnectionString, dbConnectionProtocol, username, password, clusterEndpoint, dbName, timeOutConnection)
 	if envConfig.RetrieveMongoDbConfig().MongoDbTlsMethod == true {
-		connectionURI += queryString
+		connectionURI += queryStringTls
 		var err error
 		tlsConfig := getCustomTLSConfig(tlsFilePath)
 		clientSetup, err = mongo.Connect(context.TODO(), options.Client().ApplyURI(connectionURI).SetTLSConfig(tlsConfig))
@@ -68,12 +70,14 @@ func EstablishConnection() {
 			"dbConnectionProtocol": dbConnectionProtocol,
 			"clusterEndpoint":      clusterEndpoint,
 			"tlsFilePath":          tlsFilePath,
-			"queryString":          queryString,
+			"timeOutConnection":    timeOutConnection,
+			"queryStringTls":       queryStringTls,
 			"dbConnectionString":   fmt.Sprintf(dbConnectionString, dbConnectionProtocol, username, "************", clusterEndpoint, dbName),
 		}, err.Error(), "Ping test on mongoDb cluster is failed, connection terminated.")
 		os.Exit(1)
 
 	} else {
+		log.Println("Database Connected Successfully.")
 		go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Ping test on mongoDb cluster successful.")
 	}
 	Client = clientSetup

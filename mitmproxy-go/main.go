@@ -9,14 +9,14 @@ import (
 )
 
 func main() {
+	// Initializing the Server Debug and Error Logs Streams
+	server_log_recorder.InitializeServerLogStream()
+
 	// Initializing server configurations onto the system
 	config := serverConfig.LoadServerConfig()
 
 	// Initializing the Server Access Logs Live Stream
 	access_log_stream.InitializeLiveLogStream(config)
-
-	// Initializing the Server Debug and Error Logs Streams
-	server_log_recorder.InitializeServerLogStream()
 
 	// Initializing the database connection
 	connection.EstablishConnection()
