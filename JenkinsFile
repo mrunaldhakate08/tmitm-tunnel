@@ -3,19 +3,20 @@ pipeline {
     environment {
         SERVER_IP = "65.1.13.34"
         APP_DIR = "/home/ec2-user/mo-casb"
-        GIT_URL = "bitbucket.org/miniorange/mo-casb.git"
+        GIT_URL = "git@bitbucket.org:miniorange/mo-casb.git"
         GIT_BRANCH_NAME="Development-mitm"
         DEPLOY_SCRIPT_NAME="auto-deploy.sh"
 
         MITM_SERVER_IMAGE_NAME="miniorange-rp-mitmproxy-server-go"
         VULN_REPORT="mitm-vuln-report.txt"
+        BITBUCKET_SSH_KEY_PATH="/opt/bitbucket-keys/.ssh/id_bitbucket"
     }
 
     stages {
         
         stage('Checkout repo') {
             steps {
-                checkout scmGit(branches: [[name: '*/Development-mitm']], extensions: [], userRemoteConfigs: [[credentialsId: 'git-creds-mrunal', url: 'https://momrunal@bitbucket.org/miniorange/mo-casb.git']])
+                checkout scmGit(branches: [[name: '*/Development-mitm']], extensions: [], userRemoteConfigs: [[credentialsId: 'mo-casb-miniorange-bitbucket-key', url: 'git@bitbucket.org:miniorange/mo-casb.git']])
             } 
         }
         stage("Build Docker Images"){
@@ -34,13 +35,13 @@ pipeline {
             }
         }
         
-        stage("Deploy to production server"){
+        stage("Deploy to Staging server"){
             steps{
-                withCredentials([usernameColonPassword(credentialsId: 'git-creds-mrunal', variable: 'GIT_CREDS')]) {
-                    script{
-                        sshagent(credentials: ['mitm-staging-key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ec2-user@${SERVER_IP} 'cd ${APP_DIR} && git restore . && git pull https://${GIT_CREDS}@${GIT_URL} ${GIT_BRANCH_NAME} && sh ${DEPLOY_SCRIPT_NAME}'"
-                        }
+                script{
+                    sshagent(credentials: ['mitm-staging-key']) {
+                        sh """
+                        ssh -o StrictHostKeyChecking=no ec2-user@${SERVER_IP} 'cd ${APP_DIR} && git restore . && sudo ssh-agent sh -c \"ssh-add ${BITBUCKET_SSH_KEY_PATH} && git pull ${GIT_URL} ${GIT_BRANCH_NAME}\" && sh ${DEPLOY_SCRIPT_NAME}'
+                        """
                     }
                 }
             }

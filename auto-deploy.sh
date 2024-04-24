@@ -64,7 +64,7 @@ function rollback_service(){
 function check_service_status_and_handle_rollback(){
     echo ""
     echo "Checking service status. Waiting for 10 seconds before checking status..."
-    # Wait for 5 seconds before checking service status
+    # Wait for 10 seconds before checking service status
     sleep 10
     if [ "$( docker container inspect -f '{{.State.Status}}' $MITM_SERVER_CONTAINER_NAME )" = "running" ]; then
         echo "$MITM_SERVER_CONTAINER_NAME found running..."

@@ -14,3 +14,5 @@ services:
       driver: "json-file"
       options:
         max-size: "1g"
+    env_file:
+      - /home/ec2-user/config/secrets/aws-keys.txt
