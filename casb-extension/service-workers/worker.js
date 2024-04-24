@@ -1,34 +1,123 @@
 //enable scap proxy
-function enableScapProxy(){
+function enableScapProxy(app_name){
   return new Promise((resolve) => {
-    config = {
-      mode: "pac_script",
-      pacScript: {}
-    };
-    config.pacScript.data = FindProxyForURL.toString();
+    getAppBasedPacScript(app_name).then((pacScriptData) => {
+      const config = {
+        mode: "pac_script",
+        pacScript: { data: pacScriptData }
+      };
     chrome.proxy.settings.set(
       { value: config, scope: "regular" },
       function () { }
     );
     resolve(true);
+  }).catch((error)=>{
+    console.log(error)
+  })
   })
   }
   //disble scap proxy
-  function disableScapProxy(){
+  function disableScapProxy(app_name){
     return new Promise((resolve) => {
-      config = {
-        mode: "pac_script",
-        pacScript: {}
-      };
-      config.pacScript.data = disableProxyScript.toString();
-      chrome.proxy.settings.set(
-        { value: config, scope: "regular" },
-        function () { }
-      );
-      resolve(true);
+      unsetPacScriptDomains(app_name).then((pacScriptData)=>{
+        const config = {
+          mode: "pac_script",
+          pacScript: {data: pacScriptData}
+        };
+        chrome.proxy.settings.set(
+          { value: config, scope: "regular" },
+          function () { }
+        );
+        resolve(true);
+      }).catch((error)=>{
+        console.log(error)
+      })
     })
   } 
+
   
+  function getAppBasedPacScript(appname){
+    return new Promise((resolve) => {
+      var pacScript = FindProxyForURL.toString();
+      var wildcardDomains ="";
+
+      storage.get("appWildcardDomains",function(conf){
+        
+        var append_domains=false
+        if (conf.appWildcardDomains && conf.appWildcardDomains.length>0){
+          var append_domains=true
+        }
+
+        switch(appname){
+          case "shopify":
+            wildcardDomains = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com"
+            if(conf.appWildcardDomains== undefined  || !conf.appWildcardDomains.includes("shopify")){
+              wildcardDomains = append_domains ? conf.appWildcardDomains + '|'+wildcardDomains : wildcardDomains
+            }else{
+              wildcardDomains = conf.appWildcardDomains
+            }
+            break;
+          case "atlassian":
+            wildcardDomains = "*atlassian.com|*atlassian.net|*us-east-1.prod.public.atl-paas.net|*prod.atl-paas.net|*media.atlassian.com|*services.atlassian.com|*cloudfront.net|*prod-east.frontend.public.atl-paas.net"
+            if(conf.appWildcardDomains== undefined || !conf.appWildcardDomains.includes("atlassian")){
+              wildcardDomains = append_domains ? conf.appWildcardDomains + '|'+wildcardDomains : wildcardDomains
+            }else{
+              wildcardDomains = conf.appWildcardDomains
+            }
+            break;
+          default:
+            wildcardDomains = ""
+        }
+
+        storage.set({"appWildcardDomains": wildcardDomains})
+        var pacScriptWithDomains = pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
+        resolve(pacScriptWithDomains);
+      });
+    })
+    
+  }
+
+  function unsetPacScriptDomains(appname){
+    return new Promise((resolve)=>{
+      storage.get("appWildcardDomains",function(conf){
+        var pacScript = disableProxyScript.toString();
+        if(appname){
+          if(conf.appWildcardDomains && conf.appWildcardDomains.length>0){
+            var wildcardDomainsArray;
+            pacScript = FindProxyForURL.toString();
+            let appWildcardDomainsArray=conf.appWildcardDomains.split('|');
+            
+            switch(appname){
+              case "shopify":
+                let shopifyWildcardDomains = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com"
+                let shopifyWildcardDomainsArray = new Set(shopifyWildcardDomains.split('|'));
+
+                wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !shopifyWildcardDomainsArray.has(domain));
+                break;
+              case "atlassian":
+                let atlassianWildcardDomains = "*atlassian.com|*atlassian.net|*us-east-1.prod.public.atl-paas.net|*prod.atl-paas.net|*media.atlassian.com|*services.atlassian.com|*cloudfront.net|*prod-east.frontend.public.atl-paas.net"
+                let atlassianWildcardDomainsArray=new Set(atlassianWildcardDomains.split('|'))
+
+                wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !atlassianWildcardDomainsArray.has(domain));
+                break;
+              default:
+                wildcardDomainsArray = []
+            }
+
+            var wildcardDomains= wildcardDomainsArray.join('|');
+            console.log("wildcardDomains", wildcardDomains)
+            pacScript = pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";"); 
+            storage.set({"appWildcardDomains": wildcardDomains})
+          }
+        }else{
+          storage.remove('appWildcardDomains')
+        }
+        console.log("pacscript", pacScript)
+        resolve(pacScript);
+        })
+      })
+  }
+
   //get current tabID
   function getCurrentTab() {
     return new Promise((resolve) => {

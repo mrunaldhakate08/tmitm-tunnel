@@ -100,7 +100,7 @@ window.onload = (event) => {
                 
                 //handle CASB
                 if( conf.moExtensionConfig.shopify_non_plus.casb.enable ==true && conf.moExtensionConfig.shopify_plus.enable ==true){
-                  chrome.runtime.sendMessage({action: "enableProxy"}, function(proxyres) {
+                  chrome.runtime.sendMessage({action: "enableProxy",appname:"shopify"}, function(proxyres) {
                   });
                 }else if( conf.moExtensionConfig.shopify_non_plus.sso.enable ==true && conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
                   //disable proxy in other cases
@@ -115,7 +115,11 @@ window.onload = (event) => {
             
                 var input_wrapper = email_feild.parentElement;
                 input_wrapper.style.display='none';
-
+                
+                //hide overlapping div on "Login with miniOrange" button
+                if(document.getElementById('email_type_ahead')){
+                  document.getElementById('email_type_ahead').parentElement.style.display='none'
+                }
                 var continue_wrapper=document.querySelectorAll('button[type="submit"]')[0]
                 continue_wrapper.innerHTML='Login with miniOrange';
 

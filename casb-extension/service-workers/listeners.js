@@ -35,7 +35,7 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
     if(request.action == "enableProxy" ){
         storage.get(["moExtensionConfig"], async function (conf) {
         if(conf.moExtensionConfig.state.is_extension_enabled == true){
-            await enableScapProxy();
+            await enableScapProxy(request.appname);
         }  
     });
     sendResponse({success :"true"})

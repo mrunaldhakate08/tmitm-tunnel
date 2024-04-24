@@ -40,9 +40,11 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid){
   if(applicationType.includes("shopify")){
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain,accessToken )
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_scap_email_cookie_name, app_constants.shopify.mo_proxy_cookie_domain,moEmail)
+        enableScapProxy("shopify");
   }
-  if(applicationType === "atlassian"){
+  else if(applicationType === "atlassian"){
         setCustomCookie(storeTabId.id,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,accessToken)
+        enableScapProxy("atlassian");
   }
   
 }
