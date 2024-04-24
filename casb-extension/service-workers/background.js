@@ -177,16 +177,16 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         
         }else if(details != undefined && details.url != undefined && details.url.includes('/logout')){
 
-          disableScapProxy();
+          disableScapProxy("atlassian");
           updateCookie(storeTabId.id,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,"default");
 
         }else if(atlassianSessionCookieStatus !=true && moAtlassianTokenCookieValue != "default"){
-          disableScapProxy();
+          disableScapProxy("atlassian");
         
         }else{
 
           if(moAtlassianTokenCookieValue == "default"){
-            disableScapProxy();
+            disableScapProxy("atlassian");
             updateCookie(storeTabId.id,app_constants.atlassian.app_session_cookie_name,app_constants.atlassian.app_session_cookie_domain,"default");
           }else{
             await enableScapProxy("atlassian");
@@ -219,7 +219,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
   async function(details) {
     storage.get(["moExtensionConfig","session_exists","redirection_flag","cf_cookie_attrs"], async function(conf){ 
       if(conf.moExtensionConfig.state.is_extension_enabled == true){
-        
+
         var currentTab = await getCurrentTab();  
         var currentTabId= currentTab.id;
         var cookieStores = await getAllCookieStores();
@@ -246,7 +246,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         //handle logout
         if(details && details.url.includes('/logout')){
-            disableScapProxy();
+            disableScapProxy("shopify");
             updateCookie(storeTabId.id,app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain,"default");
         }
         
@@ -293,7 +293,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         //keep scap proxy enabled for shopify casb
         if(conf.session_exists == true && conf.moExtensionConfig.shopify_non_plus.casb.enable != true && conf.moExtensionConfig.shopify_plus.enable != true){
-          disableScapProxy()
+          disableScapProxy("shopify");
         }
         else if(mo_proxy_token_value !="default" && conf.session_exists != true){
           if(conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || 
@@ -302,7 +302,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           }
         }
         else if(mo_proxy_token_value =="default"){
-          disableScapProxy();
+          disableScapProxy("shopify");
         }
       }else{
         //disable proxy and header if the extension is not enabled

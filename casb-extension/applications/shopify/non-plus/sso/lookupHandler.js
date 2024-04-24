@@ -115,7 +115,11 @@ window.onload = (event) => {
             
                 var input_wrapper = email_feild.parentElement;
                 input_wrapper.style.display='none';
-
+                
+                //hide overlapping div on "Login with miniOrange" button
+                if(document.getElementById('email_type_ahead')){
+                  document.getElementById('email_type_ahead').parentElement.style.display='none'
+                }
                 var continue_wrapper=document.querySelectorAll('button[type="submit"]')[0]
                 continue_wrapper.innerHTML='Login with miniOrange';
 
