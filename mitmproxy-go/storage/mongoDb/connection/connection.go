@@ -74,6 +74,7 @@ func EstablishConnection() {
 			"queryStringTls":       queryStringTls,
 			"dbConnectionString":   fmt.Sprintf(dbConnectionString, dbConnectionProtocol, username, "************", clusterEndpoint, dbName),
 		}, err.Error(), "Ping test on mongoDb cluster is failed, connection terminated.")
+		log.Println("MongoDb Connection Failed")
 		os.Exit(1)
 
 	} else {
