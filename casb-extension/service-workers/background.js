@@ -43,7 +43,7 @@ importScripts('./worker.js');
 importScripts('./../applications/common/set-access-token.js')
 
 const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*','*://accounts.shopify.com/*']
-const atlassianCasbDomainList = ['*://*.atlassian.com/*','*://*.atlassian.net/*','*://*.shopifyapps.com/*','*://*.shopifysvc.com/*','*://*.us-east-1.prod.public.atl-paas.net/*','*://*.prod.atl-paas.net/*','*://*.media.atlassian.com/*','*://*.services.atlassian.com/*','*://*.cloudfront.net/*','*://*.prod-east.frontend.public.atl-paas.net/*']
+const atlassianCasbDomainList = ['*://*.atlassian.com/*','*://*.atlassian.net/*','*://*.us-east-1.prod.public.atl-paas.net/*','*://*.prod.atl-paas.net/*','*://*.media.atlassian.com/*','*://*.services.atlassian.com/*','*://*.cloudfront.net/*','*://*.prod-east.frontend.public.atl-paas.net/*']
 
 
 // Defining the Initial values for the extension configuration
