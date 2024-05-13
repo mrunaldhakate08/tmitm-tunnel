@@ -1,0 +1,294 @@
+package shopify
+
+import (
+	"mitmproxy-go/applications/applicationCustomResponseHandler"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
+	"mitmproxy-go/services"
+	"mitmproxy-go/utility"
+	"net/http"
+	"strings"
+)
+
+func getApplicationFlowConfigShopifyPlus(jwtToken *jwtOperations.ProxyToken) *shopifyPlusModel {
+	return &shopifyPlusModel{
+		cloudAccessSecurityBroker: jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyCasb],
+	}
+}
+
+func getApplicationFlowConfigShopifyNonPlus(jwtToken *jwtOperations.ProxyToken) *shopifyNonPlusModel {
+	if jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeySso] == false {
+		return nil
+	} else {
+		return &shopifyNonPlusModel{
+			singleSignOn:              jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeySso],
+			multiStaffLogin:           jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyMultiStaff],
+			cloudAccessSecurityBroker: jwtToken.AppType.Features[envConfig.RetrieveStaticEnvConfig().FeatureNameKeyCasb],
+		}
+	}
+}
+
+func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
+	funcName := "BaseControllerShopify(flow *proxy.Flow, webCycleType string)"
+
+	/*
+		[+] Conditions:
+				Shopify Non-Plus:
+					1) By default SSO is enabled for shopify non-plus
+					2) If Multi Staff is enabled then multi-staff controllers will be triggered.
+					3) If CASB is enabled then CASB controllers will be triggered.
+
+				Shopify Plus
+					1) SSO and MSA doesn't exist
+					2) Only CASB exists
+
+		[+] SSO doesn't require cookie encryption
+		[+] CASB requires cookie encryption
+	*/
+
+	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
+	if err != nil {
+
+		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"jwtToken": jwtToken,
+		}, err.Error(), "Invalid JWT Access token found in the request.")
+
+		errContextMap := map[string]string{
+			"{ErrorCode}":    "401",
+			"{ErrorMessage}": "Un-Authorized Access",
+			"{ErrorBody-1}":  "Access to this resource denied due to invalid access token!",
+			"{ErrorBody-2}":  "(You are using an invalid access token to access the application. Please re-login and if the issue still persists contact your system admin.)",
+		}
+
+		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
+	} else {
+		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+		rcuid := server_log_recorder.GetRcuidValue(flow)
+
+		switch webCycleType {
+		case "request":
+			{
+				requestHandler(flow, jwtToken, jwtToken.AppType.AppName, uuid, rcuid)
+			}
+		case "response":
+			{
+				responseHandler(flow, jwtToken, jwtToken.AppType.AppName, uuid, rcuid)
+				server_log_recorder.SetUuidValue(flow, jwtToken.Email)
+			}
+		}
+	}
+
+}
+
+func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string) {
+	funcName := "func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string)"
+
+	switch flowType {
+	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
+		{
+			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken)
+
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"cycle":      "request",
+				"flowType":   flowType,
+				"flowConfig": flowConfig,
+			}, "Shopify non-plus Request flow initiated.")
+
+			if flowConfig == nil {
+				errContextMap := map[string]string{
+					"{ErrorCode}":    "502",
+					"{ErrorMessage}": "Internal Server Error",
+					"{ErrorBody-1}":  "There are some issues in your configuration.",
+					"{ErrorBody-2}":  "Please contact your system administrator.",
+				}
+
+				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
+
+				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "request",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Invalid flow configuration found in the access token.", "Misconfigurations found on the Reverse Proxy Server.")
+
+			}
+			if flowConfig.cloudAccessSecurityBroker && flowConfig.singleSignOn {
+
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "request",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Single Sign On with CASB flow initiated.")
+
+				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+						"cycle":      "request",
+						"flowType":   flowType,
+						"flowConfig": flowConfig,
+					}, "Started the SSO credential Injection flow.")
+
+					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
+				}
+
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "request",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Started the CASB flow.")
+
+				HandleShopifyCASBRequest(flow, jwtToken, uuid, rcuid)
+
+			} else if flowConfig.singleSignOn {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "request",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Single Sign On flow initiated.")
+
+				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+						"cycle":      "request",
+						"flowType":   flowType,
+						"flowConfig": flowConfig,
+					}, "Started the SSO credential Injection flow.")
+
+					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
+				}
+			} else if flowConfig.multiStaffLogin && flowConfig.singleSignOn {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "request",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Single Sign On with Multi-Staff flow initiated.")
+
+				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+						"cycle":      "request",
+						"flowType":   flowType,
+						"flowConfig": flowConfig,
+					}, "Started the SSO credential Injection flow.")
+
+					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
+				}
+			} else {
+				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "request",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Invalid flow configuration found in the access token.", "Invalid flow combination found.")
+
+				errContextMap := map[string]string{
+					"{ErrorCode}":    "401",
+					"{ErrorMessage}": "Un-Authorized Access",
+					"{ErrorBody-1}":  "Access to this resource denied due to un-authorized request!",
+					"{ErrorBody-2}":  "",
+				}
+
+				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
+		{
+
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"cycle":    "request",
+				"flowType": flowType,
+			}, "Shopify plus flow initiated.")
+
+			if strings.HasPrefix(flow.Request.URL.Path, "/saml/consume/organization/") {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":    "request",
+					"flowType": flowType,
+				}, "Saml Request Modifier flow initiated.")
+
+				SamlRequestModifier(flow, uuid, rcuid)
+			}
+
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"cycle":    "request",
+				"flowType": flowType,
+			}, "CASB flow initiated.")
+
+			HandleShopifyCASBRequest(flow, jwtToken, uuid, rcuid)
+		}
+	}
+
+}
+
+func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string) {
+	funcName := "func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string)"
+
+	switch flowType {
+	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
+		{
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"cycle":    "response",
+				"flowType": flowType,
+			}, "Shopify non-plus response flow initiated.")
+
+			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken)
+			if flowConfig == nil {
+				errContextMap := map[string]string{
+					"{ErrorCode}":    "502",
+					"{ErrorMessage}": "Internal Server Error",
+					"{ErrorBody-1}":  "There are some issues in your configuration.",
+					"{ErrorBody-2}":  "Please contact your system administrator.",
+				}
+
+				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
+
+				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "response",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Invalid flow configuration found in the access token.", "Misconfigurations found on the Reverse Proxy Server.")
+
+			} else if flowConfig.cloudAccessSecurityBroker {
+
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "response",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Started the CASB flow.")
+
+				HandleShopifyCASBResponse(flow, jwtToken, uuid, rcuid)
+			} else if flowConfig.singleSignOn || flowConfig.multiStaffLogin {
+				// Do nothing in this case
+			} else {
+
+				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "response",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Invalid flow configuration found in the access token.", "Invalid flow combintaion found.")
+
+				errContextMap := map[string]string{
+					"{ErrorCode}":    "401",
+					"{ErrorMessage}": "Un-Authorized Access",
+					"{ErrorBody-1}":  "Access to this resource denied due to un-authorized request!",
+					"{ErrorBody-2}":  "",
+				}
+
+				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
+		{
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"cycle":    "response",
+				"flowType": flowType,
+			}, "Started the CASB flow.")
+
+			HandleShopifyCASBResponse(flow, jwtToken, uuid, rcuid)
+		}
+	}
+
+}
