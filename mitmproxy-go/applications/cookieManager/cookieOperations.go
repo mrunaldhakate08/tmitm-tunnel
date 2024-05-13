@@ -48,10 +48,10 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string) string {
 	return resultString
 }
 
-func EncryptResponseCookieCASB(setCookieValue string) string {
+func EncryptResponseCookieCASB(setCookieValue string, casbApp string) string {
 	splitCookieValue := strings.Split(setCookieValue, ";")
 	cookieValue := strings.Split(splitCookieValue[0], "=")
-	if !strings.Contains(cookieValue[0], "MOPROXY") {
+	if !strings.Contains(cookieValue[0], "MOPROXY") && customCookieEncryption(cookieValue[0], casbApp) {
 		cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
 	}
 	splitCookieValue[0] = strings.Join(cookieValue, "=")
@@ -59,9 +59,9 @@ func EncryptResponseCookieCASB(setCookieValue string) string {
 	return strings.Join(splitCookieValue, "; ")
 }
 
-func UpdateResponseCookieArrCASB(setCookieArr []string) ([]string, bool) {
+func UpdateResponseCookieArrCASB(setCookieArr []string, casbApp string) ([]string, bool) {
 	for i := 0; i < len(setCookieArr); i++ {
-		setCookieArr[i] = EncryptResponseCookieCASB(setCookieArr[i])
+		setCookieArr[i] = EncryptResponseCookieCASB(setCookieArr[i], casbApp)
 	}
 	return setCookieArr, true
 }
@@ -76,8 +76,8 @@ func UpdateCASBRequestCookies(flow *proxy.Flow) {
 	}
 }
 
-func UpdateCASBResponseCookies(flow *proxy.Flow) {
-	updatedCookie, updateCookieCheck := UpdateResponseCookieArrCASB(flow.Response.Header["Set-Cookie"])
+func UpdateCASBResponseCookies(flow *proxy.Flow, casbApp string) {
+	updatedCookie, updateCookieCheck := UpdateResponseCookieArrCASB(flow.Response.Header["Set-Cookie"], casbApp)
 	if updateCookieCheck {
 		flow.Response.Header.Del("Set-Cookie")
 		for j := 0; j < len(updatedCookie); j++ {
