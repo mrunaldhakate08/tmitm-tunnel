@@ -4,13 +4,17 @@
     "version": "1.0",
     "description": "Real-time security for cloud-based SaaS applications, ensuring robust protection and immediate response to threats and vulnerabilities.",
     "icons": {
-      "128": "/images/mo-icon.png"
+      "128": "/resources/images/mo-icon.png"
+    },
+    "action": {
+      "default_popup": "popup.html"
     },
     "permissions": [
       "proxy",
       "activeTab",
       "storage",
-      "declarativeNetRequest"
+      "declarativeNetRequest",
+      "cookies"
     ],
     "background": {
       "service_worker": "background.js"
@@ -22,10 +26,17 @@
       }, {
         "js": ["set-access-token.js"],
         "matches": ["https://accounts.shopify.com/saml/consume/organization/*"]
+        }, 
+        {
+          "js": ["shopify-non-plus-sso.js"],
+          "matches": ["https://accounts.shopify.com/lookup*"]
+        },
+        {
+          "js": ["parent-script.js"],
+          "matches": ["https://accounts.shopify.com/?mojwt*"]
         }
   ],
     "host_permissions": [
       "<all_urls>"
     ]
   }
-  

@@ -1,0 +1,18 @@
+staticEnv:
+  shopifyNonPlusFlowKey: shopify_non_plus
+  shopifyPlusFlowKey: shopify_plus
+  googleFlowKey: google
+  shopifyAppKey: shopify
+  googleAppKey: google
+  atlassianAppKey: atlassian
+  o365AppKey: o365
+  featureNameKeyCasb: casb
+  featureNameKeyMultiStaff: multi_staff
+  featureNameKeySso: sso
+  shopifyAccessTokenKey: MOPROXYTOKEN-SHOPIFY
+  atlassianAccessTokenKey: MOPROXYTOKEN-ATLASSIAN
+  googleAccessTokenKey: MOPROXYTOKEN-GOOGLE
+  office365AccessTokenKey: MOPROXYTOKEN-OFFICE365
+  serverOperationsId: server-operation
+  serverOperationName: mitm-server
+  invalidTokenUuid: invalid-token

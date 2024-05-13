@@ -22,6 +22,26 @@ window.onload = (event) => {
     }
   })
 
+  var local_identity_session_cookie = localStorage.getItem('identity_session_cookie');
+  var local_sid_cookie = localStorage.getItem('sid_cookie');
+  storage.get(["identity_session_cookie","sid_cookie"], async function (cookies) {
+
+    if(cookies.identity_session_cookie!=undefined && cookies.sid_cookie!=undefined && local_identity_session_cookie==null && local_sid_cookie==null){
+      localStorage.setItem('identity_session_cookie', cookies.identity_session_cookie);    
+      localStorage.setItem('sid_cookie', cookies.sid_cookie);    
+    }
+    if(cookies.identity_session_cookie==undefined && cookies.sid_cookie==undefined && local_identity_session_cookie!=null && local_sid_cookie!=null){
+      
+      storage.set({
+        "identity_session_cookie":local_identity_session_cookie,
+        "sid_cookie":local_sid_cookie
+        }, function() {
+        });
+      localStorage.setItem('identity_session_cookie', cookies.identity_session_cookie);    
+      localStorage.setItem('sid_cookie', cookies.sid_cookie);
+    }
+  });
+
 };
 
 
