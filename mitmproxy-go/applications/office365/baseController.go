@@ -17,9 +17,7 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 	tokenValue := services.GetTokenValue(flow, "MOPROXYTOKEN-OFFICE365", "mo-access-auth")
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	if err != nil {
-		fmt.Println(err)
 		jwtToken = nil
-		fmt.Println("JWt error: ", err)
 
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
@@ -58,7 +56,6 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	if flow.Request.URL.Host == "login.microsoftonline.com" && strings.HasPrefix(flow.Request.URL.Path, "/login.srf") {
-		fmt.Println(flow.Request.Header.Get("mo-access-auth"))
 		if flow.Request.Header.Get("mo-access-auth") != "" {
 			cookieValue := fmt.Sprintf("MOPROXYTOKEN-OFFICE365=%s; Path=/; Domain=.microsoftonline.com; Expires=%s", flow.Request.Header.Get("mo-access-auth"), time.Now().Add(5*time.Hour).UTC().Format(time.RFC1123))
 			flow.Response.Header.Add("Set-Cookie", cookieValue)

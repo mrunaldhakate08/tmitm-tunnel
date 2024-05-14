@@ -46,12 +46,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	}
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "office365")
-	fmt.Println("access ::::::::::HandleCASB Response", access)
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
-
-	fmt.Println("RestrictionTemplate(Resp):  ", RestrictionTemplate)
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
@@ -79,9 +76,7 @@ func SamlRequestModifier(flow *proxy.Flow) {
 		if update {
 			flow.Request.Body = []byte(updatedValue)
 		}
-		fmt.Println("updatedValue: ", updatedValue)
 	}
-	fmt.Println("#########---->", flow.Request.Header.Get("Cookie"))
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte) {
