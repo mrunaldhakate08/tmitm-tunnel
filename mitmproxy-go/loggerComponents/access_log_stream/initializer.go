@@ -1,4 +1,4 @@
-package live_log_stream
+package access_log_stream
 
 import (
 	log "github.com/sirupsen/logrus"

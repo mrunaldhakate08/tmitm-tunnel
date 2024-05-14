@@ -14,9 +14,10 @@ import (
 
 func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 
-	tokenValue := services.GetTokenValue(flow, "MOPROXYTOKEN-OFFICE365", "mo-access-auth", "login.microsoftonline.com", "/login.srf")
+	tokenValue := services.GetTokenValue(flow, "MOPROXYTOKEN-OFFICE365", "mo-access-auth")
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	if err != nil {
+		fmt.Println(err)
 		jwtToken = nil
 		fmt.Println("JWt error: ", err)
 

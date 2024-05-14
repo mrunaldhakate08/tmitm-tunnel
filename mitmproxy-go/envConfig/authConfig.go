@@ -13,7 +13,8 @@ type AuthConfig struct {
 	IpProApiKey         string `mapstructure:"ipProApiKey"`
 	IpProApiQueryKey    string `mapstructure:"ipProApiQueryKey"`
 	CookieEncryptionKey string `mapstructure:"cookieEncryptionKey"`
-	AesEncryptionKey    string `mapstructure:"aesEncryptionKey""`
+	AesEncryptionKey    string `mapstructure:"aesEncryptionKey"`
+	AuthTokenHeaderName string `mapstructure:"authTokenHeaderName"`
 }
 
 func RetrieveAuthConfig() *AuthConfig {

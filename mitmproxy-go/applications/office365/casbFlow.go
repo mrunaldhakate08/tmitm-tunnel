@@ -4,7 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
-	// "mitmproxy-go/applications/cookieManager"
+
+	"mitmproxy-go/applications/cookieManager"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -29,9 +30,9 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
-	// if access {
-	// 	cookieManager.UpdateCASBRequestCookies(flow)
-	// }
+	if access {
+		cookieManager.UpdateCASBRequestCookies(flow)
+	}
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
@@ -58,9 +59,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
 	}
 
-	// if access {
-	// 	cookieManager.UpdateyCASBResponseCookies(flow)
-	// }
+	if access {
+		cookieManager.UpdateCASBResponseCookies(flow)
+	}
 }
 func SamlRequestModifier(flow *proxy.Flow) {
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse")

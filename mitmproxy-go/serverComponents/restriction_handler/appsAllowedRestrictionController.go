@@ -11,5 +11,5 @@ func checkApplicationInAllowedList(config *jwtOperations.ProxyToken, appName str
 			return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: nil}
 		}
 	}
-	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: false, Template: nil}
+	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: true, Template: nil}
 }

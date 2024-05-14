@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-    <Product Id="*" Name="miniOrange Secure Trust Certificate" Language="1033" Version="1.0.0.0" Manufacturer="miniOrange" UpgradeCode="5315517b-473b-42b9-a49a-c6003d506346">
+    <Product Id="*" Name="miniOrange Secure Trust Agent" Language="1033" Version="1.0.0.0" Manufacturer="miniOrange" UpgradeCode="5315517b-473b-42b9-a49a-c6003d506346">
         <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine" InstallPrivileges="elevated" />
 
         <Media Id="1" Cabinet="media1.cab" EmbedCab="yes" />
@@ -42,6 +42,7 @@
                 MsgBox "Certificate installed successfully!", vbInformation, "Installation Complete"
             ]]>
         </CustomAction>
+
        
     </Product>
 </Wix>

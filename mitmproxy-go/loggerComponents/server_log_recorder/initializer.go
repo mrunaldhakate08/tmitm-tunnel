@@ -1,0 +1,108 @@
+package server_log_recorder
+
+import (
+	"encoding/json"
+	"log"
+	"os"
+	"time"
+)
+
+var (
+	errorLogFile *os.File
+	debugLogFile *os.File
+	ErrorLog     *JSONLogger
+	DebugLog     *JSONLogger
+	err          error
+)
+
+type JSONLogger struct {
+	logger *log.Logger
+}
+
+type LogMessage struct {
+	Application string      `json:"application,omitempty"`
+	Uuid        string      `json:"uuid,omitempty"`
+	Rcuid       string      `json:"rcuid,omitempty"`
+	FilePath    string      `json:"file-path,omitempty"`
+	PackageName string      `json:"package-name,omitempty"`
+	FuncName    string      `json:"function-name,omitempty"`
+	Parameters  interface{} `json:"parameters,omitempty"`
+	Error       string      `json:"error,omitempty"`
+	Message     string      `json:"message,omitempty"`
+	Timestamp   string      `json:"timestamp,omitempty"`
+}
+
+func NewJSONLogger(out *os.File) *JSONLogger {
+	return &JSONLogger{
+		logger: log.New(out, "", 0),
+	}
+}
+func (jl *JSONLogger) Println(message LogMessage) {
+	// MarshalIndent formats the JSON data with indentation and line breaks
+	prettyJSON, err := json.MarshalIndent(message, "", "  ")
+	if err != nil {
+		jl.logger.Println("Error marshaling JSON:", err)
+		return
+	}
+	jl.logger.Println(string(prettyJSON))
+}
+
+func InitializeServerLogStream() {
+	// Create Error Logger File
+	errorLogFile, err = os.OpenFile(GetWorkingDirectory()+"/logs/error.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	if err != nil {
+		log.Fatal("Failed to open error log file: ", err)
+	}
+
+	// Initialize a new logger for Error Logs
+	ErrorLog = NewJSONLogger(errorLogFile)
+
+	// Create Debug Logger File
+	debugLogFile, err = os.OpenFile(GetWorkingDirectory()+"/logs/debug.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	if err != nil {
+		log.Fatal("Failed to open debug log file: ", err)
+	}
+
+	// Initialize a new logger for Debug Logs
+	DebugLog = NewJSONLogger(debugLogFile)
+
+}
+
+func WriteDebugLog(application string, uuid string, rcuid string, filepath string, packageName string, functionName string, parameters interface{}, logMessage string) {
+
+	// Debug log message
+	message := LogMessage{
+		Application: application,
+		Uuid:        uuid,
+		Rcuid:       rcuid,
+		FilePath:    filepath,
+		PackageName: packageName,
+		FuncName:    functionName,
+		Parameters:  parameters,
+		Message:     logMessage,
+		Timestamp:   time.Now().String(),
+	}
+
+	// Log the message in debug log file
+	DebugLog.Println(message)
+}
+
+func WriteErrorLog(application string, uuid string, rcuid string, filepath string, packageName string, functionName string, parameters interface{}, errMessage string, logMessage string) {
+
+	// Error log message
+	message := LogMessage{
+		Application: application,
+		Uuid:        uuid,
+		Rcuid:       rcuid,
+		FilePath:    filepath,
+		PackageName: packageName,
+		FuncName:    functionName,
+		Parameters:  parameters,
+		Error:       errMessage,
+		Message:     logMessage,
+		Timestamp:   time.Now().String(),
+	}
+
+	// Log the message in error log file
+	ErrorLog.Println(message)
+}

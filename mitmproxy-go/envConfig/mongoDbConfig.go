@@ -8,13 +8,14 @@ import (
 var loadedMongoDbConfig *MongoDbConfig
 
 type MongoDbConfig struct {
-	MongoDbProtocol    string `mongoDbProtocol:"mongoDbProtocol"`
-	MongoDbUsername    string `mongoDbUsername:"mongoDbUsername"`
-	MongoDbPassword    string `mongoDbPassword:"mongoDbPassword"`
-	MongoDbURI         string `MongoDbURI:"MongoDbURI"`
-	MongoDbName        string `mongoDbName:"mongoDbName"`
-	MongoDbTlsFilePath string `mongoDbTlsFilePath:"mongoDbTlsFilePath"`
-	MongoDbTlsMethod   bool   `mongoDbTlsMethod:"mongoDbTlsMethod"`
+	MongoDbProtocol        string `mongoDbProtocol:"mongoDbProtocol"`
+	MongoDbUsername        string `mongoDbUsername:"mongoDbUsername"`
+	MongoDbPassword        string `mongoDbPassword:"mongoDbPassword"`
+	MongoDbURI             string `MongoDbURI:"mongoDbURI"`
+	MongoDbName            string `mongoDbName:"mongoDbName"`
+	MongoDbTlsFilePath     string `mongoDbTlsFilePath:"mongoDbTlsFilePath"`
+	MongoDbTlsMethod       bool   `mongoDbTlsMethod:"mongoDbTlsMethod"`
+	MongoTimeOutConnection string `mongoDbTlsMethod:"mongoTimeOutConnection"`
 }
 
 func RetrieveMongoDbConfig() *MongoDbConfig {

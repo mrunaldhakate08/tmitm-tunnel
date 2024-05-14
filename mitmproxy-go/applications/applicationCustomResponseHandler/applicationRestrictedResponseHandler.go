@@ -1,20 +1,29 @@
 package applicationCustomResponseHandler
 
 import (
-	"fmt"
 	"io/ioutil"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/utility"
 	"net/http"
 )
 
+var (
+	packageName = "applicationCustomResponseHandler"
+	filePath    = utility.GetWorkingDirectory() + "/applications/applicationCustomResponseHandler"
+)
+
 func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string) {
-	filePath := templatePath
+	funcName := "func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string)"
 
 	// Read the file into a byte slice
-	data, err := ioutil.ReadFile(filePath)
+	data, err := ioutil.ReadFile(templatePath)
 	if err != nil {
-		fmt.Println(err)
+		go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/applicationRestrictedResponseHandler.go", packageName, funcName, map[string]interface{}{
+			"templatePath": templatePath,
+		}, err.Error(), "Error occurred while loading the error template path.")
+
 	}
 
 	// Convert byte slice to string, if you need the HTML as a string
@@ -34,4 +43,6 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 	response.Header.Set("Content-Type", "text/html; charset=UTF-8")
 
 	flow.Response = &response
+
+	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Error response sent successfully.")
 }
