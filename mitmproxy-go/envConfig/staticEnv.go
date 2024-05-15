@@ -1,8 +1,9 @@
 package envConfig
 
 import (
-	"github.com/spf13/viper"
 	"log"
+
+	"github.com/spf13/viper"
 )
 
 var staticEnv *StaticEnv
@@ -14,7 +15,7 @@ type StaticEnv struct {
 	GoogleAppKey             string `mapstructure:"googleAppKey"`
 	ShopifyAppKey            string `mapstructure:"shopifyAppKey"`
 	AtlassianAppKey          string `mapstructure:"atlassianAppKey"`
-	O365AppKey               string `mapstructure:"o365AppKey"`
+	Office365AppKey          string `mapstructure:"office365AppKey"`
 	FeatureNameKeyCasb       string `mapstructure:"featureNameKeyCasb"`
 	FeatureNameKeyMultiStaff string `mapstructure:"featureNameKeyMultiStaff"`
 	FeatureNameKeySso        string `mapstructure:"featureNameKeySso"`

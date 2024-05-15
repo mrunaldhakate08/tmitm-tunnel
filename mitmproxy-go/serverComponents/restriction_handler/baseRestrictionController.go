@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	"mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/copyContentRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/fileTypeBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/ipRestriction"
@@ -38,7 +38,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				if policy.AccessControl == "allow" {
 					accessControl = true
 				}
-				fmt.Println("requestIP => ", requestIP)
 				allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0])
 				if !allowed {
 					context := map[string]string{
@@ -135,7 +134,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 
 		case "COPY_DATA_RESTRICT":
 			{
-				fmt.Println("COPY_DATA_RESTIRCT", flow.Request.URL)
 				allowed = true
 
 				if strings.Contains(flow.Request.URL.Host, ".office.com") ||

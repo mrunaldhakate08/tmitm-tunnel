@@ -21,7 +21,7 @@ func getApplicationType(host string) string {
 	case GoogleDomainPattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().GoogleAppKey
 	case MicrosoftDomainPattern.MatchString(host):
-		return envConfig.RetrieveStaticEnvConfig().O365AppKey
+		return envConfig.RetrieveStaticEnvConfig().Office365AppKey
 	default:
 		return "default_application"
 	}
