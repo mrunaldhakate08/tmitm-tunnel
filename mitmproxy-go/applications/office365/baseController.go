@@ -7,6 +7,7 @@ import (
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services"
+	"strings"
 )
 
 func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
@@ -15,7 +16,6 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	if err != nil {
 		jwtToken = nil
-
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
 			"{ErrorMessage}": "Un-Authorized Access",
@@ -41,6 +41,9 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	if flow.Request.URL.Host == "login.microsoftonline.com" && strings.HasPrefix(flow.Request.URL.Path, "/login.srf") {
+		SamlRequestModifier(flow)
+	}
 	HandleCASBRequest(flow, jwtToken)
 }
 

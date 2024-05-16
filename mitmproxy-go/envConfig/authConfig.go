@@ -1,8 +1,9 @@
 package envConfig
 
 import (
-	"github.com/spf13/viper"
 	"log"
+
+	"github.com/spf13/viper"
 )
 
 var authConfig *AuthConfig
@@ -13,7 +14,7 @@ type AuthConfig struct {
 	IpProApiKey         string `mapstructure:"ipProApiKey"`
 	IpProApiQueryKey    string `mapstructure:"ipProApiQueryKey"`
 	CookieEncryptionKey string `mapstructure:"cookieEncryptionKey"`
-	AesEncryptionKey    string `mapstructure:"aesEncryptionKey"`
+	AesEncryptionKey    string `mapstructure:"aesEncryptionKey""`
 	AuthTokenHeaderName string `mapstructure:"authTokenHeaderName"`
 }
 

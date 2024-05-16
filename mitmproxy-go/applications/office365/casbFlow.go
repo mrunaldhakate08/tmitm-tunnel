@@ -2,10 +2,7 @@ package office365
 
 import (
 	"bytes"
-	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
-
-	// "mitmproxy-go/applications/cookieManager"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -19,10 +16,7 @@ import (
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	appName := ""
 
-	isOffice365TeamBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.microsoft\.com$`)
-	isOffice365SharepointBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.sharepoint\.com$`)
-	isOffice365OfficeLiveBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.officeapps\.live\.com$`)
-	if isOffice365TeamBaseDomain.MatchString(flow.Request.URL.Host) || isOffice365SharepointBaseDomain.MatchString(flow.Request.URL.Host) || isOffice365OfficeLiveBaseDomain.MatchString(flow.Request.URL.Host) {
+	if isOffice365Domain(flow.Request.URL.Host) {
 		appName = pathApplications(flow.Request.URL.Host)
 	}
 
@@ -84,7 +78,6 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, re
 	if strings.Contains(contentType, "text") || strings.Contains(contentType, "html") || strings.Contains(contentType, "javascript") {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
 		if err != nil {
-			fmt.Println("Error occurred reading body.")
 			return
 		}
 		if len(bodyBytes) > 0 {
