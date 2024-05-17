@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/jwt_operations"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/copyContentRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/fileTypeBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/ipRestriction"
@@ -135,20 +135,15 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		case "COPY_DATA_RESTRICT":
 			{
 				allowed = true
-
-				if strings.Contains(flow.Request.URL.Host, ".office.com") ||
-					strings.Contains(flow.Request.URL.Host, "teams.microsoft.com") ||
-					strings.Contains(flow.Request.URL.Host, ".sharepoint.com") ||
-					strings.Contains(flow.Request.URL.Host, ".officeapps.live.com") {
-					bodyBytes := copyContentRestriction.InjectionBytes()
-					if resultRestrictionTemplate == nil {
-						// Initialize the BodyInjection array before appending data
-						resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
-							BodyInjection: make([][]byte, 0),
-						}
+				bodyBytes := copyContentRestriction.InjectionBytes()
+				if resultRestrictionTemplate == nil {
+					// Initialize the BodyInjection array before appending data
+					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
+						BodyInjection: make([][]byte, 0),
 					}
-					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{BodyInjection: append(resultRestrictionTemplate.BodyInjection, bodyBytes), IsBodyInjection: true}
 				}
+				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{BodyInjection: append(resultRestrictionTemplate.BodyInjection, bodyBytes), IsBodyInjection: true}
+
 			}
 
 		default:

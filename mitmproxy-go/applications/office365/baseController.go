@@ -3,6 +3,7 @@ package office365
 import (
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
@@ -41,10 +42,12 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	rcuid := server_log_recorder.GetRcuidValue(flow)
 	if flow.Request.URL.Host == "login.microsoftonline.com" && strings.HasPrefix(flow.Request.URL.Path, "/login.srf") {
-		SamlRequestModifier(flow)
+		SamlRequestModifier(flow, uuid, rcuid)
 	}
-	HandleCASBRequest(flow, jwtToken)
+	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {

@@ -29,11 +29,9 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 			return access(flow.Request)
 		}
 	} else {
-		if casbApp == "office365" {
-			if access, ok := casbApplicationExportData[casbApp]; ok {
-				// Call the function if the key exists
-				return access(flow.Request)
-			}
+		if access, ok := casbApplicationExportData[casbApp]; ok {
+			// Call the function if the key exists
+			return access(flow.Request)
 		} else {
 			if flow.Response.Header.Get("Content-Disposition") != "" {
 				fmt.Println("Content-Disposition")
