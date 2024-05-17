@@ -1,7 +1,6 @@
 package preventAccessFiles
 
 import (
-	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"strings"
 )
@@ -34,10 +33,8 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 			return access(flow.Request)
 		} else {
 			if flow.Response.Header.Get("Content-Disposition") != "" {
-				fmt.Println("Content-Disposition")
 				return false
 			} else if flow.Response.Header.Get("Content-Type") == "application/octet-stream" || flow.Response.Header.Get("Content-Type") == "application/gzip" || flow.Response.Header.Get("Content-Type") == "application/zip" || flow.Response.Header.Get("Content-Type") == "application/x-tar" || flow.Response.Header.Get("Content-Type") == "application/pdf" || flow.Response.Header.Get("Content-Type") == "application/msword" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-excel" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-powerpoint" {
-				fmt.Println("Content-Disposition part 2", flow.Response.Header.Get("Content-Type"))
 				return false
 			}
 		}
