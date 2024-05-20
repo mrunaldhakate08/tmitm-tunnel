@@ -183,8 +183,8 @@ deploy_backup_build() {
 setup_deployment_user() {
   id -u casb-user 2>/dev/null
   if [ $? -eq 0 ]; then
-    echo ""
     echo -e "${BOLD}${GREEN}User already exists${RESET}"
+    echo ""
   else
     echo "User does not exist"
     echo -e "${BOLD}${YELLOW}[-] Creating User Group for CASB service${RESET}"
