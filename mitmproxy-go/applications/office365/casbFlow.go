@@ -101,6 +101,10 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 					"samlResponseParts": samlResponseParts,
 					"shiftAmount":       4,
 				}, err.Error(), "Error occurred in rotating SAML.")
+			} else {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"samlResponse": samlResponse,
+				}, "Error occurred in rotating SAML.")
 			}
 		}
 
@@ -134,10 +138,14 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte) {
+	funcName := "bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte)"
 	contentType := headerInfo.ContentType
 	if strings.Contains(contentType, "text") || strings.Contains(contentType, "html") || strings.Contains(contentType, "javascript") {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
 		if err != nil {
+			go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/applicationRestrictedResponseHandler.go", packageName, funcName, map[string]interface{}{
+				"bodySubstitution": "Error Decoding Response Body.",
+			}, err.Error(), "Error occurred while reading body.")
 			return
 		}
 		if len(bodyBytes) > 0 {
