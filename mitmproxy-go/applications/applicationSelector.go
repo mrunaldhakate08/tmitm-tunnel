@@ -21,7 +21,7 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 		{
 			atlassian.RequestModifier(flow)
 		}
-	case envConfig.RetrieveStaticEnvConfig().O365AppKey:
+	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
 		{
 			office365.RequestModifier(flow)
 		}
@@ -45,7 +45,7 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 		{
 			atlassian.ResponseModifier(flow)
 		}
-	case envConfig.RetrieveStaticEnvConfig().O365AppKey:
+	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
 		{
 			office365.ResponseModifier(flow)
 		}

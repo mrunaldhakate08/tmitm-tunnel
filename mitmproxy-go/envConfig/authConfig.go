@@ -1,8 +1,9 @@
 package envConfig
 
 import (
-	"github.com/spf13/viper"
 	"log"
+
+	"github.com/spf13/viper"
 )
 
 var authConfig *AuthConfig
