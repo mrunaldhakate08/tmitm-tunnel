@@ -64,6 +64,7 @@ build_new_server_build() {
   echo -e "${BOLD}${YELLOW}[-] Started making the new server Build${RESET}"
   go mod tidy
   go build .
+  sudo setcap 'cap_net_bind_service=+ep' mitmproxy-go
   echo -e "${BOLD}${GREEN}[+] Server Build generated successfully.!!${RESET}"
   echo ""
 }
@@ -168,15 +169,35 @@ deploy_new_build_casb() {
   move_and_rename_casb_build_to_backup
   build_new_server_build
   restart_casb_service
-  echo -e "${BOLD}${GREEB}New Build Deployed Successfully..!!${RESET}"
+  echo -e "${BOLD}${GREEN}New Build Deployed Successfully..!!${RESET}"
 
 }
 
 deploy_backup_build() {
   list_backup_directory_contents
-  read -p "$(echo -e ${BOLD}${RED}Enter the Build Version: ) ${RESET}" version
+  read -p "$(echo -e ${BOLD}${RED}Enter the Build Version:) ${RESET}" version
   move_and_rename_casb_build_from_backup $version
   restart_casb_service
+}
+
+setup_deployment_user() {
+  id -u casb-user 2>/dev/null
+  if [ $? -eq 0 ]; then
+    echo ""
+    echo -e "${BOLD}${GREEN}User already exists${RESET}"
+  else
+    echo "User does not exist"
+    echo -e "${BOLD}${YELLOW}[-] Creating User Group for CASB service${RESET}"
+    echo ""
+    sudo groupadd casb-user
+    echo -e "${BOLD}${YELLOW}[-] Creating User for  CASB service${RESET}"
+    echo ""
+    sudo useradd -g casb-user -s /bin/bash casb-user
+    echo -e "${BOLD}${YELLOW}[-] Creating Authentication for user to access CASB service${RESET}"
+    echo ""
+    echo "Mini2k22" | sudo passwd --stdin casb-user
+    echo -e "${BOLD}${GREEN}User for Deployment created and configured successfully${RESET}"
+  fi
 }
 
 function main_menu() {
@@ -186,6 +207,7 @@ function main_menu() {
   echo -e "${BOLD}${YELLOW}    3 - Backup Existing Build and Deploy New CASB Build${RESET}"
   echo -e "${BOLD}${YELLOW}    4 - Backup Current CASB Build${RESET}"
   echo -e "${BOLD}${YELLOW}    5 - Restore to CASB Build to a version${RESET}"
+  echo -e "${BOLD}${YELLOW}    6 - Setup CASB User to Deploy Service${RESET}"
   echo -e "${BOLD}${YELLOW}    0 - Exit${RESET}"
   read -p "$(echo -e ${BOLD}${RED}Enter Choice -) " choice
   echo -e "${RESET}"
@@ -218,6 +240,11 @@ while true; do
   5)
     clear
     deploy_backup_build
+    exit
+    ;;
+  6)
+    clear
+    setup_deployment_user
     exit
     ;;
   0)

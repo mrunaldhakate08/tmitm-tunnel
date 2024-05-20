@@ -6,8 +6,8 @@ After=network.target
 Type=simple
 ExecStart=BUILD_PATH
 WorkingDirectory=WORKING_DIRECTORY
-User=root
-Group=root
+User=casb-user
+Group=casb-user
 Restart=always
 RestartSec=3
 
