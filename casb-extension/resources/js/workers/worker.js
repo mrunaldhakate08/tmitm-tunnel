@@ -44,7 +44,7 @@ var policy = {}
 function fetchOrganizationPolicy() {
     var domain = (document.getElementById('domain-input')).value;
     // storage.get("moExtensionConfig", async function (conf) {
-    fetch('https://proxy.miniorange.com/fetch-policies', {
+    fetch('https://local.miniorange.com/fetch-policies', {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -97,14 +97,9 @@ function setPolicyData(data, parent = null) {
 //set the application configuration policy into moextension
 function configurePolicy(policies) {
     storage.get("moExtensionConfig", function (conf) {
-        console.log("policies-",policies)
         Object.keys(policies).forEach(function (policykey) {
-            console.log("policykey-",policykey)
             var attrs = policykey.split('.');
             if (attrs.length == 1 && !policykey.includes('sso_url')) {
-                console.log("attrs[0] --> ",attrs[0])
-                console.log("conf.moExtensionConfig --> ",conf.moExtensionConfig)
-                console.log("conf.moExtensionConfig[attrs[0] --> ",conf.moExtensionConfig[attrs[0]])
                 conf.moExtensionConfig[attrs[0]].enable = policies[policykey]
             }
             if (attrs.length == 2 && !policykey.includes('sso_url')) {
