@@ -19,17 +19,12 @@ import (
 func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate) (bool, *restrictionStructures.RestrictionTemplate) {
 	allowed := true
 
-	fmt.Println("policy.Layer: ", policy.Layer)
-	fmt.Println("policy.Type: ", policy.Type)
-	if flowType == "request" && (policy.Layer == "REQ" || policy.Layer == "BOTH") {
+	if policy.Type == "NO_RESTRICTION_TYPE" {
+		allowed = true
+		resultRestrictionTemplate = nil
+	} else if flowType == "request" && (policy.Layer == "REQ" || policy.Layer == "BOTH") {
 
 		switch policy.Type {
-		case "NO_RESTRICTION_TYPE":
-			{
-				fmt.Println("NO_RESTRICTION_TYPE")
-				allowed = true
-				resultRestrictionTemplate = nil
-			}
 		case "IP":
 			{
 				fmt.Println("IP")
