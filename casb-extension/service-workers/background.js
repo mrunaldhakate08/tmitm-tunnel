@@ -95,10 +95,8 @@ function disableProxyScript(url) {
 chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
     storage.get(["moExtensionConfig",], async function (conf) {
-      if (conf.moExtensionConfig.state.is_extension_enabled == true) {
-        if (conf.moExtensionConfig.atlassian.enable == true || conf.moExtensionConfig.shopify_plus.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true ||
-          conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.office365.enable == true) {
-
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
+       
           var application_type = details.requestBody && details.requestBody.formData.ta[0];
           var currentTab = await getCurrentTab();
           var currentTabId = currentTab.id;
@@ -152,7 +150,7 @@ chrome.webRequest.onBeforeRequest.addListener(
             moFormData = details.requestBody.formData;
             setAccessToken(moFormData, details.tabId);
           }
-        }
+        
       }
     })
   },
@@ -175,7 +173,7 @@ chrome.webRequest.onBeforeRequest.addListener(
 chrome.webRequest.onBeforeSendHeaders.addListener(
   async function (details) {
     storage.get("moExtensionConfig", async function (conf) {
-      if (conf.moExtensionConfig.state.is_extension_enabled == true && conf.moExtensionConfig.atlassian.enable == true) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig.atlassian)) {
 
         var headers = details.requestHeaders;
 
@@ -190,11 +188,11 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         var proxyTokenHeader = await headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
         await headerAssertionHandler(proxyTokenHeader, moAtlassianTokenCookieValue, atlassianCasbDomainList);
 
-        if (atlassianSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes('/callback/login') && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
+        if (atlassianSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.atlassian.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
            await enableScapProxy("atlassian");
         }
 
-        else if (details != undefined && details.url != undefined && details.url.includes('/logout')) {
+        else if (details != undefined && details.url != undefined && details.url.includes(app_constants.atlassian.app_logout_endpoint)) {
           disableScapProxy("atlassian");
           updateCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain, "default");
 
@@ -262,7 +260,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         }
 
         //handle logout
-        if (details && details.url.includes('/logout')) {
+        if (details && details.url.includes(app_constants.shopify.app_logout_endpoint)) {
           disableScapProxy("shopify");
           updateCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain, "default");
         }
@@ -270,8 +268,8 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         /*
         This is to handle accounts.shopify.com as the common login endpoint  
         */
-        if (details && details.url.includes('/login?rid=')) {
-          if (conf.session_exists != true && mo_proxy_token_value == "default" && (conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true)) {
+        if (details && details.url.includes(app_constants.shopify.app_login_endpoint)) {
+          if (conf.session_exists != true && mo_proxy_token_value == "default" && isAppEnabled(conf.moExtensionConfig.shopify_non_plus)) {
             chrome.tabs.update(details.tabId, { url: "https://accounts.shopify.com" });
           }
         }
@@ -279,7 +277,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         //handle lookup flow of SP initiated flow when token and session do not exist
         if (details && details.url.includes('/lookup')) {
 
-          if (conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true || conf.moExtensionConfig.shopify_non_plus.casb.enable == true) {
+          if (isAppEnabled(conf.moExtensionConfig.shopify_non_plus)) {
             if (conf.session_exists !== true && mo_proxy_token_value == "default" && conf.moExtensionConfig.shopify_non_plus.sso_url) {
               chrome.tabs.update(details.tabId, { url: conf.moExtensionConfig.shopify_non_plus.sso_url });
             }
@@ -313,8 +311,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           disableScapProxy("shopify");
         }
         else if (mo_proxy_token_value != "default" && conf.session_exists != true) {
-          if (conf.moExtensionConfig.shopify_non_plus.sso.enable == true || conf.moExtensionConfig.shopify_non_plus.multi_staff.enable == true ||
-            conf.moExtensionConfig.shopify_non_plus.casb.enable == true || conf.moExtensionConfig.shopify_plus.enable == true) {
+          if (isAppEnabled(conf.moExtensionConfig.shopify_non_plus) || isAppEnabled(conf.moExtensionConfig.shopify_plus)) {
             enableScapProxy("shopify");
           }
         }
@@ -350,7 +347,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 chrome.webRequest.onBeforeSendHeaders.addListener(
   async function (details) {
     storage.get("moExtensionConfig", async function (conf) {
-      if (conf.moExtensionConfig.state.is_extension_enabled == true && conf.moExtensionConfig.office365.enable == true) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig.office365)) {
         var headers = details.requestHeaders;
 
         var currentTab = await getCurrentTab();
@@ -363,11 +360,11 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         var proxyTokenHeader = await headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
         await headerAssertionHandler(proxyTokenHeader, moOfficeTokenCookieValue, officeCasbDomainList);
 
-        if (officeSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes('/login.srf') && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
+        if (officeSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.office365.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
            await enableScapProxy("office365");
         }
 
-        else if (details != undefined && details.url != undefined && details.url.includes('/logout')) {
+        else if (details != undefined && details.url != undefined && details.url.includes(app_constants.office365.app_logout_endpoint)) {
           disableScapProxy("office365");
           updateCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain, "default");
 
