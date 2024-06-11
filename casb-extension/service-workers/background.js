@@ -183,33 +183,28 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         var currentTabId = currentTab.id;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-        var atlassianSessionCookieStatus = await checkifCookieExists(storeTabId.id, app_constants.atlassian.app_session_cookie_domain, app_constants.atlassian.app_session_cookie_name)
+
+        var atlassianSessionCookieStatus = storeTabId != undefined ? await checkifCookieExists(storeTabId.id, app_constants.atlassian.app_session_cookie_domain, app_constants.atlassian.app_session_cookie_name) : false
         var moAtlassianTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, app_constants.atlassian.mo_proxy_cookie_domain, app_constants.atlassian.mo_proxy_token_name);
 
-        var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-        headerAssertionHandler(proxyTokenHeader, moAtlassianTokenCookieValue, atlassianCasbDomainList);
+        var proxyTokenHeader = await headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+        await headerAssertionHandler(proxyTokenHeader, moAtlassianTokenCookieValue, atlassianCasbDomainList);
 
+        if (atlassianSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes('/callback/login') && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
+           await enableScapProxy("atlassian");
+        }
 
-        if (atlassianSessionCookieStatus != true && moAtlassianTokenCookieValue == "default") {
-
-          if (details != undefined && details.url != undefined && details.url.includes('/callback') && details.initiator.includes('.miniorange.com')) {
-            await enableScapProxy("atlassian");
-          }
-
-        } else if (details != undefined && details.url != undefined && details.url.includes('/logout')) {
-
+        else if (details != undefined && details.url != undefined && details.url.includes('/logout')) {
           disableScapProxy("atlassian");
           updateCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain, "default");
 
-        } else if (atlassianSessionCookieStatus != true && moAtlassianTokenCookieValue != "default") {
-          disableScapProxy("atlassian");
-
-        } else {
-
+        }
+         else {
           if (moAtlassianTokenCookieValue == "default") {
             disableScapProxy("atlassian");
             updateCookie(storeTabId.id, app_constants.atlassian.app_session_cookie_name, app_constants.atlassian.app_session_cookie_domain, "default");
-          } else {
+          }
+           else {
             await enableScapProxy("atlassian");
           }
 
