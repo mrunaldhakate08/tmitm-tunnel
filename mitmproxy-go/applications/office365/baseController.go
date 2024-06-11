@@ -1,0 +1,97 @@
+package office365
+
+import (
+	"mitmproxy-go/applications/applicationCustomResponseHandler"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
+	"mitmproxy-go/services"
+	"net/http"
+	"net/url"
+	"strings"
+)
+
+func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
+	funcName := "BaseControllerOffice365(flow *proxy.Flow, webCycleType string)"
+	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().Office365AccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
+	if err != nil {
+		jwtToken = nil
+		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"jwtToken": jwtToken,
+		}, err.Error(), "Invalid JWT Access token found in the request.")
+		errContextMap := map[string]string{
+			"{ErrorCode}":    "401",
+			"{ErrorMessage}": "Un-Authorized Access",
+			"{ErrorBody-1}":  "Access to this resource denied due to invalid access token!",
+			"{ErrorBody-2}":  "(You are using an invalid access token to access the application. Please re-login and if the issue still persists contact your system admin.)",
+		}
+
+		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
+	} else {
+		switch webCycleType {
+		case "request":
+			{
+				requestHandler(flow, jwtToken)
+			}
+		case "response":
+			{
+				responseHandler(flow, jwtToken)
+			}
+		}
+	}
+
+}
+
+func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	funcName := " requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken)"
+	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	rcuid := server_log_recorder.GetRcuidValue(flow)
+
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+		"cycle": "request",
+	}, "Office365 Request flow initiated.")
+
+	refererDomain := ""
+	referer := flow.Request.Header.Get("Referer")
+	if referer != "" {
+		refererURL, err := url.Parse(referer)
+		if err == nil {
+			refererDomain = refererURL.Hostname()
+		}
+	}
+
+	ohpAuthCookie := flow.Request.Header.Get("Cookie")
+
+	// Log the referer and domain
+	if flow.Request.URL.Host == "www.office.com" && flow.Request.URL.Path == "/" && refererDomain == "login.microsoftonline.com" && !strings.Contains(ohpAuthCookie, "OhpAuth") {
+		redirectURL := "https://www.office.com/login?ru=%2f"
+		response := proxy.Response{
+			StatusCode: 301, // OK status
+			Header: http.Header{
+				"Location": []string{redirectURL},
+			},
+		}
+		flow.Response = &response
+		return
+	}
+
+	if flow.Request.URL.Host == "login.microsoftonline.com" && strings.HasPrefix(flow.Request.URL.Path, "/login.srf") {
+		SamlRequestModifier(flow, uuid, rcuid)
+	}
+	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
+}
+
+func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	funcName := "responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken)"
+	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	rcuid := server_log_recorder.GetRcuidValue(flow)
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+		"cycle": "response",
+	}, "Office365 Response flow initiated.")
+
+	HandleCASBResponse(flow, jwtToken)
+}

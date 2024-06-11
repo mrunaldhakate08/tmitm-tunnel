@@ -1,0 +1,158 @@
+package office365
+
+import (
+	"bytes"
+	"mitmproxy-go/applications/applicationCustomResponseHandler"
+	"mitmproxy-go/applications/cookieManager"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"mitmproxy-go/serverComponents/cipher_suite"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
+	"mitmproxy-go/serviceModels"
+	"mitmproxy-go/utility"
+	"regexp"
+	"strings"
+)
+
+func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	appName := ""
+
+	if isOffice365Domain(flow.Request.URL.Host) {
+		appName = pathApplications(flow.Request.URL.Host)
+	}
+
+	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", "office365")
+	if !access {
+		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+			go server_log_recorder.WriteDebugLog(appName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"jwtToken": jwtToken,
+				"appName":  "",
+			}, "Access is restricted for the application.")
+		}
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
+	}
+	if access {
+		cookieManager.UpdateCASBRequestCookies(flow)
+	}
+}
+
+func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	appName := ""
+
+	isOffice365TeamBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.microsoft\.com$`)
+	isOffice365SharepointBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.sharepoint\.com$`)
+	isOffice365OfficeLiveBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.officeapps\.live\.com$`)
+	if isOffice365TeamBaseDomain.MatchString(flow.Request.URL.Host) || isOffice365SharepointBaseDomain.MatchString(flow.Request.URL.Host) || isOffice365OfficeLiveBaseDomain.MatchString(flow.Request.URL.Host) {
+		appName = pathApplications(flow.Request.URL.Host)
+	}
+
+	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "office365")
+	if !access {
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
+	}
+
+	// Check if the request is for Microsoft Office or related services
+	if strings.Contains(flow.Request.URL.Host, ".office.com") ||
+		strings.Contains(flow.Request.URL.Host, "teams.microsoft.com") ||
+		strings.Contains(flow.Request.URL.Host, ".sharepoint.com") ||
+		strings.Contains(flow.Request.URL.Host, ".officeapps.live.com") {
+
+		// Check if there's a RestrictionTemplate and it requires body injection
+		if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
+			// Create header information
+			headerInfo := serviceModels.NewHeaderInfo(flow)
+
+			// Perform body substitution
+			bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
+		}
+	}
+
+	if access {
+		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey)
+	}
+}
+func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
+	funcName := "func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string)"
+
+	if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+			"request-body": string(flow.Request.Body),
+		}, "Initiating SAML decryption process.")
+	}
+
+	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse")
+	if exists {
+		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10)
+		if err != nil {
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"samlResponse": samlResponse,
+				}, err.Error(), "Error occurred in partitioning SAML.")
+			}
+		}
+		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4)
+		if err != nil {
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"samlResponse":      samlResponse,
+					"samlResponseParts": samlResponseParts,
+					"shiftAmount":       4,
+				}, err.Error(), "Error occurred in rotating SAML.")
+			} else {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"samlResponse": samlResponse,
+				}, "Error occurred in rotating SAML.")
+			}
+		}
+
+		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"oldSamlResponse":     samlResponse,
+				"samlResponseRotated": strings.Join(samlResponseRotated, ""),
+			}, "SAML Response is rotated successfully.")
+		}
+
+		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""))
+		if update {
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"oldSamlResponse":     samlResponse,
+					"samlResponseRotated": strings.Join(samlResponseRotated, ""),
+					"updatedValueOfQuery": updatedValue,
+				}, "Updated the SAML Response successfully.")
+			}
+			flow.Request.Body = []byte(updatedValue)
+		} else {
+			go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"oldSamlResponse":     samlResponse,
+				"samlResponseRotated": strings.Join(samlResponseRotated, ""),
+				"updatedValueOfQuery": updatedValue,
+				"updateSaml":          update,
+				"shiftAmount":         4,
+			}, err.Error(), "Error occurred in updating the SAML response in the body.")
+		}
+	}
+}
+
+func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte) {
+	funcName := "bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte)"
+	contentType := headerInfo.ContentType
+	if strings.Contains(contentType, "text") || strings.Contains(contentType, "html") || strings.Contains(contentType, "javascript") {
+		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
+		if err != nil {
+			go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/applicationRestrictedResponseHandler.go", packageName, funcName, map[string]interface{}{
+				"bodySubstitution": "Error Decoding Response Body.",
+			}, err.Error(), "Error occurred while reading body.")
+			return
+		}
+		if len(bodyBytes) > 0 {
+			for replacement := range replacementBodyByteArr {
+				bodyBytes = bytes.ReplaceAll(bodyBytes, []byte("</html>"), replacementBodyByteArr[replacement])
+			}
+			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
+		}
+	}
+}
