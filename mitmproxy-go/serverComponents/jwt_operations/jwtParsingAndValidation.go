@@ -3,6 +3,7 @@ package jwtOperations
 import (
 	"fmt"
 	"github.com/go-jose/go-jose/v3/jwt"
+	"time"
 )
 
 // ParseJWTToken parses a JWT token string and returns the claims.
@@ -17,11 +18,16 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	}
 
 	parsedToken := &ProxyToken{}
+
 	err = token.Claims([]byte(AccessKeyJWT), parsedToken)
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println("Returning Parsed Token : ", parsedToken)
-	return parsedToken, nil
 
+	// Check token expiration
+	if parsedToken.Expiry != 0 && time.Unix(parsedToken.Expiry, 0).Before(time.Now()) {
+		return nil, fmt.Errorf("expired token")
+	}
+
+	return parsedToken, nil
 }
