@@ -9,9 +9,11 @@ import (
 func checkApplicationInRestrictedList(flow *proxy.Flow, config *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) *restrictionStructures.CasbAppAccess {
 	var casbAccess bool
 	var restrictionTemplate *restrictionStructures.RestrictionTemplate
-
+	var appFound bool
+	appFound = false
 	for i := 0; i < len(config.AppConfig.AppRestriction); i++ {
 		if appName == config.AppConfig.AppRestriction[i] {
+			appFound = true
 			for j := 0; j < len(config.RestrictionPolicies); j++ {
 				casbAccess, restrictionTemplate = EvaluateRestriction(flow, config.RestrictionPolicies[j], flowType, casbApp, restrictionTemplate)
 				if !casbAccess {
@@ -19,6 +21,9 @@ func checkApplicationInRestrictedList(flow *proxy.Flow, config *jwtOperations.Pr
 				}
 			}
 		}
+	}
+	if appFound && casbAccess {
+		return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: restrictionTemplate}
 	}
 	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: true, Template: nil}
 }

@@ -8,12 +8,14 @@ import (
 var loadedServerConfig *ServerConfig
 
 type ServerConfig struct {
-	TcpPort              string `mapstructure:"tcpPort"`
-	StaticContentPort    string `mapstructure:"staticContentPort"`
-	WebsocketPort        string `mapstructure:"websocketPort"`
-	ServerHost           string `mapstructure:"serverHost"`
-	SessionStoreSecret   string `mapstructure:"sessionStoreSecret"`
-	ServerLoggerConstant string `mapstructure:"serverLoggerConstant"`
+	TcpPort                    string `mapstructure:"tcpPort"`
+	StaticContentPort          string `mapstructure:"staticContentPort"`
+	WebsocketPort              string `mapstructure:"websocketPort"`
+	ServerHost                 string `mapstructure:"serverHost"`
+	SessionStoreSecret         string `mapstructure:"sessionStoreSecret"`
+	ServerLoggerConstant       string `mapstructure:"serverLoggerConstant"`
+	EnableDebuggingMode        bool   `mapstructure:"enableDebuggingMode"`
+	BypassDatabaseSessionCheck bool   `mapstructure:"bypassDatabaseSessionCheck"`
 }
 
 func RetrieveServerConfig() *ServerConfig {

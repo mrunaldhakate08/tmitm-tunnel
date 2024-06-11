@@ -1,0 +1,28 @@
+{
+    "agent": {
+      "metrics_collection_interval": 10,
+      "run_as_user": "root"
+    },
+    "logs": {
+      "logs_collected": {
+            "files": {
+              "collect_list": [
+                    {
+                      "file_path": "/mitmproxy-go/logs/debug.log",
+                      "log_group_name": "reverse-proxy-mitm-log-group",
+                      "log_stream_name": "mitm-proxy-debug-log",
+                      "timezone": "Local",
+                      "multi_line_start_pattern": "^\\{"
+                    },
+                    {
+                      "file_path": "/mitmproxy-go/logs/error.log",
+                      "log_group_name": "reverse-proxy-mitm-log-group",
+                      "log_stream_name": "mitm-proxy-error-log",
+                      "timezone": "Local",
+                      "multi_line_start_pattern": "^\\{"
+                    }
+              ]
+            }
+      }
+    }
+}

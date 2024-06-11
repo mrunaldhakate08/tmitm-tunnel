@@ -2,7 +2,14 @@ package atlassian
 
 import (
 	"fmt"
+	"mitmproxy-go/utility"
 	"strings"
+)
+
+var (
+	filePath    = utility.GetWorkingDirectory() + "/applications/atlassian"
+	packageName = "atlassian"
+	casbAppName = "atlassian"
 )
 
 var applicationPaths = map[string]string{

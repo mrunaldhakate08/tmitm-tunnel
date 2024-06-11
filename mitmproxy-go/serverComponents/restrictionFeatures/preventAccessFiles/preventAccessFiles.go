@@ -20,6 +20,12 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		}
 		return true
 	},
+	"office365": func(request *proxy.Request) bool {
+		if (strings.Contains(request.URL.Host, "officeapps.live.com") || strings.Contains(request.URL.Host, ".sharepoint.com")) && (strings.Contains(request.URL.String(), "type=downloadpdfwithoutcomments") || strings.Contains(request.URL.String(), "type=downloadpdf") || strings.Contains(request.URL.String(), "download.aspx") || strings.Contains(request.URL.String(), "XlFileHandler.aspx")) {
+			return false
+		}
+		return true
+	},
 }
 
 func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string) bool {
@@ -32,8 +38,15 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 		}
 
 	} else {
-		if flow.Response.Header.Get("Content-Type") == "application/octet-stream" || flow.Response.Header.Get("Content-Type") == "application/gzip" || flow.Response.Header.Get("Content-Type") == "application/zip" || flow.Response.Header.Get("Content-Type") == "application/x-tar" || flow.Response.Header.Get("Content-Type") == "application/pdf" || flow.Response.Header.Get("Content-Type") == "application/msword" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-excel" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-powerpoint" {
-			return false
+		if access, ok := casbApplicationExportData[casbApp]; ok {
+			// Call the function if the key exists
+			return access(flow.Request)
+		} else {
+			if flow.Response.Header.Get("Content-Disposition") != "" {
+				return false
+			} else if flow.Response.Header.Get("Content-Type") == "application/octet-stream" || flow.Response.Header.Get("Content-Type") == "application/gzip" || flow.Response.Header.Get("Content-Type") == "application/zip" || flow.Response.Header.Get("Content-Type") == "application/x-tar" || flow.Response.Header.Get("Content-Type") == "application/pdf" || flow.Response.Header.Get("Content-Type") == "application/msword" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-excel" || flow.Response.Header.Get("Content-Type") == "application/vnd.ms-powerpoint" {
+				return false
+			}
 		}
 	}
 
