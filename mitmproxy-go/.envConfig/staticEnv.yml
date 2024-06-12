@@ -5,7 +5,7 @@ staticEnv:
   shopifyAppKey: shopify
   googleAppKey: google
   atlassianAppKey: atlassian
-  o365AppKey: o365
+  office365AppKey: office365
   featureNameKeyCasb: casb
   featureNameKeyMultiStaff: multi_staff
   featureNameKeySso: sso

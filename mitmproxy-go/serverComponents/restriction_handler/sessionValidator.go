@@ -2,11 +2,12 @@ package restrictionHandler
 
 import (
 	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
 	"mitmproxy-go/envConfig"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/storage/mongoDb/mongoDbQueries"
 	"mitmproxy-go/utility"
+
+	"go.mongodb.org/mongo-driver/bson"
 )
 
 func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
@@ -46,7 +47,7 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 			fmt.Println(data)
 			return data != nil
 		}
-	case "o365":
+	case "office365":
 		{
 			return true
 

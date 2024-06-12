@@ -16,5 +16,13 @@ const app_constants = {
         app_session_cookie_domain:"shopify.com",
         mo_scap_email_cookie_name:"MO_EMAIL"
     },
+    office365:{
+        mo_proxy_token_name :"MOPROXYTOKEN-OFFICE365",
+        mo_proxy_cookie_domain:"login.microsoftonline.com",
+        primary_app_session_cookie_name:"OhpAuth",
+        secondary_app_session_cookie_name:"ESTSAUTHPERSISTENT",
+        app_session_cookie_domain:"www.office.com",
+        mo_scap_email_cookie_name:"MO_EMAIL"
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth"
 }

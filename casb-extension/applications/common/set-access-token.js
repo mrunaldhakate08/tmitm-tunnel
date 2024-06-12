@@ -19,13 +19,13 @@ function setAccessToken(requestFormData, tabid){
     if(methodType.toLowerCase() == "get"){
       setTimeout(function() {
         chrome.tabs.update(tabid, { url: actionUrl });
-      }, 5000);
+      }, 3000);
     }
     if(methodType.toLowerCase() == "post"){
       setTimeout(function() {
         saveFormPostData(SAMLResponseArr,RelayState,actionUrl)
         chrome.tabs.update(tabid, { url: "https://proxy.miniorange.com/set-access-token?isAuthorized=true" });
-    }, 5000);
+    }, 3000);
 
     }
 }

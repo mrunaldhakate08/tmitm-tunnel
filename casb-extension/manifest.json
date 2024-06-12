@@ -21,10 +21,9 @@
   "background": {
     "service_worker": "service-workers/background.js"
   },
-  "content_scripts": [
-    {
+  "content_scripts": [{
       "js": ["applications/shopify/non-plus/sso/lookupHandler.js", "application-constants/application-properties.js"],
-      "matches": ["https://accounts.shopify.com/lookup*" ]
+      "matches": ["https://accounts.shopify.com/lookup*"]
     },
     {
       "js": ["applications/shopify/non-plus/sso/loginHandler.js", "application-constants/application-properties.js"],

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/jwt_operations"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/copyContentRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/fileTypeBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/ipRestriction"
@@ -19,17 +19,12 @@ import (
 func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate) (bool, *restrictionStructures.RestrictionTemplate) {
 	allowed := true
 
-	fmt.Println("policy.Layer: ", policy.Layer)
-	fmt.Println("policy.Type: ", policy.Type)
-	if flowType == "request" && (policy.Layer == "REQ" || policy.Layer == "BOTH") {
+	if policy.Type == "NO_RESTRICTION_TYPE" {
+		allowed = true
+		resultRestrictionTemplate = nil
+	} else if flowType == "request" && (policy.Layer == "REQ" || policy.Layer == "BOTH") {
 
 		switch policy.Type {
-		case "NO_RESTRICTION_TYPE":
-			{
-				fmt.Println("NO_RESTRICTION_TYPE")
-				allowed = true
-				resultRestrictionTemplate = nil
-			}
 		case "IP":
 			{
 				fmt.Println("IP")
@@ -38,7 +33,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				if policy.AccessControl == "allow" {
 					accessControl = true
 				}
-
 				allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0])
 				if !allowed {
 					context := map[string]string{
@@ -93,11 +87,11 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				context := map[string]string{
 					"{ErrorCode}":    "403",
 					"{ErrorMessage}": "Access Forbidden",
-					"{ErrorBody-1}":  "You are not Allowed to Access this resource in this time period.",
-					"{ErrorBody-2}":  "Allowed Time Period :&nbsp;<code style=\"color: red\">" + policy.Config[0] + " to " + policy.Config[1] + " (" + policy.Config[2] + ")</code>",
+					"{ErrorBody-1}":  "You are not Allowed to Access this resource.",
+					"{ErrorBody-2}":  "Please contact Administrator.",
 				}
 				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
-
+				allowed = false
 			}
 		}
 	} else if flowType == "response" && (policy.Layer == "RES" || policy.Layer == "BOTH") {
@@ -135,7 +129,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 
 		case "COPY_DATA_RESTRICT":
 			{
-				fmt.Println("COPY_DATA_RESTIRCT")
 				allowed = true
 				bodyBytes := copyContentRestriction.InjectionBytes()
 				if resultRestrictionTemplate == nil {
@@ -145,6 +138,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					}
 				}
 				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{BodyInjection: append(resultRestrictionTemplate.BodyInjection, bodyBytes), IsBodyInjection: true}
+
 			}
 
 		default:
@@ -161,7 +155,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 }
 
 func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) (bool, *restrictionStructures.RestrictionTemplate) {
-	fmt.Println("appName: ")
 	if appName == "" {
 		completeAppRestrictionRestriction := checkCompleteApplicationRestriction(flow, parsedJwtToken, flowType, casbApp)
 		if completeAppRestrictionRestriction.AppFound == true {
