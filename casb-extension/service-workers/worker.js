@@ -47,33 +47,11 @@ async function getAppBasedPacScript(appname) {
         var append_domains = true
       }
 
-      switch (appname) {
-        case "shopify":
-          wildcardDomains = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com"
-          if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(wildcardDomains)) {
-            wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + wildcardDomains : wildcardDomains
-          } else {
-            wildcardDomains = conf.appWildcardDomains
-          }
-          break;
-        case "atlassian":
-          wildcardDomains = "*atlassian.com|*atlassian.net|*us-east-1.prod.public.atl-paas.net|*prod.atl-paas.net|*media.atlassian.com|*services.atlassian.com|*cloudfront.net|*prod-east.frontend.public.atl-paas.net"
-          if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(wildcardDomains)) {
-            wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + wildcardDomains : wildcardDomains
-          } else {
-            wildcardDomains = conf.appWildcardDomains
-          }
-          break;
-        case "office365":
-          wildcardDomains = "*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com"
-          if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(wildcardDomains)) {
-            wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + wildcardDomains : wildcardDomains
-          } else {
-            wildcardDomains = conf.appWildcardDomains
-          }
-          break;
-        default:
-          wildcardDomains = ""
+      const domainList = app_constants[appname]?.app_domainlist ;
+      if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(domainList)) {
+        wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + domainList : domainList;
+      } else {
+        wildcardDomains = conf.appWildcardDomains;
       }
 
       storage.set({ "appWildcardDomains": wildcardDomains })
@@ -93,31 +71,10 @@ function unsetPacScriptDomains(appname) {
           var wildcardDomainsArray;
           pacScript = FindProxyForURL.toString();
           let appWildcardDomainsArray = conf.appWildcardDomains.split('|');
+          const appWildcardDomainList= app_constants[appname]?.app_domainlist ;
+          const appWildcardDomainSet = new Set(appWildcardDomainList.split('|'));
 
-          switch (appname) {
-            case "shopify":
-              let shopifyWildcardDomains = "*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com"
-              let shopifyWildcardDomainsArray = new Set(shopifyWildcardDomains.split('|'));
-
-              wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !shopifyWildcardDomainsArray.has(domain));
-              break;
-            case "atlassian":
-              let atlassianWildcardDomains = "*atlassian.com|*atlassian.net|*us-east-1.prod.public.atl-paas.net|*prod.atl-paas.net|*media.atlassian.com|*services.atlassian.com|*cloudfront.net|*prod-east.frontend.public.atl-paas.net"
-              let atlassianWildcardDomainsArray = new Set(atlassianWildcardDomains.split('|'))
-
-              wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !atlassianWildcardDomainsArray.has(domain));
-              break;
-            case "office365":
-              let officeWildcardDomains = "*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com"
-              let officeWildcardDomainsArray = new Set(officeWildcardDomains.split('|'))
-
-              wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !officeWildcardDomainsArray.has(domain));
-              break;
-
-            default:
-              wildcardDomainsArray = []
-          }
-
+          wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !appWildcardDomainSet.has(domain));
           var wildcardDomains = wildcardDomainsArray.join('|');
           pacScript = pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
           storage.set({ "appWildcardDomains": wildcardDomains })

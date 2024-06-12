@@ -37,3 +37,23 @@ function generateRandomString(length){
     return randomString;
   
 }
+
+function isAppEnabled(config) {
+    const stack = [config];
+    while (stack.length > 0) {
+      const current = stack.pop();
+  
+      if (typeof current === 'object' && current !== null) {
+        if ('enable' in current) {
+          if (current.enable === true) {
+            return true;
+          }
+        }
+        for (let key in current) {
+          stack.push(current[key]);
+        }
+      }
+    }
+  
+    return false;
+  }

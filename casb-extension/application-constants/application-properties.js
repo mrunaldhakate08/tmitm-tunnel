@@ -5,7 +5,10 @@ const app_constants = {
         app_session_cookie_name:"cloud.session.token",
         app_session_cookie_domain:"id.atlassian.com",
         mo_uuid_cookie_name:"MOUUID-ATLASSIAN",
-        mo_uuid_header_name:"mo-user-uuid"
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/callback/login",
+        app_logout_endpoint:"/logout",
+        app_domainlist:"*atlassian.com|*atlassian.net|*us-east-1.prod.public.atl-paas.net|*prod.atl-paas.net|*media.atlassian.com|*services.atlassian.com|*cloudfront.net|*prod-east.frontend.public.atl-paas.net"
     },
     shopify:{
         mo_proxy_token_name :"MOPROXYTOKEN-SHOPIFY",
@@ -14,7 +17,10 @@ const app_constants = {
         secondary_app_session_cookie_name:"logged_in",
         tertiary_app_session_cookie_name:"koa.sid",
         app_session_cookie_domain:"shopify.com",
-        mo_scap_email_cookie_name:"MO_EMAIL"
+        mo_scap_email_cookie_name:"MO_EMAIL",
+        app_login_endpoint:"/login?rid=",
+        app_logout_endpoint:"/logout",
+        app_domainlist:"*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|http*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com"
     },
     office365:{
         mo_proxy_token_name :"MOPROXYTOKEN-OFFICE365",
@@ -22,7 +28,10 @@ const app_constants = {
         primary_app_session_cookie_name:"OhpAuth",
         secondary_app_session_cookie_name:"ESTSAUTHPERSISTENT",
         app_session_cookie_domain:"www.office.com",
-        mo_scap_email_cookie_name:"MO_EMAIL"
+        mo_scap_email_cookie_name:"MO_EMAIL",
+        app_login_endpoint:"/login.srf",
+        app_logout_endpoint:"/logout",
+        app_domainlist:"*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com"
     },
     mo_custom_auth_header_name:"Mo-Access-Auth"
 }
