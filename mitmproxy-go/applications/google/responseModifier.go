@@ -5,7 +5,5 @@ import (
 )
 
 func ResponseModifier(flow *proxy.Flow) {
-	//fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  GOOGLE | Resp Start :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
-	BaseControllerGOOGLE(flow, "response")
-	//fmt.Println("::::::::::::::::::::::::::::::::::::::::::(  GOOGLE | Resp End :    ", flow.Request.URL, "    )::::::::::::::::::::::::::::::::::::::::::\n")
+	BaseControllerGoogle(flow, "response")
 }

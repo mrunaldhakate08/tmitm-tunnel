@@ -3,20 +3,19 @@ package google
 import (
 	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
+	"mitmproxy-go/services"
 	"net/http"
+	"regexp"
 	"strings"
 )
 
-func BaseControllerGOOGLE(flow *proxy.Flow, webCycleType string) {
+func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 
-	//tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().GoogleAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
-	//fmt.Println("tokenValue GOOGLE: ", tokenValue)
-
-	tokenValue := "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJvcmdhbml6YXRpb24iOiJtaW5pb3JhbmdlLm5ldCIsImVtYWlsIjoiYWpheUBtaW5pb3JhbmdlLm5ldCIsImFwcC1pZCI6IjY2MGNlMDQxNGExYjQyMzAyNDY1YjhlNiIsImFwcGxpY2F0aW9uLXR5cGUiOnsibmFtZSI6Imdvb2dsZSJ9LCJjYXNiLWFwcGxpY2F0aW9uIjoiZ29vZ2xlIiwiZ3JvdXAtaWQiOiI2NjBjZTA5MTRhMWI0MjMwMjQ2NWI4ZjUiLCJhdXRoLWtleSI6ImU4MTY0MTk5MDI3MzVhY2Q4MzMxYzQyZjM0NjEyY2VmMWU4OWQ5NGUiLCJyZXN0cmljdGlvbi1wb2xpY2llcyI6W3sidHlwZSI6Ik5PX1JFU1RSSUNUSU9OX1RZUEUiLCJjb25maWciOltdLCJhY2Nlc3MtY29udHJvbCI6ImFsbG93In1dLCJhcHAtY29uZmlnIjp7ImFwcC1yZXN0cmljdGlvbiI6W10sImFwcC1ibG9ja2VkIjpbXSwiYXBwLWFsbG93ZWQiOlsicHVibGljIiwiY2FsZW5kYXIiLCJjdXJyZW50cyIsImFkcyIsImdyb3VwcyIsInBob3RvcyIsIm5ld3MiLCJkb2NzIiwiZHJpdmUiLCJjbG91ZCIsImNvbnNvbGUiLCJrZWVwIiwibWFwcyIsIm1lZXQiLCJzaXRlcyIsInRhc2tzIiwieW91dHViZSIsIm1haWwiXSwiYXBwLWN1c3RvbS1yZXN0cmljdGlvbiI6e319LCJpYXQiOjE3MTIyMjE3MzN9.t0UsJ5WXnkxtcBbElL_l8aP3_gva_BGo8jRDXY-Wx5Y"
-
+	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().GoogleAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	if err != nil {
 		jwtToken = nil
@@ -46,8 +45,14 @@ func BaseControllerGOOGLE(flow *proxy.Flow, webCycleType string) {
 
 }
 
+func isLoginCondition(input string) bool {
+	regexPattern := `^\/samlrp\/[^\/]+\/acs$`
+	match, _ := regexp.MatchString(regexPattern, input)
+	return match
+}
+
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	if flow.Request.URL.Host == "accounts.google.com" && flow.Request.Method == http.MethodPost && strings.Contains(flow.Request.URL.String(), "/acs") && flow.Request.URL.String() == isLoginAcsReq(string(flow.Request.Body)) {
+	if (flow.Request.URL.Host == "accounts.google.com" && flow.Request.Method == http.MethodPost && strings.Contains(flow.Request.URL.String(), "/samlrp") && strings.Contains(flow.Request.URL.String(), "/acs") && isLoginCondition(flow.Request.URL.Path)) || (flow.Request.URL.Host == "www.google.com" && flow.Request.Method == http.MethodPost && strings.Contains(flow.Request.URL.Path, "/acs") && strings.Contains(flow.Request.URL.Path, "/a/")) {
 		SamlRequestModifier(flow)
 	}
 	HandleCASBRequest(flow, jwtToken)

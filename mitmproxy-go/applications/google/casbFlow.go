@@ -16,8 +16,8 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	appName := applicationSelector(flow.Request.URL.Host)
-	fmt.Println("appName: ", appName)
+	hostSelector := GoogleApplicationSelector{}
+	appName := hostSelector.SelectApplication(flow.Request.URL.Host)
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().GoogleAppKey)
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
@@ -30,7 +30,8 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	appName := applicationSelector(flow.Request.URL.Host)
+	hostSelector := GoogleApplicationSelector{}
+	appName := hostSelector.SelectApplication(flow.Request.URL.Host)
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().GoogleAppKey)
 	if !access {
@@ -66,7 +67,6 @@ func SamlRequestModifier(flow *proxy.Flow) {
 			flow.Request.Body = []byte(updatedValue)
 		}
 	}
-	//fmt.Println("#########---->", flow.Request.Header.Get("Cookie"))
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte) {
