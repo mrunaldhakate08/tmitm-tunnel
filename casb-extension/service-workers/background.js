@@ -21,6 +21,9 @@ extensionConfig = {
   office365: {
     enable: false,
   },
+  google: {
+    enable: false,
+  },
   state: {
     selected_os: "default",
     organization_policy_config: {
@@ -48,7 +51,7 @@ importScripts('./../applications/common/set-access-token.js')
 const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*']
 const atlassianCasbDomainList = ['*://*.atlassian.com/*', '*://*.atlassian.net/*', '*://*.us-east-1.prod.public.atl-paas.net/*', '*://*.prod.atl-paas.net/*', '*://*.media.atlassian.com/*', '*://*.services.atlassian.com/*', '*://*.cloudfront.net/*', '*://*.prod-east.frontend.public.atl-paas.net/*']
 const officeCasbDomainList = ['*://*.microsoftonline.com/*', '*://*.office.com/*', '*://*.microsoft.com/*', '*://*.microsoft.net/*', '*://*.sharepoint.com/*', '*://*.sharepointonline.com/*', '*://*.microsoft365.com/*', '*://*.live.com/*', '*://*.msftauth.net/*', '*://*.msauth.net/*', '*://*.microsoftazuread-sso.com/*']
-
+const googleCasbDomainList = ['*://*.google.com/*','*://*.clients6.google.com/*','*://*.cloud.google.com /*','*://*.docs.google.com /*','*://*.google-analytics.com/*','*://*.googletagmanager.com/*','*://*.google.co.in/*','*://*.googleusercontent.com/*','*://*.google.co.uk/*','*://*.google.ie/*','*://*.usercontent.google.com/*']
 
 // Defining the Initial values for the extension configuration
 storage.get("moExtensionConfig", function (conf) {
@@ -79,8 +82,8 @@ storage.get(["moExtensionConfig"], function (conf) {
 function FindProxyForURL(url, host) {
   proxyWildCards = "";
   if (shExpMatch(host, proxyWildCards))
-    return "PROXY scap.miniorange.com:443";
-  return "DIRECT";
+    return "PROXY scap.miniorange.com:4433";
+  return "DIRECT"; 
 }
 
 //disable scap proxy script
@@ -137,6 +140,24 @@ chrome.webRequest.onBeforeRequest.addListener(
               headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0], shopifyCasbDomainList)
             }
           }
+
+          // Handle Google Requests
+          if (details.requestBody && application_type == "google") {
+            var headers = details.requestHeaders;
+            var mogoogleTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants.google.mo_proxy_token_name);
+            console.log("mogoogleTokenCookieValue-- ",mogoogleTokenCookieValue)
+            var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+            /// check update header
+            //headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0],googleCasbDomainList);
+            updateCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, mogoogleTokenCookieValue);
+
+            headerAssertionHandler(proxyTokenHeader, mogoogleTokenCookieValue, googleCasbDomainList);
+
+           await enableScapProxy("google");
+
+          }
+
+
           //Listener for set access token url
           if (details.url.includes("/set-access-token") && details.method == "POST") {
             if (application_type.includes('shopify')) {
@@ -226,6 +247,74 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
   },
   ["requestHeaders"]
 );
+
+
+/*
+  Check if google session cookie exists or not
+  Check the headers before sending requests to all atlassian domains
+  Sync the MO access token header value to cookie value if mismatches.
+  Disble proxy if the cookie not found.
+  Enable proxy if cookie found.
+*/
+chrome.webRequest.onBeforeSendHeaders.addListener(
+  async function (details) {
+    storage.get("moExtensionConfig", async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig.google)) {
+
+        var headers = details.requestHeaders;
+
+        var currentTab = await getCurrentTab();
+        var currentTabId = currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+
+        var googleSessionCookieStatus = storeTabId != undefined ? await checkifCookieExists(storeTabId.id, app_constants.google.app_session_cookie_domain, app_constants.google.app_session_cookie_name) : false
+        var mogoogleTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, app_constants.google.mo_proxy_cookie_domain, app_constants.google.mo_proxy_token_name);
+
+        var proxyTokenHeader = await headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+        await headerAssertionHandler(proxyTokenHeader, mogoogleTokenCookieValue, googleCasbDomainList);
+
+        if (googleSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.google.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
+           await enableScapProxy("google");
+        }
+
+        else if (details != undefined && details.url != undefined && details.url.includes("accounts.google.com") && details.url.includes(app_constants.google.app_logout_endpoint)) {
+          disableScapProxy("google");
+          updateCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, "default");
+
+        }
+         else {
+          if (mogoogleTokenCookieValue == "default") {
+            disableScapProxy("google");
+            updateCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain, "default");
+          }
+           else {
+            await enableScapProxy("google");
+          }
+
+        }
+      }
+
+    })
+  },
+  {
+    urls: [
+    "https://*.google.com/*",
+    "https://*.clients6.google.com/*",
+    "https://*.cloud.google.com /*",
+    "https://*.docs.google.com /*",
+    "https://*.google-analytics.com/*",
+    "https://*.googletagmanager.com/*",
+    "https://*.google.co.in/*",
+    "https://*.googleusercontent.com/*",
+    "https://*.google.co.uk/*",
+    "https://*.google.ie/*",
+    "https://*.usercontent.google.com/*"
+  ]
+  },
+  ["requestHeaders"]
+);
+
 
 
 /* Handle all Shopify application requests
