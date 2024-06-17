@@ -19,6 +19,7 @@ type ProxyToken struct {
 	AppConfig                  *ApplicationConfig     `json:"app-config,omitempty"`
 	AppType                    *ApplicationType       `json:"application-type,omitempty"`
 	AtlassianCustomRestriction *AtlassianCustomPolicy `json:"atlassian-custom-restriction"`
+	Expiry                     int64                  `json:"exp"`
 }
 
 type ApplicationType struct {
