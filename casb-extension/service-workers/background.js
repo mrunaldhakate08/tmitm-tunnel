@@ -445,7 +445,7 @@ chrome.webRequest.onAuthRequired.addListener(function(details, callbackFn) {
     callbackFn({
         authCredentials: { 
            username: "admin", 
-           password: "Password@123" 
+           password: "qYjwSxQEGPtT" 
         }
     });
 }, {
