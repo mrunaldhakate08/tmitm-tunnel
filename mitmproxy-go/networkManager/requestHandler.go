@@ -21,7 +21,6 @@ func (a *RequestModifier) Request(flow *proxy.Flow) {
 	if flow.Request.Header.Get("mo-access-auth") == "" {
 		flow.ConnContext.ClientConn.Conn.Close()
 		flow.ConnContext.ServerConn.Conn.Close()
-	
 	} else {
 		applications.ApplicationSelectorRequest(flow)
 	}

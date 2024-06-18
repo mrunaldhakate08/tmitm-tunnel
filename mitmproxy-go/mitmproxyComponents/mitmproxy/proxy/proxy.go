@@ -4,20 +4,24 @@ package proxy
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"io"
 	"net"
 	"net/http"
+	"strings"
 
 	log "github.com/sirupsen/logrus"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 )
 
 type Options struct {
-	Debug                 int
-	Addr                  string
-	StreamLargeBodies     int64 // When the request or response body is larger then this in bytes, turn into stream model.
-	InsecureSkipVerifyTLS bool
-	CA                    cert.Getter
+	Debug                       int
+	Addr                        string
+	StreamLargeBodies           int64 // When the request or response body is larger then this in bytes, turn into stream model.
+	InsecureSkipVerifyTLS       bool
+	CA                          cert.Getter
+	ProxyAuthenticationUsername string
+	ProxyAuthenticationPassword string
 }
 
 type Proxy struct {
@@ -27,6 +31,40 @@ type Proxy struct {
 
 	server      *http.Server
 	interceptor *middle
+}
+
+func authMiddleware(username, password string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if username == "" && password == "" {
+			// No authentication required
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		auth := r.Header.Get("Proxy-Authorization")
+		if auth == "" {
+			w.Header().Set("Proxy-Authenticate", `Basic realm="Restricted"`)
+			http.Error(w, "Proxy authentication required", http.StatusProxyAuthRequired)
+			return
+		}
+
+		auth = strings.TrimPrefix(auth, "Basic ")
+		authBytes, err := base64.StdEncoding.DecodeString(auth)
+		if err != nil {
+			w.Header().Set("Proxy-Authenticate", `Basic realm="Restricted"`)
+			http.Error(w, "Invalid proxy authentication", http.StatusProxyAuthRequired)
+			return
+		}
+
+		authParts := strings.SplitN(string(authBytes), ":", 2)
+		if len(authParts) != 2 || authParts[0] != username || authParts[1] != password {
+			w.Header().Set("Proxy-Authenticate", `Basic realm="Restricted"`)
+			http.Error(w, "Invalid proxy authentication", http.StatusProxyAuthRequired)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
 }
 
 func NewProxy(opts *Options) (*Proxy, error) {
@@ -53,6 +91,9 @@ func NewProxy(opts *Options) (*Proxy, error) {
 			return context.WithValue(ctx, connContextKey, connCtx)
 		},
 	}
+
+	// Add authentication middleware
+	proxy.server.Handler = authMiddleware(opts.ProxyAuthenticationUsername, opts.ProxyAuthenticationPassword, proxy.server.Handler)
 
 	interceptor, err := newMiddle(proxy)
 	if err != nil {
