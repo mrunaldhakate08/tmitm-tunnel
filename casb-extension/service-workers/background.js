@@ -437,3 +437,40 @@ function updateHeader(headersInfo, urlPatterns) {
     addRules: rules
   });
 }
+
+chrome.webRequest.onAuthRequired.addListener(function(details, callbackFn) {
+    callbackFn({
+        authCredentials: { 
+           username: "admin", 
+           password: "qYjwSxQEGPtT" 
+        }
+    });
+}, {
+  urls: [
+    "https://*.atlassian.com/*",
+    "https://*.atlassian.net/*",
+    "https://*.atl-paas.net/*",
+    "https://*.us-east-1.prod.public.atl-paas.net/*",
+    "https://*.prod.atl-paas.net/*",
+    "https://*.media.atlassian.com/*",
+    "https://*.cloudfront.net/*",
+    "https://*.prod-east.frontend.public.atl-paas.net/*",
+    "https://*.atlassian.com/logout*",
+    "https://*.shopify.com/*",
+    "https://*.shopifycloud.net/*",
+    "https://*.shopifyapps.net/*",
+    "https://*.shopifysvc.com/*",
+    "https://accounts.shopify.com/*", 
+    "https://*.microsoftonline.com/*",
+    "https://*.office.com/*",
+    "https://*.microsoft.com/*",
+    "https://*.microsoft.net/*",
+    "https://*.sharepoint.com/*",
+    "https://*.sharepointonline.com/*",
+    "https://*.microsoft365.com/*",
+    "https://*.live.com/*",
+    "https://*.msftauth.net/*",
+    "https://*.msauth.net/*",
+    "https://*.microsoftazuread-sso.com/*"
+  ]
+}, ['asyncBlocking']);
