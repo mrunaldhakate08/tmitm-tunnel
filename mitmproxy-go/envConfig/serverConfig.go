@@ -16,6 +16,7 @@ type ServerConfig struct {
 	ServerLoggerConstant       string `mapstructure:"serverLoggerConstant"`
 	EnableDebuggingMode        bool   `mapstructure:"enableDebuggingMode"`
 	BypassDatabaseSessionCheck bool   `mapstructure:"bypassDatabaseSessionCheck"`
+	ReverseProxyHost           string `mapstructure:"reverseProxyHost"`
 }
 
 func RetrieveServerConfig() *ServerConfig {

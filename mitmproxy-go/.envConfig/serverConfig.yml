@@ -6,4 +6,5 @@ server:
   sessionStoreSecret: mastPlanHaiReBaba
   serverLoggerConstant: server-log
   enableDebuggingMode: false
-  bypassDatabaseSessionCheck: false
+  bypassDatabaseSessionCheck: true
+  reverseProxyHost: 
