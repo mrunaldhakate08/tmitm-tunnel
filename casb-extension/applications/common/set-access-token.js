@@ -46,5 +46,9 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid){
         setCustomCookie(storeTabId.id,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,accessToken)
         enableScapProxy("atlassian");
   }
+  else if(applicationType === "google"){
+    setCustomCookie(storeTabId.id,app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain,accessToken)
+    enableScapProxy("google");
+}
   
 }
