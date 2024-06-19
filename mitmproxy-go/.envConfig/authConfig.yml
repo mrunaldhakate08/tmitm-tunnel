@@ -6,3 +6,5 @@ auth:
   cookieEncryptionKey: tvJ4ipFJqGfoDoCT # 16-byte Key
   aesEncryptionKey: oD4qGoCTtvJFipJf # 16-byte Key
   authTokenHeaderName: mo-access-auth
+  proxyAuthenticationUsername: admin
+  proxyAuthenticationPassword: qYjwSxQEGPtT
