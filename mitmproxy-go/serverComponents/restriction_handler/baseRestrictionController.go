@@ -5,7 +5,6 @@ import (
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
-	"mitmproxy-go/serverComponents/restrictionFeatures/copyContentRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/fileTypeBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/ipRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/preventAccessFiles"
@@ -127,10 +126,35 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				}
 			}
 
-		case "COPY_DATA_RESTRICT":
+		case "CLIPBOARD_RESTRICT":
 			{
 				allowed = true
-				bodyBytes := copyContentRestriction.InjectionBytes()
+				clipboardRestrictionScript := `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pu.js"></script>`
+				for _, clipboardOption := range policy.Config {
+					switch strings.ToLower(clipboardOption) {
+					case "copy":
+						{
+							clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-cr.js"></script>`
+						}
+					case "cut":
+						{
+							clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-ctr.js"></script>`
+						}
+					case "paste":
+						{
+							clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pr.js"></script>`
+						}
+					case "context-menu":
+						{
+							clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-cmr.js"></script>`
+						}
+					case "text-selection":
+						{
+							clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-tsr.js"></script>`
+						}
+					}
+				}
+				bodyBytes := []byte(clipboardRestrictionScript)
 				if resultRestrictionTemplate == nil {
 					// Initialize the BodyInjection array before appending data
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
