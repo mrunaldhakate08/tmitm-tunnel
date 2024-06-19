@@ -16,11 +16,13 @@ import (
 func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
 	funcName := "func LaunchMitmServer(config *Config, certificateAuthority *cert.CA)"
 	opts := &proxy.Options{
-		Debug:                 config.Debug,
-		Addr:                  config.Addr,
-		StreamLargeBodies:     1024 * 1024 * 5,
-		InsecureSkipVerifyTLS: config.Ssl_insecure,
-		CA:                    certificateAuthority,
+		Debug:                       config.Debug,
+		Addr:                        config.Addr,
+		StreamLargeBodies:           1024 * 1024 * 5,
+		InsecureSkipVerifyTLS:       config.Ssl_insecure,
+		CA:                          certificateAuthority,
+		ProxyAuthenticationUsername: envConfig.RetrieveAuthConfig().ProxyAuthenticationUsername,
+		ProxyAuthenticationPassword: envConfig.RetrieveAuthConfig().ProxyAuthenticationPassword,
 	}
 
 	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/serverLauncher.go", packageName, funcName, map[string]interface{}{
