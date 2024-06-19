@@ -1,6 +1,7 @@
 package preventAccessFiles
 
 import (
+	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"strings"
 )
@@ -8,6 +9,13 @@ import (
 var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 	"atlassian": func(request *proxy.Request) bool {
 		if (strings.Contains(request.URL.Host, "api.media.atlassian.com") && strings.Contains(request.URL.String(), "/binary") && !strings.Contains(request.URL.String(), "/artifact") && request.URL.Query().Get("dl") == "true") || ((strings.HasPrefix(request.URL.Path, "/si/jira.issueviews:") || (strings.HasPrefix(request.URL.Path, "/sr/jira.issueviews:"))) && strings.Contains(request.URL.Host, ".atlassian.net")) {
+			return false
+		}
+		return true
+	},
+	"google": func(request *proxy.Request) bool {
+		if strings.Contains(request.URL.String(), "/sharing/boq/driveshare") || strings.Contains(request.URL.String(), "/export?format") || strings.Contains(request.URL.String(), "&export=download") || (strings.Contains(request.URL.Host, "mail-attachment.googleusercontent.com") || (strings.Contains(request.URL.Host, "mail-attachment.google.com") && strings.Contains(request.URL.String(), "/attachment/u/0/"))) || (request.URL.Host == "drive.usercontent.google.com" && strings.Contains(request.URL.Path, "/download")) {
+			fmt.Println("File Restricted")
 			return false
 		}
 		return true
@@ -21,12 +29,14 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 }
 
 func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string) bool {
-
 	if networkCycle == "request" {
 		if access, ok := casbApplicationExportData[casbApp]; ok {
 			// Call the function if the key exists
 			return access(flow.Request)
+		} else {
+			return true
 		}
+
 	} else {
 		if access, ok := casbApplicationExportData[casbApp]; ok {
 			// Call the function if the key exists

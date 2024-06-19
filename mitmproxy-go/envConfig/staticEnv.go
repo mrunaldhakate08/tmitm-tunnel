@@ -11,7 +11,6 @@ var staticEnv *StaticEnv
 type StaticEnv struct {
 	ShopifyNonPlusFlowKey    string `mapstructure:"shopifyNonPlusFlowKey"`
 	ShopifyPlusFlowKey       string `mapstructure:"shopifyPlusFlowKey"`
-	GoogleFlowKey            string `mapstructure:"googleFlowKey"`
 	GoogleAppKey             string `mapstructure:"googleAppKey"`
 	ShopifyAppKey            string `mapstructure:"shopifyAppKey"`
 	AtlassianAppKey          string `mapstructure:"atlassianAppKey"`

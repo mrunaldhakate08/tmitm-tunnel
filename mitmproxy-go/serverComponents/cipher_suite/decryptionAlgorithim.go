@@ -34,6 +34,5 @@ func DecryptXOR(encryptedData string) (string, error) {
 		fmt.Println(encryptedData)
 		return encryptedData, err
 	}
-
 	return string(xor(data)), nil
 }
