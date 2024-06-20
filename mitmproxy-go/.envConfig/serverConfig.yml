@@ -6,5 +6,5 @@ server:
   sessionStoreSecret: mastPlanHaiReBaba
   serverLoggerConstant: server-log
   enableDebuggingMode: false
-  bypassDatabaseSessionCheck: true
-  reverseProxyHost: 
+  bypassDatabaseSessionCheck: false
+  reverseProxyHost: http://local.miniorange.net
