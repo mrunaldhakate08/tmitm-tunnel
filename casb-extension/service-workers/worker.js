@@ -1,7 +1,7 @@
 //enable scap proxy
 function enableScapProxy(app_name) {
-  return new Promise( (resolve) => {
-     getAppBasedPacScript(app_name).then((pacScriptData) => {
+  return new Promise((resolve) => {
+    getAppBasedPacScript(app_name).then((pacScriptData) => {
       const config = {
         mode: "pac_script",
         pacScript: { data: pacScriptData }
@@ -47,7 +47,7 @@ async function getAppBasedPacScript(appname) {
         var append_domains = true
       }
 
-      const domainList = app_constants[appname]?.app_domainlist ;
+      const domainList = app_constants[appname]?.app_domainlist;
       if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(domainList)) {
         wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + domainList : domainList;
       } else {
@@ -71,7 +71,7 @@ function unsetPacScriptDomains(appname) {
           var wildcardDomainsArray;
           pacScript = FindProxyForURL.toString();
           let appWildcardDomainsArray = conf.appWildcardDomains.split('|');
-          const appWildcardDomainList= app_constants[appname]?.app_domainlist ;
+          const appWildcardDomainList = app_constants[appname]?.app_domainlist;
           const appWildcardDomainSet = new Set(appWildcardDomainList.split('|'));
 
           wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !appWildcardDomainSet.has(domain));
@@ -158,6 +158,27 @@ function removeCookies(store_id, custom_cookie_name, custom_cookie_domain) {
       resolve();
     });
   })
+}
+
+async function removeSpecificCookie(store_id, custom_cookie_name, custom_cookie_domain) {
+  return new Promise((resolve) => {
+    chrome.cookies.getAll({ name: custom_cookie_name, storeId: store_id }, function (cookies) {
+      for (var i = 0; i < cookies.length; i++) {
+        if (cookies[i].name === custom_cookie_name && cookies[i].domain === custom_cookie_domain) {
+          chrome.cookies.remove({
+            url: `http${cookies[i].secure ? 's' : ''}://${cookies[i].domain}${cookies[i].path}`,
+            name: cookies[i].name,
+            storeId: store_id
+          }, function (details) {
+            if (chrome.runtime.lastError) {
+              console.log(chrome.runtime.lastError);
+            } 
+          });
+        }
+      }
+      resolve();
+    });
+  });
 }
 
 function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom_cookie_value) {

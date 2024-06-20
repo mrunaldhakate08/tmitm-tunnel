@@ -16,7 +16,8 @@
     "declarativeNetRequest",
     "cookies",
     "tabs",
-    "webRequest"
+    "webRequest",
+    "webRequestAuthProvider"
   ],
   "background": {
     "service_worker": "service-workers/background.js"
