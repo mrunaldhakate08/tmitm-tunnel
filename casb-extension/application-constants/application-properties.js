@@ -1,7 +1,7 @@
 const app_constants = {
     atlassian:{
         mo_proxy_token_name :"MOPROXYTOKEN-ATLASSIAN",
-        mo_proxy_cookie_domain:"atlassian.com",
+        mo_proxy_cookie_domain:".atlassian.com",
         app_session_cookie_name:"cloud.session.token",
         app_session_cookie_domain:"id.atlassian.com",
         mo_uuid_cookie_name:"MOUUID-ATLASSIAN",
@@ -37,7 +37,7 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-GOOGLE",
         mo_proxy_cookie_domain:"google.com",
         app_session_cookie_name:"SID",
-        app_session_cookie_domain:"google.com",
+        app_session_cookie_domain:".google.com",
         mo_uuid_cookie_name:"MOUUID-GOOGLE",
         mo_uuid_header_name:"mo-user-uuid",
         app_login_endpoint:"/acs",
