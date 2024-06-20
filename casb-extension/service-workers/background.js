@@ -51,7 +51,7 @@ importScripts('./../applications/common/set-access-token.js')
 const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*']
 const atlassianCasbDomainList = ['*://*.atlassian.com/*', '*://*.atlassian.net/*', '*://*.us-east-1.prod.public.atl-paas.net/*', '*://*.prod.atl-paas.net/*', '*://*.media.atlassian.com/*', '*://*.services.atlassian.com/*', '*://*.cloudfront.net/*', '*://*.prod-east.frontend.public.atl-paas.net/*']
 const officeCasbDomainList = ['*://*.microsoftonline.com/*', '*://*.office.com/*', '*://*.microsoft.com/*', '*://*.microsoft.net/*', '*://*.sharepoint.com/*', '*://*.sharepointonline.com/*', '*://*.microsoft365.com/*', '*://*.live.com/*', '*://*.msftauth.net/*', '*://*.msauth.net/*', '*://*.microsoftazuread-sso.com/*']
-const googleCasbDomainList = ['*://*.google.com/*','*://*.clients6.google.com/*','*://*.cloud.google.com /*','*://*.docs.google.com /*','*://*.google-analytics.com/*','*://*.googletagmanager.com/*','*://*.google.co.in/*','*://*.googleusercontent.com/*','*://*.google.co.uk/*','*://*.google.ie/*','*://*.usercontent.google.com/*']
+const googleCasbDomainList = ['*://*.google.com/*', '*://*.clients6.google.com/*', '*://*.cloud.google.com /*', '*://*.docs.google.com /*', '*://*.google-analytics.com/*', '*://*.googletagmanager.com/*', '*://*.google.co.in/*', '*://*.googleusercontent.com/*', '*://*.google.co.uk/*', '*://*.google.ie/*', '*://*.usercontent.google.com/*']
 
 // Defining the Initial values for the extension configuration
 storage.get("moExtensionConfig", function (conf) {
@@ -83,7 +83,7 @@ function FindProxyForURL(url, host) {
   proxyWildCards = "";
   if (shExpMatch(host, proxyWildCards))
     return "PROXY scap.miniorange.com:443";
-  return "DIRECT"; 
+  return "DIRECT";
 }
 
 //disable scap proxy script
@@ -99,79 +99,79 @@ chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
     storage.get(["moExtensionConfig",], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
-       
-          var application_type = details.requestBody && details.requestBody.formData.ta[0];
-          var currentTab = await getCurrentTab();
-          var currentTabId = currentTab.id;
-          var cookieStores = await getAllCookieStores();
-          var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-          //handle atlassian requests
-          if (details.requestBody && application_type == "atlassian") {
-            var headers = details.requestHeaders;
-            var moAtlassianTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants.atlassian.mo_proxy_token_name);
+        var application_type = details.requestBody && details.requestBody.formData.ta[0];
+        var currentTab = await getCurrentTab();
+        var currentTabId = currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-            var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-            /// check update header
-            //headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0],atlassianCasbDomainList);
-            updateCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain, moAtlassianTokenCookieValue);
+        //handle atlassian requests
+        if (details.requestBody && application_type == "atlassian") {
+          var headers = details.requestHeaders;
+          var moAtlassianTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants.atlassian.mo_proxy_token_name);
 
-            headerAssertionHandler(proxyTokenHeader, moAtlassianTokenCookieValue, atlassianCasbDomainList);
+          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+          /// check update header
+          //headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0],atlassianCasbDomainList);
+          updateCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain, moAtlassianTokenCookieValue);
 
-           await enableScapProxy("atlassian");
+          headerAssertionHandler(proxyTokenHeader, moAtlassianTokenCookieValue, atlassianCasbDomainList);
 
+          await enableScapProxy("atlassian");
+
+        }
+
+        if (details.requestBody && application_type == "office365") {
+          var headers = details.requestHeaders;
+          var moO365TokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants.office365.mo_proxy_token_name);
+          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+          updateCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain, moO365TokenCookieValue);
+
+          headerAssertionHandler(proxyTokenHeader, moO365TokenCookieValue, officeCasbDomainList);
+          await enableScapProxy("office365");
+
+        }
+
+        //handle shopify requests
+        if (details.requestBody && application_type.includes('shopify')) {
+          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+          if (details.requestBody.formData.at[0] != undefined) {
+            headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0], shopifyCasbDomainList)
           }
+        }
 
-          if (details.requestBody && application_type == "office365") {
-            var headers = details.requestHeaders;
-            var moO365TokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants.office365.mo_proxy_token_name);
-            var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-            updateCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain, moO365TokenCookieValue);
+        // Handle Google Requests
+        if (details.requestBody && application_type == "google") {
+          var headers = details.requestHeaders;
+          var mogoogleTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants.google.mo_proxy_token_name);
+          console.log("mogoogleTokenCookieValue-- ", mogoogleTokenCookieValue)
+          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+          /// check update header
+          //headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0],googleCasbDomainList);
+          updateCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, mogoogleTokenCookieValue);
 
-            headerAssertionHandler(proxyTokenHeader, moO365TokenCookieValue, officeCasbDomainList);
-           await enableScapProxy("office365");
+          headerAssertionHandler(proxyTokenHeader, mogoogleTokenCookieValue, googleCasbDomainList);
 
-          }
+          await enableScapProxy("google");
 
-          //handle shopify requests
-          if (details.requestBody && application_type.includes('shopify')) {
-            var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-            if (details.requestBody.formData.at[0] != undefined) {
-              headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0], shopifyCasbDomainList)
+        }
+
+
+        //Listener for set access token url
+        if (details.url.includes("/set-access-token") && details.method == "POST") {
+          if (application_type.includes('shopify')) {
+            let redirection_flag = {
+              redirect_to_admin: true
             }
+            storage.set({ redirection_flag: redirection_flag }, () => {
+              console.log('Configuration updated.');
+            })
           }
+          moFormData = details.requestBody.formData;
+          setAccessToken(moFormData, details.tabId);
+        }
 
-          // Handle Google Requests
-          if (details.requestBody && application_type == "google") {
-            var headers = details.requestHeaders;
-            var mogoogleTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants.google.mo_proxy_token_name);
-            console.log("mogoogleTokenCookieValue-- ",mogoogleTokenCookieValue)
-            var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-            /// check update header
-            //headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0],googleCasbDomainList);
-            updateCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, mogoogleTokenCookieValue);
-
-            headerAssertionHandler(proxyTokenHeader, mogoogleTokenCookieValue, googleCasbDomainList);
-
-           await enableScapProxy("google");
-
-          }
-
-
-          //Listener for set access token url
-          if (details.url.includes("/set-access-token") && details.method == "POST") {
-            if (application_type.includes('shopify')) {
-              let redirection_flag = {
-                redirect_to_admin: true
-              }
-              storage.set({ redirection_flag: redirection_flag }, () => {
-                console.log('Configuration updated.');
-              })
-            }
-            moFormData = details.requestBody.formData;
-            setAccessToken(moFormData, details.tabId);
-          }
-        
       }
     })
   },
@@ -210,7 +210,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         await headerAssertionHandler(proxyTokenHeader, moAtlassianTokenCookieValue, atlassianCasbDomainList);
 
         if (atlassianSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.atlassian.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
-           await enableScapProxy("atlassian");
+          await enableScapProxy("atlassian");
         }
 
         else if (details != undefined && details.url != undefined && details.url.includes(app_constants.atlassian.app_logout_endpoint)) {
@@ -218,12 +218,12 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           updateCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain, "default");
 
         }
-         else {
+        else {
           if (moAtlassianTokenCookieValue == "default") {
             disableScapProxy("atlassian");
             updateCookie(storeTabId.id, app_constants.atlassian.app_session_cookie_name, app_constants.atlassian.app_session_cookie_domain, "default");
           }
-           else {
+          else {
             await enableScapProxy("atlassian");
           }
 
@@ -275,7 +275,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         await headerAssertionHandler(proxyTokenHeader, mogoogleTokenCookieValue, googleCasbDomainList);
 
         if (googleSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.google.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
-           await enableScapProxy("google");
+          await enableScapProxy("google");
         }
 
         else if (details != undefined && details.url != undefined && details.url.includes("accounts.google.com") && details.url.includes(app_constants.google.app_logout_endpoint)) {
@@ -283,12 +283,12 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           updateCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, "default");
 
         }
-         else {
+        else {
           if (mogoogleTokenCookieValue == "default") {
             disableScapProxy("google");
             updateCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain, "default");
           }
-           else {
+          else {
             await enableScapProxy("google");
           }
 
@@ -299,18 +299,18 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
   },
   {
     urls: [
-    "https://*.google.com/*",
-    "https://*.clients6.google.com/*",
-    "https://*.cloud.google.com /*",
-    "https://*.docs.google.com /*",
-    "https://*.google-analytics.com/*",
-    "https://*.googletagmanager.com/*",
-    "https://*.google.co.in/*",
-    "https://*.googleusercontent.com/*",
-    "https://*.google.co.uk/*",
-    "https://*.google.ie/*",
-    "https://*.usercontent.google.com/*"
-  ]
+      "https://*.google.com/*",
+      "https://*.clients6.google.com/*",
+      "https://*.cloud.google.com /*",
+      "https://*.docs.google.com /*",
+      "https://*.google-analytics.com/*",
+      "https://*.googletagmanager.com/*",
+      "https://*.google.co.in/*",
+      "https://*.googleusercontent.com/*",
+      "https://*.google.co.uk/*",
+      "https://*.google.ie/*",
+      "https://*.usercontent.google.com/*"
+    ]
   },
   ["requestHeaders"]
 );
@@ -450,7 +450,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         await headerAssertionHandler(proxyTokenHeader, moOfficeTokenCookieValue, officeCasbDomainList);
 
         if (officeSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.office365.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
-           await enableScapProxy("office365");
+          await enableScapProxy("office365");
         }
 
         else if (details != undefined && details.url != undefined && details.url.includes(app_constants.office365.app_logout_endpoint)) {
@@ -458,12 +458,12 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           updateCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain, "default");
 
         }
-         else {
+        else {
           if (moOfficeTokenCookieValue == "default") {
             disableScapProxy("office365");
             updateCookie(storeTabId.id, app_constants.office365.app_session_cookie_name, app_constants.office365.app_session_cookie_domain, "default");
           }
-           else {
+          else {
             await enableScapProxy("office365");
           }
 
@@ -527,13 +527,13 @@ function updateHeader(headersInfo, urlPatterns) {
   });
 }
 
-chrome.webRequest.onAuthRequired.addListener(function(details, callbackFn) {
-    callbackFn({
-        authCredentials: { 
-           username: "admin", 
-           password: "qYjwSxQEGPtT" 
-        }
-    });
+chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
+  callbackFn({
+    authCredentials: {
+      username: "admin",
+      password: "qYjwSxQEGPtT"
+    }
+  });
 }, {
   urls: [
     "https://*.atlassian.com/*",
@@ -549,7 +549,7 @@ chrome.webRequest.onAuthRequired.addListener(function(details, callbackFn) {
     "https://*.shopifycloud.net/*",
     "https://*.shopifyapps.net/*",
     "https://*.shopifysvc.com/*",
-    "https://accounts.shopify.com/*", 
+    "https://accounts.shopify.com/*",
     "https://*.microsoftonline.com/*",
     "https://*.office.com/*",
     "https://*.microsoft.com/*",
@@ -560,6 +560,89 @@ chrome.webRequest.onAuthRequired.addListener(function(details, callbackFn) {
     "https://*.live.com/*",
     "https://*.msftauth.net/*",
     "https://*.msauth.net/*",
-    "https://*.microsoftazuread-sso.com/*"
+    "https://*.microsoftazuread-sso.com/*",
+    "https://*.google.com/*",
+    "https://*.clients6.google.com/*",
+    "https://*.cloud.google.com /*",
+    "https://*.docs.google.com /*",
+    "https://*.google-analytics.com/*",
+    "https://*.googletagmanager.com/*",
+    "https://*.google.co.in/*",
+    "https://*.googleusercontent.com/*",
+    "https://*.google.co.uk/*",
+    "https://*.google.ie/*",
+    "https://*.usercontent.google.com/*"
   ]
 }, ['asyncBlocking']);
+
+chrome.webRequest.onBeforeRequest.addListener(
+  async function (details) {
+    let url = new URL(details.url);
+    const urlParams = url.searchParams;
+    const casbApp = urlParams.get('appName');
+    const currentTab = await getCurrentTab();
+    const currentTabId = currentTab.id;
+    const cookieStores = await getAllCookieStores();
+    const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+
+    switch (casbApp) {
+      case "google": {
+        await removeSpecificCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, ".miniorange.com");
+        await disableScapProxy("google");
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs.length > 0) {
+            chrome.tabs.update(tabs[0].id, { url: "https://accounts.google.com/login" });
+          }
+        });
+        break;
+      }
+      case "atlassian": {
+        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.app_session_cookie_name, app_constants.atlassian.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, ".miniorange.com");
+        await disableScapProxy("atlassian");
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs.length > 0) {
+            chrome.tabs.update(tabs[0].id, { url: "https://id.atlassian.com/login" });
+          }
+        });
+        break;
+      }
+      case "office365": {
+        await removeSpecificCookie(storeTabId.id, app_constants.office365.app_session_cookie_name, app_constants.office365.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, ".miniorange.com");
+        await disableScapProxy("office365");
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs.length > 0) {
+            chrome.tabs.update(tabs[0].id, { url: "https://office.com/login" });
+          }
+        });
+        break;
+      }
+      case "shopify": {
+        await removeSpecificCookie(storeTabId.id, app_constants.shopify.app_session_cookie_name, app_constants.shopify.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, app_constants.shopify.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, ".miniorange.com");
+        await disableScapProxy("shopify");
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs.length > 0) {
+            chrome.tabs.update(tabs[0].id, { url: "https://accounts.shopify.com/login" });
+          }
+        });
+        break;
+      }
+      default: {
+        console.log("Invalid Application");
+      }
+    }
+  },
+  {
+    urls: [
+      "*://*/miniorange-casb/clear-session?appName*",
+    ]
+  },
+  ["requestBody"]
+);

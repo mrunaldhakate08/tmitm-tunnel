@@ -25,8 +25,8 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
 			"{ErrorMessage}": "Un-Authorized Access",
-			"{ErrorBody-1}":  "Access to this resource denied due to invalid access token!",
-			"{ErrorBody-2}":  "(You are using an invalid access token to access the application. Please re-login and if the issue still persists contact your system admin.)",
+			"{ErrorBody-1}":  "Access to this resource denied due to invalid session!",
+			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().AtlassianAppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
