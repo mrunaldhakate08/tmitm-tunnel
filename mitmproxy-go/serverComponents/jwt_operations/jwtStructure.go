@@ -12,8 +12,10 @@ type ProxyToken struct {
 	Organization               string                 `json:"organization,omitempty"`
 	Email                      string                 `json:"email,omitempty"`
 	GroupId                    string                 `json:"group-id,omitempty"`
+	TenantId                   string                 `json:"tenant-id,omitempty"`
 	ApplicationId              string                 `json:"app-id,omitempty"`
 	AuthKey                    string                 `json:"auth-key,omitempty"`
+	UserKey                    string                 `json:"user-key,omitempty"`
 	CasbApplication            string                 `json:"casb-application,omitempty"`
 	RestrictionPolicies        []*RestrictionPolicy   `json:"restriction-policies,omitempty"`
 	AppConfig                  *ApplicationConfig     `json:"app-config,omitempty"`
