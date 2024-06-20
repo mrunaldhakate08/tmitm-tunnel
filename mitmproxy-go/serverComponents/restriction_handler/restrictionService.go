@@ -14,7 +14,7 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 			"{ErrorCode}":    "401",
 			"{ErrorMessage}": "Un-Authorized Access",
 			"{ErrorBody-1}":  "Access to this resource denied due to invalid session!",
-			"{ErrorBody-2}":  "(Your session is expired for this application. Please re-login and if the issue still persists contact your system admin.)",
+			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + casbApp + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 		return false, &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.UnAuthorizedRestrictionCasbTemplate, RestrictionContext: errContextMap}
 	}
