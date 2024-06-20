@@ -1,7 +1,6 @@
 package restrictionHandler
 
 import (
-	"fmt"
 	"mitmproxy-go/envConfig"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/storage/mongoDb/mongoDbQueries"
@@ -11,8 +10,6 @@ import (
 )
 
 func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
-	fmt.Println("parsedToken.CasbApplication: ", parsedToken.CasbApplication)
-
 	// Session By-Pass key for development purpouse
 	if parsedToken.AuthKey == "4c73c8be28f92ac42e4f0af4ac69fcf383484b57" || envConfig.RetrieveServerConfig().BypassDatabaseSessionCheck {
 		return true
@@ -37,26 +34,30 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 			}
 			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
 			data := mongoDbQueries.MongoFindOne(shopifyColletionName, bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
-			fmt.Println(data)
 			return data != nil
 		}
 	case "shopify_plus":
 		{
 			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
 			data := mongoDbQueries.MongoFindOne("shopifyplussessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
-			fmt.Println(data)
 			return data != nil
 		}
 	case "office365":
 		{
-			return true
-
+			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
+			data := mongoDbQueries.MongoFindOne("office365sessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
+			return data != nil
+		}
+	case "google":
+		{
+			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
+			data := mongoDbQueries.MongoFindOne("googlesessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
+			return data != nil
 		}
 	case "atlassian":
 		{
 			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
 			data := mongoDbQueries.MongoFindOne("atlassiansessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey})
-			fmt.Println(data)
 			return data != nil
 		}
 	default:
