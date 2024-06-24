@@ -47,11 +47,11 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
 			{
 				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pr.js"></script>`
 			}
-		case "context-menu":
+		case "context menu":
 			{
 				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-cmr.js"></script>`
 			}
-		case "text-selection":
+		case "text selection":
 			{
 				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-tsr.js"></script>`
 			}
