@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
+	"mitmproxy-go/applications/atlassian"
 	"mitmproxy-go/applications/cookieManager"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -41,6 +42,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
 
+		atlassian.UpdateHeaders(flow)
 		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
 	}
 
