@@ -3,7 +3,6 @@ package office365
 import (
 	"bytes"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
-	"mitmproxy-go/applications/atlassian"
 	"mitmproxy-go/applications/cookieManager"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
@@ -65,7 +64,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 			// Create header information
 			headerInfo := serviceModels.NewHeaderInfo(flow)
-			atlassian.UpdateHeaders(flow)
+			utility.UpdateHeaders(flow)
 			// Perform body substitution
 			bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
 		}

@@ -3,7 +3,6 @@ package copyContentRestriction
 import (
 	"mitmproxy-go/envConfig"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
-	"strings"
 )
 
 /*
@@ -34,7 +33,7 @@ Un-Obfuscated version of script for restricting Copy from page:
 func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
 	clipboardRestrictionScript := `</html><script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pu.js"></script>`
 	for _, clipboardOption := range policy.Config {
-		switch strings.ToLower(clipboardOption) {
+		switch clipboardOption {
 		case "copy":
 			{
 				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-cr.js"></script>`
@@ -47,11 +46,11 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
 			{
 				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pr.js"></script>`
 			}
-		case "context menu":
+		case "context_menu":
 			{
 				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-cmr.js"></script>`
 			}
-		case "text selection":
+		case "text_selection":
 			{
 				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-tsr.js"></script>`
 			}
