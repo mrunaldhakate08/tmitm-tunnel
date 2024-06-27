@@ -41,7 +41,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
 
-		utility.UpdateHeaders(flow)
 		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
 	}
 

@@ -3,13 +3,11 @@ package utility
 import (
 	"fmt"
 	"log"
-	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
 	"net/http"
 	"net/url"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 
@@ -176,40 +174,4 @@ func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap ma
 		templateString = strings.ReplaceAll(templateString, key, value)
 	}
 	return templateString
-}
-
-func UpdateHeaders(flow *proxy.Flow) {
-	updateCSPHeaders(flow)
-}
-
-func updateCSPHeaders(flow *proxy.Flow) {
-	csp := flow.Response.Header.Get("Content-Security-Policy")
-	proxyHost := envConfig.RetrieveServerConfig().ReverseProxyHost
-
-	if strings.TrimSpace(csp) != "" {
-		csp = addAdditionalSiteToCSP(csp, proxyHost)
-	} else {
-		// Set a default CSP header
-		defaultCSP := "default-src 'self'; script-src 'self';"
-		csp = addAdditionalSiteToCSP(defaultCSP, proxyHost)
-	}
-	modifiedCSP := strings.ReplaceAll(csp, "'strict-dynamic'", "")
-	flow.Response.Header.Set("Content-Security-Policy", modifiedCSP)
-}
-
-// Helper function to add an additional site to the CSP
-func addAdditionalSiteToCSP(csp, proxyHost string) string {
-	// Find the `script-src` directive
-	scriptSrcRegex := regexp.MustCompile(`script-src [^;]+`)
-	scriptSrcMatch := scriptSrcRegex.FindString(csp)
-	if scriptSrcMatch == "" {
-		// If `script-src` is not found, add it to the CSP
-		return csp + " script-src 'self' " + proxyHost + ";"
-	}
-
-	// Add the proxy host and additional site to the `script-src` directive
-	updatedScriptSrc := scriptSrcMatch + " " + proxyHost
-
-	// Replace the old `script-src` directive with the updated one
-	return scriptSrcRegex.ReplaceAllString(csp, updatedScriptSrc)
 }
