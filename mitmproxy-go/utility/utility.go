@@ -2,9 +2,9 @@ package utility
 
 import (
 	"fmt"
-	"log"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"log"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
 	"net/http"
