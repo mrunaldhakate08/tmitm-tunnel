@@ -87,7 +87,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			"host":  flow.Request.URL.Host,
 			"cycle": "response",
 		}, "Response body substitution flow initiated.")
-		
+
 		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection, uuid, rcuid)
 	}
 
