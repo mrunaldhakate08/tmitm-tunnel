@@ -127,10 +127,10 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				}
 			}
 
-		case "COPY_DATA_RESTRICT":
+		case "CLIPBOARD_RESTRICT":
 			{
 				allowed = true
-				bodyBytes := copyContentRestriction.InjectionBytes()
+				bodyBytes := copyContentRestriction.InjectionBytes(policy)
 				if resultRestrictionTemplate == nil {
 					// Initialize the BodyInjection array before appending data
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{

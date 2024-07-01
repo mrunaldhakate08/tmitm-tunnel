@@ -7,3 +7,4 @@ server:
   serverLoggerConstant: server-log
   enableDebuggingMode: false
   bypassDatabaseSessionCheck: false
+  reverseProxyHost: https://local.miniorange.net

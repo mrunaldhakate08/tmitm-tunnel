@@ -1,5 +1,10 @@
 package copyContentRestriction
 
+import (
+	"mitmproxy-go/envConfig"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+)
+
 /*
 
 Un-Obfuscated version of script for restricting Copy from page:
@@ -25,42 +30,31 @@ Un-Obfuscated version of script for restricting Copy from page:
 
 */
 
-func InjectionBytes() []byte {
-	return []byte(`</html><script type="text/javascript">
-        document.addEventListener("contextmenu", function(event) {
-		    event.preventDefault();
-		});
-		document.addEventListener('dragstart', function(event) {
-		    e.preventDefault();
-		});
-		document.addEventListener('keydown', function(event) {
-
-		    if ((event.ctrlKey && event.shiftKey && (event.key === 'I' || event.key === 'J' || event.key === 'C')) ||
-		        (event.metaKey && event.shiftKey && (event.key === 'I' || event.key === 'J' || event.key === 'C'))) {
-		        event.preventDefault();
-		    }
-		    if (event.ctrlKey && event.key === 'c') {
-		        event.preventDefault();
-		    }
-		    if (event.ctrlKey && event.key === 'u') {
-		        event.preventDefault();
-		    }
-			
-		});
-
-		document.addEventListener("cut", (event) => {
-			window.alert("Cut event disabled")
-			event.preventDefault();
-		  });
-
-		document.addEventListener("copy", (event) => {
-			window.alert("Copy event disabled")
-			event.preventDefault();
-		});
-
-		document.addEventListener("paste", (event) => {
-			event.preventDefault();
-		});
-
-        </script>`)
+func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
+	clipboardRestrictionScript := `</html><script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pu.js"></script>`
+	for _, clipboardOption := range policy.Config {
+		switch clipboardOption {
+		case "copy":
+			{
+				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-cr.js"></script>`
+			}
+		case "cut":
+			{
+				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-ctr.js"></script>`
+			}
+		case "paste":
+			{
+				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pr.js"></script>`
+			}
+		case "context_menu":
+			{
+				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-cmr.js"></script>`
+			}
+		case "text_selection":
+			{
+				clipboardRestrictionScript += `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-tsr.js"></script>`
+			}
+		}
+	}
+	return []byte(clipboardRestrictionScript)
 }
