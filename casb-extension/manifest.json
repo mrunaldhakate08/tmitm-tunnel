@@ -9,6 +9,7 @@
   "action": {
     "default_popup": "resources/html/popup.html"
   },
+  "incognito": "split",
   "permissions": [
     "proxy",
     "activeTab",

@@ -37,12 +37,12 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-GOOGLE",
         mo_proxy_cookie_domain:"google.com",
         app_session_cookie_name:"SID",
-        app_session_cookie_domain:".google.com",
+        app_session_cookie_domain:"google.com",
         mo_uuid_cookie_name:"MOUUID-GOOGLE",
         mo_uuid_header_name:"mo-user-uuid",
         app_login_endpoint:"/acs",
         app_logout_endpoint:"/Logout",
-        app_domainlist:"*google.com|*clients6.google.com|*cloud.google.com |*docs.google.com |*google-analytics.com|*googletagmanager.com|*google.co.in|*googleusercontent.com|*google.co.uk|*google.ie|*usercontent.google.com"
+        app_domainlist:"*google.com|*clients6.google.com|*cloud.google.com |*docs.google.com |*google-analytics.com|*googletagmanager.com|*google.co.in|*googleusercontent.com|*google.co.uk|*google.ie|*usercontent.google.com|*accounts.youtube.com"
     },
     mo_custom_auth_header_name:"Mo-Access-Auth"
 }

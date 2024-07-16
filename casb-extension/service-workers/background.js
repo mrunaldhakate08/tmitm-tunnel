@@ -101,8 +101,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
 
         var application_type = details.requestBody && details.requestBody.formData.ta[0];
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.id;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
@@ -198,8 +197,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         var headers = details.requestHeaders;
 
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.id;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
@@ -263,8 +261,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         var headers = details.requestHeaders;
 
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.id;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
@@ -325,8 +322,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     storage.get(["moExtensionConfig", "session_exists", "redirection_flag", "cf_cookie_attrs"], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true) {
 
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.id;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
         var mo_proxy_token_value = await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name);
@@ -439,8 +435,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig.office365)) {
         var headers = details.requestHeaders;
 
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.id;
         var cookieStores = await getAllCookieStores();
         var storeTabId = await cookieStores.find(store => store.tabIds.includes(currentTabId));
         var officeSessionCookieStatus = storeTabId != undefined ? await checkifCookieExists(storeTabId.id, app_constants.office365.app_session_cookie_domain, app_constants.office365.app_session_cookie_name) : false
@@ -571,7 +566,8 @@ chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
     "https://*.googleusercontent.com/*",
     "https://*.google.co.uk/*",
     "https://*.google.ie/*",
-    "https://*.usercontent.google.com/*"
+    "https://*.usercontent.google.com/*",
+    "https://accounts.youtube.com/*"
   ]
 }, ['asyncBlocking']);
 
@@ -580,8 +576,7 @@ chrome.webRequest.onBeforeRequest.addListener(
     let url = new URL(details.url);
     const urlParams = url.searchParams;
     const casbApp = urlParams.get('appName');
-    const currentTab = await getCurrentTab();
-    const currentTabId = currentTab.id;
+    const currentTabId = details.id;
     const cookieStores = await getAllCookieStores();
     const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
