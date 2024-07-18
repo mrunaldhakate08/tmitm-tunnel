@@ -22,9 +22,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
-	if access {
-		cookieManager.UpdateCASBRequestCookies(flow)
-	}
 
 	cookieManager.UpdateCASBRequestCookies(flow)
 }
@@ -44,9 +41,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
 	}
 
-	if access {
-		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey)
-	}
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey)
 }
 
