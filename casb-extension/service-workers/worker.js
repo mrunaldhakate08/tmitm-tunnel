@@ -162,27 +162,20 @@ function removeCookies(store_id, custom_cookie_name, custom_cookie_domain) {
 
 async function removeSpecificCookie(store_id, custom_cookie_name, custom_cookie_domain) {
   return new Promise((resolve) => {
-    chrome.cookies.getAll({ name: custom_cookie_name, storeId: store_id }, function (cookies) {
-      for (var i = 0; i < cookies.length; i++) {
-        if (cookies[i].name === custom_cookie_name && cookies[i].domain === custom_cookie_domain) {
-          chrome.cookies.remove({
-            url: `http${cookies[i].secure ? 's' : ''}://${cookies[i].domain}${cookies[i].path}`,
-            name: cookies[i].name,
-            storeId: store_id
+         chrome.cookies.remove({
+            url: `https://${custom_cookie_domain}`,
+            name: custom_cookie_name,
           }, function (details) {
             if (chrome.runtime.lastError) {
               console.log(chrome.runtime.lastError);
-            } 
+            }
           });
-        }
-      }
       resolve();
-    });
   });
 }
 
 function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom_cookie_value) {
-  chrome.cookies.getAll({ name: custom_cookie_name, storeId: store_id }, function (cookies) {
+  chrome.cookies.getAll({ name: custom_cookie_name }, function (cookies) {
     for (var i = 0; i < cookies.length; i++) {
       if (cookies[i].name == custom_cookie_name) {
         try {
@@ -199,7 +192,6 @@ function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom
             value: custom_cookie_value,
             url: `http${cookies[i].secure ? 's' : ''}://${custom_cookie_domain}/${cookies[i].path}`
           }, function (updatedCookie) {
-            console.log('Cookie has been updated', updatedCookie);
           });
         }
         catch (error) {
@@ -209,6 +201,7 @@ function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom
     }
   })
 }
+
 function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, cookie_value) {
   try {
     var cookieToSet = {
@@ -217,12 +210,16 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
       name: custom_cookie_name,
       secure: true,
       sameSite: 'no_restriction',
-      storeId: store_id,
       value: cookie_value,
+      storeId: store_id,
       url: `https://${custom_cookie_domain}`
     }
     chrome.cookies.set(cookieToSet, function (updatedCookie) {
-      console.log('Cookie has been updated', updatedCookie);
+      if (chrome.runtime.lastError) {
+        console.log('Error setting cookie:', chrome.runtime.lastError);
+      } else {
+        console.log('Cookie has been updated', updatedCookie);
+      }
     });
   }
   catch (error) {

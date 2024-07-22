@@ -42,7 +42,7 @@ const app_constants = {
         mo_uuid_header_name:"mo-user-uuid",
         app_login_endpoint:"/acs",
         app_logout_endpoint:"/Logout",
-        app_domainlist:"*google.com|*clients6.google.com|*cloud.google.com |*docs.google.com |*google-analytics.com|*googletagmanager.com|*google.co.in|*googleusercontent.com|*google.co.uk|*google.ie|*usercontent.google.com|*accounts.youtube.com"
+        app_domainlist:"*google.com|*.clients6.google.com|*clients6.google.com|*cloud.google.com |*docs.google.com |*google-analytics.com|*googletagmanager.com|*google.co.in|*googleusercontent.com|*google.co.uk|*google.ie|*usercontent.google.com|*accounts.youtube.com"
     },
     mo_custom_auth_header_name:"Mo-Access-Auth"
 }

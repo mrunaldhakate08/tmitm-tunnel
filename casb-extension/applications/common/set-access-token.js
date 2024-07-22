@@ -1,6 +1,6 @@
 importScripts('../applications/utilities.js');
 
-function setAccessToken(requestFormData, tabid){
+function setAccessToken(requestFormData, tabid,storeId){
     const accessToken = requestFormData.at[0];
     const RelayState = requestFormData.rs[0];
     const methodType = requestFormData.mt[0];
@@ -11,7 +11,7 @@ function setAccessToken(requestFormData, tabid){
 
 
     if(applicationType != undefined){
-      saveAccessToken(applicationType, accessToken, moEmail,tabid);
+      saveAccessToken(applicationType, accessToken, moEmail,tabid,storeId);
     }else{
       console.log("Application type not found");
     }
@@ -31,7 +31,7 @@ function setAccessToken(requestFormData, tabid){
 }
 
   //set the access token with the application type
-async function saveAccessToken(applicationType, accessToken, moEmail,tabid){
+async function saveAccessToken(applicationType, accessToken, moEmail,tabid,storeId){
   var currentTab = await getCurrentTab();  
   var currentTabId= currentTab.id;
   var cookieStores = await getAllCookieStores();
@@ -43,11 +43,11 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid){
         enableScapProxy("shopify");
   }
   else if(applicationType === "atlassian"){
-        setCustomCookie(storeTabId.id,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,accessToken)
+        setCustomCookie(storeId,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,accessToken)
         enableScapProxy("atlassian");
   }
   else if(applicationType === "google"){
-    setCustomCookie(storeTabId.id,app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain,accessToken)
+    setCustomCookie(storeId,app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain,accessToken)
     enableScapProxy("google");
 }
   
