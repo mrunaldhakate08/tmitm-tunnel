@@ -165,6 +165,7 @@ async function removeSpecificCookie(store_id, custom_cookie_name, custom_cookie_
          chrome.cookies.remove({
             url: `https://${custom_cookie_domain}`,
             name: custom_cookie_name,
+            storeId: store_id,
           }, function (details) {
             if (chrome.runtime.lastError) {
               console.log(chrome.runtime.lastError);

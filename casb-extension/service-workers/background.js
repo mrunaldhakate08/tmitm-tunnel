@@ -216,7 +216,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         }
         else {
-          if (moAtlassianTokenCookieValue == "default") {
+          if (moAtlassianTokenCookieValue == "default"  && details.frameId >= 0 ) {
             disableScapProxy("atlassian");
             updateCookie(storeTabId.id, app_constants.atlassian.app_session_cookie_name, app_constants.atlassian.app_session_cookie_domain, "default");
           }
@@ -408,7 +408,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
             enableScapProxy("shopify");
           }
         }
-        else if (mo_proxy_token_value == "default") {
+        else if (mo_proxy_token_value == "default"  && details.frameId >= 0 ) { 
           disableScapProxy("shopify");
         }
       } else {
@@ -462,7 +462,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         }
         else {
-          if (moOfficeTokenCookieValue == "default") {
+          if (moOfficeTokenCookieValue == "default"  && details.frameId >= 0 ) {
             disableScapProxy("office365");
             updateCookie(storeTabId.id, app_constants.office365.app_session_cookie_name, app_constants.office365.app_session_cookie_domain, "default");
           }
@@ -591,7 +591,7 @@ chrome.webRequest.onBeforeRequest.addListener(
     switch (casbApp) {
       case "google": {
         await removeSpecificCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, ".miniorange.com");
         await disableScapProxy("google");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -603,7 +603,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       }
       case "atlassian": {
         await removeSpecificCookie(storeTabId.id, app_constants.atlassian.app_session_cookie_name, app_constants.atlassian.app_session_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, ".miniorange.com");
         await disableScapProxy("atlassian");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -615,7 +615,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       }
       case "office365": {
         await removeSpecificCookie(storeTabId.id, app_constants.office365.app_session_cookie_name, app_constants.office365.app_session_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, ".miniorange.com");
         await disableScapProxy("office365");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -627,7 +627,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       }
       case "shopify": {
         await removeSpecificCookie(storeTabId.id, app_constants.shopify.app_session_cookie_name, app_constants.shopify.app_session_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, app_constants.shopify.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, ".miniorange.com");
         await disableScapProxy("shopify");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
