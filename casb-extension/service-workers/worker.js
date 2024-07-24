@@ -213,6 +213,7 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
       sameSite: 'no_restriction',
       value: cookie_value,
       storeId: store_id,
+      expirationDate: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
       url: `https://${custom_cookie_domain}`
     }
     chrome.cookies.set(cookieToSet, function (updatedCookie) {
