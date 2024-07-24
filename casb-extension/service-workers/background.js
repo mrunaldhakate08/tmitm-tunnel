@@ -51,7 +51,7 @@ importScripts('./../applications/common/set-access-token.js')
 const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*']
 const atlassianCasbDomainList = ['*://*.atlassian.com/*', '*://*.atlassian.net/*', '*://*.us-east-1.prod.public.atl-paas.net/*', '*://*.prod.atl-paas.net/*', '*://*.media.atlassian.com/*', '*://*.services.atlassian.com/*', '*://*.cloudfront.net/*', '*://*.prod-east.frontend.public.atl-paas.net/*']
 const officeCasbDomainList = ['*://*.microsoftonline.com/*', '*://*.office.com/*', '*://*.microsoft.com/*', '*://*.microsoft.net/*', '*://*.sharepoint.com/*', '*://*.sharepointonline.com/*', '*://*.microsoft365.com/*', '*://*.live.com/*', '*://*.msftauth.net/*', '*://*.msauth.net/*', '*://*.microsoftazuread-sso.com/*']
-const googleCasbDomainList = ['*://*.google.com/*', '*://*.clients6.google.com/*', '*://*.cloud.google.com /*', '*://*.docs.google.com /*', '*://*.google-analytics.com/*', '*://*.googletagmanager.com/*', '*://*.google.co.in/*', '*://*.googleusercontent.com/*', '*://*.google.co.uk/*', '*://*.google.ie/*', '*://*.usercontent.google.com/*']
+const googleCasbDomainList = ['*://*.google.com/*', '*://*.clients6.google.com/*', '*://*.cloud.google.com /*', '*://*.docs.google.com /*', '*://*.google-analytics.com/*', '*://*.googletagmanager.com/*', '*://*.google.co.in/*', '*://*.googleusercontent.com/*', '*://*.google.co.uk/*', '*://*.google.ie/*', '*://*.usercontent.google.com/*','*://accounts.youtube.com/*']
 
 // Defining the Initial values for the extension configuration
 storage.get("moExtensionConfig", function (conf) {
@@ -99,10 +99,8 @@ chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
     storage.get(["moExtensionConfig",], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
-
         var application_type = details.requestBody && details.requestBody.formData.ta[0];
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
@@ -149,7 +147,7 @@ chrome.webRequest.onBeforeRequest.addListener(
           var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
           /// check update header
           //headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0],googleCasbDomainList);
-          updateCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, mogoogleTokenCookieValue);
+          setCustomCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, mogoogleTokenCookieValue);
 
           headerAssertionHandler(proxyTokenHeader, mogoogleTokenCookieValue, googleCasbDomainList);
 
@@ -169,7 +167,7 @@ chrome.webRequest.onBeforeRequest.addListener(
             })
           }
           moFormData = details.requestBody.formData;
-          setAccessToken(moFormData, details.tabId);
+          setAccessToken(moFormData, currentTabId,storeTabId);
         }
 
       }
@@ -198,8 +196,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         var headers = details.requestHeaders;
 
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
@@ -219,7 +216,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         }
         else {
-          if (moAtlassianTokenCookieValue == "default") {
+          if (moAtlassianTokenCookieValue == "default"  && details.frameId >= 0 ) {
             disableScapProxy("atlassian");
             updateCookie(storeTabId.id, app_constants.atlassian.app_session_cookie_name, app_constants.atlassian.app_session_cookie_domain, "default");
           }
@@ -260,31 +257,29 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
   async function (details) {
     storage.get("moExtensionConfig", async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig.google)) {
-
         var headers = details.requestHeaders;
-
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-
         var googleSessionCookieStatus = storeTabId != undefined ? await checkifCookieExists(storeTabId.id, app_constants.google.app_session_cookie_domain, app_constants.google.app_session_cookie_name) : false
-        var mogoogleTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, app_constants.google.mo_proxy_cookie_domain, app_constants.google.mo_proxy_token_name);
+        var mogoogleTokenCookieValue = storeTabId != undefined && storeTabId.id != undefined ? await getMoProxyCookieValue(storeTabId.id, app_constants.google.mo_proxy_cookie_domain, app_constants.google.mo_proxy_token_name): "default";
 
         var proxyTokenHeader = await headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
         await headerAssertionHandler(proxyTokenHeader, mogoogleTokenCookieValue, googleCasbDomainList);
-
+        
         if (googleSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.google.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
           await enableScapProxy("google");
         }
-
         else if (details != undefined && details.url != undefined && details.url.includes("accounts.google.com") && details.url.includes(app_constants.google.app_logout_endpoint)) {
           disableScapProxy("google");
           updateCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, "default");
-
         }
         else {
-          if (mogoogleTokenCookieValue == "default") {
+          if (mogoogleTokenCookieValue == "default" && details.frameId >= 0 && storeTabId != undefined && storeTabId.id != undefined) {
+            // mogoogleTokenCookieValue == "default"    --> token value is default but session persists 
+            // details.frameId >= 0                     --> frameId -1 means you're in the main page, not an iframe and your req is raised by invalid or unknown tab.
+            // storeTabId != undefined                  --> tabId is greater than -1 but still its an request where cookie store is missing 
+            // storeTabId.id != undefined               --> Cookie Store exists but still storeId is missing 
             disableScapProxy("google");
             updateCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain, "default");
           }
@@ -309,8 +304,22 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       "https://*.googleusercontent.com/*",
       "https://*.google.co.uk/*",
       "https://*.google.ie/*",
-      "https://*.usercontent.google.com/*"
-    ]
+      "https://*.usercontent.google.com/*",
+      "https://accounts.youtube.com/*",
+    ],
+    types: [ "main_frame",
+    "sub_frame",
+    "stylesheet",
+    "script",
+    "image",
+    "object",
+    "xmlhttprequest",
+    "other",
+    "ping",
+    "websocket",
+    "media",
+    "font",
+    "csp_report"] 
   },
   ["requestHeaders"]
 );
@@ -325,8 +334,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     storage.get(["moExtensionConfig", "session_exists", "redirection_flag", "cf_cookie_attrs"], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true) {
 
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
         var mo_proxy_token_value = await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name);
@@ -404,7 +412,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
             enableScapProxy("shopify");
           }
         }
-        else if (mo_proxy_token_value == "default") {
+        else if (mo_proxy_token_value == "default"  && details.frameId >= 0 ) { 
           disableScapProxy("shopify");
         }
       } else {
@@ -439,8 +447,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig.office365)) {
         var headers = details.requestHeaders;
 
-        var currentTab = await getCurrentTab();
-        var currentTabId = currentTab.id;
+        var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = await cookieStores.find(store => store.tabIds.includes(currentTabId));
         var officeSessionCookieStatus = storeTabId != undefined ? await checkifCookieExists(storeTabId.id, app_constants.office365.app_session_cookie_domain, app_constants.office365.app_session_cookie_name) : false
@@ -459,7 +466,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         }
         else {
-          if (moOfficeTokenCookieValue == "default") {
+          if (moOfficeTokenCookieValue == "default"  && details.frameId >= 0 ) {
             disableScapProxy("office365");
             updateCookie(storeTabId.id, app_constants.office365.app_session_cookie_name, app_constants.office365.app_session_cookie_domain, "default");
           }
@@ -571,7 +578,8 @@ chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
     "https://*.googleusercontent.com/*",
     "https://*.google.co.uk/*",
     "https://*.google.ie/*",
-    "https://*.usercontent.google.com/*"
+    "https://*.usercontent.google.com/*",
+    "https://accounts.youtube.com/*",
   ]
 }, ['asyncBlocking']);
 
@@ -580,15 +588,14 @@ chrome.webRequest.onBeforeRequest.addListener(
     let url = new URL(details.url);
     const urlParams = url.searchParams;
     const casbApp = urlParams.get('appName');
-    const currentTab = await getCurrentTab();
-    const currentTabId = currentTab.id;
+    const currentTabId = details.tabId;
     const cookieStores = await getAllCookieStores();
     const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
     switch (casbApp) {
       case "google": {
         await removeSpecificCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, ".miniorange.com");
         await disableScapProxy("google");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -600,7 +607,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       }
       case "atlassian": {
         await removeSpecificCookie(storeTabId.id, app_constants.atlassian.app_session_cookie_name, app_constants.atlassian.app_session_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, ".miniorange.com");
         await disableScapProxy("atlassian");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -612,7 +619,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       }
       case "office365": {
         await removeSpecificCookie(storeTabId.id, app_constants.office365.app_session_cookie_name, app_constants.office365.app_session_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, ".miniorange.com");
         await disableScapProxy("office365");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -624,7 +631,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       }
       case "shopify": {
         await removeSpecificCookie(storeTabId.id, app_constants.shopify.app_session_cookie_name, app_constants.shopify.app_session_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, app_constants.shopify.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, ".miniorange.com");
         await disableScapProxy("shopify");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
