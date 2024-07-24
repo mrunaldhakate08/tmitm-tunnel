@@ -275,9 +275,13 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           updateCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain, "default");
         }
         else {
-          if (mogoogleTokenCookieValue == "default" && details.frameId >= 0 ) {
+          if (mogoogleTokenCookieValue == "default" && details.frameId >= 0 && storeTabId != undefined && storeTabId.id != undefined) {
+            // mogoogleTokenCookieValue == "default"    --> token value is default but session persists 
+            // details.frameId >= 0                     --> frameId -1 means you're in the main page, not an iframe and your req is raised by invalid or unknown tab.
+            // storeTabId != undefined                  --> tabId is greater than -1 but still its an request where cookie store is missing 
+            // storeTabId.id != undefined               --> Cookie Store exists but still storeId is missing 
             disableScapProxy("google");
-            updateCookie("", app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain, "default");
+            updateCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain, "default");
           }
           else {
             await enableScapProxy("google");
