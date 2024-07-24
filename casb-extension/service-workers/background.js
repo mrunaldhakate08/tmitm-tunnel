@@ -263,7 +263,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
         var googleSessionCookieStatus = storeTabId != undefined ? await checkifCookieExists(storeTabId.id, app_constants.google.app_session_cookie_domain, app_constants.google.app_session_cookie_name) : false
         var mogoogleTokenCookieValue = storeTabId != undefined && storeTabId.id != undefined ? await getMoProxyCookieValue(storeTabId.id, app_constants.google.mo_proxy_cookie_domain, app_constants.google.mo_proxy_token_name): "default";
-
+        
         var proxyTokenHeader = await headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
         await headerAssertionHandler(proxyTokenHeader, mogoogleTokenCookieValue, googleCasbDomainList);
         
@@ -276,11 +276,11 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         }
         else {
           if (mogoogleTokenCookieValue == "default" && details.frameId >= 0 && storeTabId != undefined && storeTabId.id != undefined) {
-            // mogoogleTokenCookieValue == "default"    --> token value is default but session persists 
-            // details.frameId >= 0                     --> frameId -1 means you're in the main page, not an iframe and your req is raised by invalid or unknown tab.
-            // storeTabId != undefined                  --> tabId is greater than -1 but still its an request where cookie store is missing 
-            // storeTabId.id != undefined               --> Cookie Store exists but still storeId is missing 
-            disableScapProxy("google");
+              // mogoogleTokenCookieValue == "default"    --> token value is default but session persists 
+              // details.frameId >= 0                     --> frameId -1 means you're in the main page, not an iframe and your req is raised by invalid or unknown tab.
+              // storeTabId != undefined                  --> tabId is greater than -1 but still its an request where cookie store is missing 
+              // storeTabId.id != undefined               --> Cookie Store exists but still storeId is missing 
+              disableScapProxy("google");
             updateCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain, "default");
           }
           else {
@@ -596,7 +596,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       case "google": {
         await removeSpecificCookie(storeTabId.id, app_constants.google.app_session_cookie_name, app_constants.google.app_session_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, ".miniorange.com");
+        await removeSpecificCookie(storeTabId.id, app_constants.google.mo_proxy_token_name, "miniorange.com");
         await disableScapProxy("google");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
           if (tabs.length > 0) {
@@ -608,7 +608,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       case "atlassian": {
         await removeSpecificCookie(storeTabId.id, app_constants.atlassian.app_session_cookie_name, app_constants.atlassian.app_session_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, ".miniorange.com");
+        await removeSpecificCookie(storeTabId.id, app_constants.atlassian.mo_proxy_token_name, "miniorange.com");
         await disableScapProxy("atlassian");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
           if (tabs.length > 0) {
@@ -620,7 +620,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       case "office365": {
         await removeSpecificCookie(storeTabId.id, app_constants.office365.app_session_cookie_name, app_constants.office365.app_session_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, ".miniorange.com");
+        await removeSpecificCookie(storeTabId.id, app_constants.office365.mo_proxy_token_name, "miniorange.com");
         await disableScapProxy("office365");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
           if (tabs.length > 0) {
@@ -632,7 +632,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       case "shopify": {
         await removeSpecificCookie(storeTabId.id, app_constants.shopify.app_session_cookie_name, app_constants.shopify.app_session_cookie_domain);
         await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain);
-        await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, ".miniorange.com");
+        await removeSpecificCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, "miniorange.com");
         await disableScapProxy("shopify");
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
           if (tabs.length > 0) {
