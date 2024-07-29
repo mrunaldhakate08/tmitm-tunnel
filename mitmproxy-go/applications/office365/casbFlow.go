@@ -71,7 +71,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	}
 
 	if access {
-		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey)
+		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, jwtToken.Expiry)
 	}
 }
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
