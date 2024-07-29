@@ -5,6 +5,7 @@ import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	"strings"
+	"time"
 )
 
 func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string {
@@ -48,7 +49,11 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string) string {
 	return resultString
 }
 
-func EncryptResponseCookieCASB(setCookieValue string, casbApp string) string {
+func EncryptResponseCookieCASB(setCookieValue string, casbApp string, expiryValue int64) string {
+	if !strings.Contains(setCookieValue, "expires") {
+		t := time.Unix(expiryValue, 0)
+		setCookieValue += "; expires=" + t.UTC().Format("Mon, 02-Jan-2006 15:04:05 GMT")
+	}
 	splitCookieValue := strings.Split(setCookieValue, ";")
 	cookieValue := strings.Split(splitCookieValue[0], "=")
 	if !strings.Contains(cookieValue[0], "MOPROXY") && customCookieEncryption(cookieValue[0], casbApp) {
@@ -59,9 +64,9 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp string) string {
 	return strings.Join(splitCookieValue, "; ")
 }
 
-func UpdateResponseCookieArrCASB(setCookieArr []string, casbApp string) ([]string, bool) {
+func UpdateResponseCookieArrCASB(setCookieArr []string, casbApp string, expiryValue int64) ([]string, bool) {
 	for i := 0; i < len(setCookieArr); i++ {
-		setCookieArr[i] = EncryptResponseCookieCASB(setCookieArr[i], casbApp)
+		setCookieArr[i] = EncryptResponseCookieCASB(setCookieArr[i], casbApp, expiryValue)
 	}
 	return setCookieArr, true
 }
@@ -76,8 +81,8 @@ func UpdateCASBRequestCookies(flow *proxy.Flow) {
 	}
 }
 
-func UpdateCASBResponseCookies(flow *proxy.Flow, casbApp string) {
-	updatedCookie, updateCookieCheck := UpdateResponseCookieArrCASB(flow.Response.Header["Set-Cookie"], casbApp)
+func UpdateCASBResponseCookies(flow *proxy.Flow, casbApp string, expiryValue int64) {
+	updatedCookie, updateCookieCheck := UpdateResponseCookieArrCASB(flow.Response.Header["Set-Cookie"], casbApp, expiryValue)
 	if updateCookieCheck {
 		flow.Response.Header.Del("Set-Cookie")
 		for j := 0; j < len(updatedCookie); j++ {

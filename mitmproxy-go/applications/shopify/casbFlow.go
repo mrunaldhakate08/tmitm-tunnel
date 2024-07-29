@@ -33,7 +33,7 @@ func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTok
 }
 
 func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAppKey)
+	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAppKey, jwtToken.Expiry)
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {

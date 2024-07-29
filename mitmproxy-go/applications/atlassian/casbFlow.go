@@ -96,7 +96,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			"host":  flow.Request.URL.Host,
 			"cycle": "response",
 		}, "Response cookie update flow initiated.")
-		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey)
+		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey, jwtToken.Expiry)
 	}
 }
 

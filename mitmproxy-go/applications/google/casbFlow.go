@@ -41,7 +41,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
 	}
 
-	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey)
+	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey, jwtToken.Expiry)
 }
 
 func SamlRequestModifier(flow *proxy.Flow) {
