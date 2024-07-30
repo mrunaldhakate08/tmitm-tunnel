@@ -13,19 +13,6 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
 //Listener for disabling scap proxy even on incognito window
 chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
     if(request.action == "disableProxy" ){
-
-      //check if the user has enabled the extension in the incognito mode and set the incognito flag accordingly
-        chrome.extension.isAllowedIncognitoAccess( async function (isAllowed){
-            var incognitoFlag = isAllowed ? true : false;
-            chrome.proxy.settings.get(
-            {'incognito': incognitoFlag},
-            async function(config) {
-                if(config!=undefined && config.value.pacScript.data.includes("FindProxyForURL")){
-                await disableScapProxy();
-                }
-            }
-        );
-    })
     sendResponse({success : "true"})
     }
 });
@@ -70,7 +57,7 @@ chrome.runtime.onMessage.addListener(async function(request){
         for(apps in app_constants){
             if(app_constants.hasOwnProperty(apps)){ 
                 if(typeof app_constants[apps] == "object" && app_constants[apps]){
-                    updateCookie(storeTabId.id,app_constants[apps].mo_proxy_token_name, app_constants[apps].mo_proxy_cookie_domain,"default");
+                    await removeAllCookies(storeTabId.id,app_constants[apps].app_session_cookie_name);
                 }
             }
         }
