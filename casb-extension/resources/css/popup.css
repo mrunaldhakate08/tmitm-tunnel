@@ -325,17 +325,18 @@ a {
 .menu li {
   display: flex;
   align-items: flex-start;
-  margin-bottom: 5px;
+  margin-bottom: 4px !important;
   color: #1D3D59 !important;
   margin-bottom: 24px;
   font-family: poppins;
   font-size: 16px;
   letter-spacing: 0.48px;
-  padding: 5px;
+  padding: 12px;
 }
 .menu li:hover { 
   background-color: #ffffff;
   scale: 1.02;
+  border-radius: 12px;
 }
 .menu a {
   text-decoration: none;
