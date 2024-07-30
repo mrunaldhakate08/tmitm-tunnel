@@ -504,7 +504,8 @@ a {
 }
 
 .mo-app-configuration-container{
-  overflow: scroll;
+  overflow-y: scroll;
+  overflow-x: hidden;
   height: 188px;
   scrollbar-width: thin;
   scrollbar-color: #888 #f1f1f1;
