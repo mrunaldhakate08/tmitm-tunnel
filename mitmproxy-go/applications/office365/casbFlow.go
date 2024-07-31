@@ -68,8 +68,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 			headerInfo := serviceModels.NewHeaderInfo(flow)
 
 			// Perform body substitution
-			// bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"])
-
 			scriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 			if exists {
 				scriptsinjection.ScriptInjections(flow, headerInfo, scriptBody)
@@ -78,8 +76,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 			utility.UpdateContentLength(flow, headerInfo.ContentLength)
 		}
 	}
-	csp := flow.Response.Header.Get("Content-Security-Policy")
-	fmt.Println("csp>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>", csp)
 	if access {
 		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, jwtToken.Expiry)
 	}

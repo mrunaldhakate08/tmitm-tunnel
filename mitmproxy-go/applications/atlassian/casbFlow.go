@@ -89,7 +89,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			"cycle": "response",
 		}, "Response body substitution flow initiated.")
 
-		// bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection, uuid, rcuid)
 		scriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			scriptsinjection.ScriptInjections(flow, headerInfo, scriptBody)

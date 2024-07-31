@@ -42,7 +42,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		if exists {
 			scriptsinjection.ScriptInjections(flow, headerInfo, scriptBody)
 		}
-		// bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
 		utility.UpdateHeaders(flow)
 		utility.UpdateContentLength(flow, headerInfo.ContentLength)
 	}
