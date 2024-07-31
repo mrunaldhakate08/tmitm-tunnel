@@ -1,4 +1,4 @@
-<html class="mo-body-dimensions">
+<html class="mo-body-dimensions" style="overflow-x: hidden; overflow-y: hidden">
 
 <head>
   <title>
@@ -61,7 +61,7 @@
             <i class="fas fa-arrow-left"></i>&nbsp; Back
           </span>
         </button>
-        <button type="button" class="btn mo-font-style mo-btn-base-inactive custom-s mo-next-btn mt-4 next-btn" index="1" disabled="true">Next <i class="fas fa-arrow-right icon-size"></i></button>
+        <button type="button" class="btn mo-font-style mo-btn-base-inactive custom-s mo-next-btn mt-4 next-btn" index="1" >Next <i class="fas fa-arrow-right icon-size"></i></button>
       </div>
     </div>
   </div>
@@ -152,13 +152,41 @@
     <div class="message-wrapper wrapper mx-4 mb-2" id="configure-app-wrap">
       <p class="mo-text mo-message align-items-center my-1" id="mo">Select your application configuration</p>
     </div>
-    <div class="message-warn-wrapper wrapper mx-4 mb-2" id="configure-app-warn-wrap" style="display: none;">
-      <p class="mo-text mo-message align-items-center py-2 px-2" id="mo">Please select Shopify Plus or Shopify Non Plus</p>
-    </div>
     <div class="message-succes-wrapper wrapper mx-4 mb-2" id="configure-app-success-wrap" style="display: none;">
       <p class="mo-text mo-message align-items-center pt-1" id="mo">Configuration saved sucessfully!</p>
     </div>
-    <div class="mo-app-button mo-btn-base-inactive ms-4 pb-3">
+    <div class="mo-app-configuration-container">
+    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
+      <img src="/resources/images/atlassian-logo.webp" alt="Atlassian" class="ms-3 mt-2" width="30" height="30">
+      <div class="d-flex">
+        <div class="mo-app-text ms-3 mt-1">Atlassian</div>
+        <div class="toggle-switch form-check form-switch">
+          <input class="form-check-input custom-toggle" type="checkbox" id="atlassian">
+          <label class="form-check-label" for="atlassian"></label>
+        </div>
+      </div>
+    </div> 
+    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
+      <img src="/resources/images/google.png" alt="google" class="ms-3 mt-2" height="30">
+      <div class="d-flex">
+        <div class="mo-app-text ms-3 mt-1">Google</div>
+        <div class="toggle-switch form-check form-switch">
+          <input class="form-check-input custom-toggle" type="chCurrenteckbox" id="google">
+          <label class="form-check-label" for="google"></label>
+        </div>
+      </div>
+    </div>
+    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
+      <img src="/resources/images/office365.png" alt="office365" class="ms-3 mt-2" height="30">
+      <div class="d-flex">
+        <div class="mo-app-text ms-3 mt-1">Office365</div>
+        <div class="toggle-switch form-check form-switch">
+          <input class="form-check-input custom-toggle" type="checkbox" id="office365">
+          <label class="form-check-label" for="office365"></label>
+        </div>
+      </div>
+    </div>
+    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
       <img src="/resources/images/shopify.png" alt="Shopify" class="ms-3 mt-2" width="30" height="30">
       <div class="d-flex">
         <div class="mo-app-text parent-toggle ms-3 mt-1">Shopify Non Plus</div>
@@ -193,8 +221,8 @@
         </div>
       </div>
     </div>
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-3">
-      <img src="/resources/images/shopify.png" alt="Shopify" class="ms-3 mt-2" width="30" height="30">
+    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
+      <img src="/resources/images/shopify-plus.png" alt="Shopify" class="ms-3 mt-2" width="30" height="30">
       <div class="d-flex">
         <div class="mo-app-text parent-toggle ms-3 mt-1">Shopify Plus</div>
         <div class="toggle-switch form-check form-switch">
@@ -203,35 +231,6 @@
         </div>
       </div>
     </div>
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-3">
-      <img src="/resources/images/atlassian-logo.webp" alt="Atlassian" class="ms-3 mt-2" width="30" height="30">
-      <div class="d-flex">
-        <div class="mo-app-text ms-3 mt-1">Atlassian</div>
-        <div class="toggle-switch form-check form-switch">
-          <input class="form-check-input custom-toggle" type="checkbox" id="atlassian">
-          <label class="form-check-label" for="atlassian"></label>
-        </div>
-      </div>
-    </div> 
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-3">
-      <img src="/resources/images/office365.png" alt="office365" class="ms-3 mt-2" height="30">
-      <div class="d-flex">
-        <div class="mo-app-text ms-3 mt-1">Office365</div>
-        <div class="toggle-switch form-check form-switch">
-          <input class="form-check-input custom-toggle" type="checkbox" id="office365">
-          <label class="form-check-label" for="office365"></label>
-        </div>
-      </div>
-    </div>
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-3">
-      <img src="/resources/images/google.png" alt="google" class="ms-3 mt-2" height="30">
-      <div class="d-flex">
-        <div class="mo-app-text ms-3 mt-1">Google</div>
-        <div class="toggle-switch form-check form-switch">
-          <input class="form-check-input custom-toggle" type="checkbox" id="google">
-          <label class="form-check-label" for="google"></label>
-        </div>
-      </div>
     </div>
     <div class="d-flex justify-content-center align-items-center text-center mt-3">
       <button type="button" class="btn btn-outline-secondary save-button custom-toggle ms-4" id="save-conf-link">

@@ -175,6 +175,31 @@ async function removeSpecificCookie(store_id, custom_cookie_name, custom_cookie_
   });
 }
 
+async function removeAllCookies(store_id,domain) {
+  // Get all cookies for the specified domain and store
+  const cookies = await new Promise((resolve) => {
+    chrome.cookies.getAll({ domain: domain, storeId: store_id }, resolve);
+  });
+
+  // Remove each cookie asynchronously
+  for (const cookie of cookies) {
+    // console.log("cookie --> ",cookie)
+    await new Promise((resolve) => {
+      chrome.cookies.remove({
+        url: `https://${cookie.domain}`,
+        name: cookie.name,
+        storeId: store_id
+      }, function (details) {
+        console.log("details of deleted cookie : ",details)
+        if (chrome.runtime.lastError) {
+          console.log(chrome.runtime.lastError);
+        }
+        resolve();
+      });
+    });
+  }
+}
+
 function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom_cookie_value) {
   chrome.cookies.getAll({ name: custom_cookie_name }, function (cookies) {
     for (var i = 0; i < cookies.length; i++) {

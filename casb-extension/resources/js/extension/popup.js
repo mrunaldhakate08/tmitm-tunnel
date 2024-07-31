@@ -43,7 +43,9 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
         nxtbtns.forEach(function(btn) {
             btn.addEventListener('click', function(event) {
                 var cindex = event.target.getAttribute('index');
+                
                 cindex = parseInt(cindex, 10);
+                console.log("cindex -- ",cindex)
                 
                 //set organization_policy_config.is_fetched key
                 // if(cindex ==2){
@@ -56,7 +58,15 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
                 //        });
                 // }
                 //temp change to skip fetching organization policy screen
+
                 if(cindex == 1){
+                    storage.get("moExtensionConfig", function (conf) {
+                        if(conf.moExtensionConfig){
+                           conf.moExtensionConfig.state.selected_os = "windows"
+                           storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+                           });
+                        } 
+                       });
                     getBinary();
                     showScreen(cindex + 2);
                 }
@@ -391,10 +401,6 @@ function getBinary(){
 function setOs(t){
     if(t.target.classList.contains('os-option')){
         var os_type = t.target.getAttribute('data-os');
-        var nextbtn =this.querySelector('.next-btn');
-        if (nextbtn && nextbtn.hasAttribute('disabled')) {
-            nextbtn.removeAttribute('disabled');
-          }
         storage.get("moExtensionConfig", function (conf) {
          if(conf.moExtensionConfig){
             conf.moExtensionConfig.state.selected_os = os_type
