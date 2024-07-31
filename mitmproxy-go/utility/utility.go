@@ -5,11 +5,13 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"log"
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -173,4 +175,24 @@ func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap ma
 		templateString = strings.ReplaceAll(templateString, key, value)
 	}
 	return templateString
+}
+
+func UpdateHeaders(flow *proxy.Flow) {
+		rewriteContentSecurityPolicyHeaders(flow)
+}
+
+func rewriteContentSecurityPolicyHeaders(flow *proxy.Flow) {
+	dotComRegex := regexp.MustCompile(`\.com`)
+	gstaticRegex := regexp.MustCompile(`https:\/\/\*.gstatic\.com.` + envConfig.RetrieveServerConfig().ReverseProxyHost)
+	//log.Println("CSP: ", response.Header.Get("content-security-policy"))
+	if strings.TrimSpace(flow.Response.Header.Get("content-security-policy")) != "" {
+		flow.Response.Header.Set("content-security-policy", dotComRegex.ReplaceAllLiteralString(flow.Response.Header.Get("content-security-policy"), `.com.`+envConfig.RetrieveServerConfig().ReverseProxyHost))
+		flow.Response.Header.Set("content-security-policy", gstaticRegex.ReplaceAllLiteralString(flow.Response.Header.Get("content-security-policy"), `https://*.gstatic.com.`+envConfig.RetrieveServerConfig().ReverseProxyHost+` https://fonts.gstatic.com`))
+		flow.Response.Header.Set("content-security-policy", strings.ReplaceAll(flow.Response.Header.Get("content-security-policy"), "'strict-dynamic'", ""))
+	}
+
+	if strings.TrimSpace(flow.Response.Header.Get("content-security-policy-report-only")) != "" {
+		flow.Response.Header.Set("content-security-policy-report-only", dotComRegex.ReplaceAllLiteralString(flow.Response.Header.Get("content-security-policy-report-only"), `.com.`+envConfig.RetrieveServerConfig().ReverseProxyHost))
+		flow.Response.Header.Set("content-security-policy-report-only", gstaticRegex.ReplaceAllLiteralString(flow.Response.Header.Get("content-security-policy-report-only"), `https://*.gstatic.com.`+envConfig.RetrieveServerConfig().ReverseProxyHost+` https://fonts.gstatic.com`))
+	}
 }

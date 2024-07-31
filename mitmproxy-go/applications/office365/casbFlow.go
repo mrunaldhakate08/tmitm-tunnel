@@ -2,8 +2,10 @@ package office365
 
 import (
 	"bytes"
+	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
+	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -66,10 +68,18 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 			headerInfo := serviceModels.NewHeaderInfo(flow)
 
 			// Perform body substitution
-			bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
+			// bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"])
+
+			scriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
+			if exists {
+				scriptsinjection.ScriptInjections(flow, headerInfo, scriptBody)
+			}
+			utility.UpdateHeaders(flow)
+			utility.UpdateContentLength(flow, headerInfo.ContentLength)
 		}
 	}
-
+	csp := flow.Response.Header.Get("Content-Security-Policy")
+	fmt.Println("csp>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>", csp)
 	if access {
 		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, jwtToken.Expiry)
 	}

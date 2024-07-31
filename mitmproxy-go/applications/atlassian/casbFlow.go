@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
+	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -88,7 +89,13 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			"cycle": "response",
 		}, "Response body substitution flow initiated.")
 
-		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection, uuid, rcuid)
+		// bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection, uuid, rcuid)
+		scriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
+		if exists {
+			scriptsinjection.ScriptInjections(flow, headerInfo, scriptBody)
+		}
+		utility.UpdateHeaders(flow)
+		utility.UpdateContentLength(flow, headerInfo.ContentLength)
 	}
 
 	if access {

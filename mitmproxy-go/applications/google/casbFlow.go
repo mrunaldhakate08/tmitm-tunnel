@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
+	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
@@ -37,8 +38,13 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
-
-		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
+		scriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
+		if exists {
+			scriptsinjection.ScriptInjections(flow, headerInfo, scriptBody)
+		}
+		// bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
+		utility.UpdateHeaders(flow)
+		utility.UpdateContentLength(flow, headerInfo.ContentLength)
 	}
 
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey, jwtToken.Expiry)
