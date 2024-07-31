@@ -2,6 +2,8 @@ package utility
 
 import (
 	"fmt"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"log"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -12,9 +14,6 @@ import (
 	"regexp"
 	"strings"
 	"time"
-
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func GetWorkingDirectory() string {
@@ -189,9 +188,8 @@ func updateCSPHeaders(flow *proxy.Flow) {
 		scriptSrcRegex := regexp.MustCompile(`script-src [^;]+`)
 		scriptSrcMatch := scriptSrcRegex.FindString(csp)
 
-		// Add the proxy host and additional site to the `script-src` directive
+		// Add the proxy host to the `script-src` directive
 		updatedScriptSrc := scriptSrcMatch + " " + proxyHost
-
 		// Replace the old `script-src` directive with the updated one
 		csp = scriptSrcRegex.ReplaceAllString(csp, updatedScriptSrc)
 	}
