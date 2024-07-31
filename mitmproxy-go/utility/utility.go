@@ -2,8 +2,6 @@ package utility
 
 import (
 	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"log"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -14,6 +12,9 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func GetWorkingDirectory() string {
@@ -178,21 +179,23 @@ func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap ma
 }
 
 func UpdateHeaders(flow *proxy.Flow) {
-		rewriteContentSecurityPolicyHeaders(flow)
+	updateCSPHeaders(flow)
 }
 
-func rewriteContentSecurityPolicyHeaders(flow *proxy.Flow) {
-	dotComRegex := regexp.MustCompile(`\.com`)
-	gstaticRegex := regexp.MustCompile(`https:\/\/\*.gstatic\.com.` + envConfig.RetrieveServerConfig().ReverseProxyHost)
-	//log.Println("CSP: ", response.Header.Get("content-security-policy"))
-	if strings.TrimSpace(flow.Response.Header.Get("content-security-policy")) != "" {
-		flow.Response.Header.Set("content-security-policy", dotComRegex.ReplaceAllLiteralString(flow.Response.Header.Get("content-security-policy"), `.com.`+envConfig.RetrieveServerConfig().ReverseProxyHost))
-		flow.Response.Header.Set("content-security-policy", gstaticRegex.ReplaceAllLiteralString(flow.Response.Header.Get("content-security-policy"), `https://*.gstatic.com.`+envConfig.RetrieveServerConfig().ReverseProxyHost+` https://fonts.gstatic.com`))
-		flow.Response.Header.Set("content-security-policy", strings.ReplaceAll(flow.Response.Header.Get("content-security-policy"), "'strict-dynamic'", ""))
+func updateCSPHeaders(flow *proxy.Flow) {
+	csp := flow.Response.Header.Get("Content-Security-Policy")
+	proxyHost := envConfig.RetrieveServerConfig().ReverseProxyHost
+	if strings.TrimSpace(csp) != "" {
+		scriptSrcRegex := regexp.MustCompile(`script-src [^;]+`)
+		scriptSrcMatch := scriptSrcRegex.FindString(csp)
+
+		// Add the proxy host and additional site to the `script-src` directive
+		updatedScriptSrc := scriptSrcMatch + " " + proxyHost
+
+		// Replace the old `script-src` directive with the updated one
+		csp = scriptSrcRegex.ReplaceAllString(csp, updatedScriptSrc)
 	}
 
-	if strings.TrimSpace(flow.Response.Header.Get("content-security-policy-report-only")) != "" {
-		flow.Response.Header.Set("content-security-policy-report-only", dotComRegex.ReplaceAllLiteralString(flow.Response.Header.Get("content-security-policy-report-only"), `.com.`+envConfig.RetrieveServerConfig().ReverseProxyHost))
-		flow.Response.Header.Set("content-security-policy-report-only", gstaticRegex.ReplaceAllLiteralString(flow.Response.Header.Get("content-security-policy-report-only"), `https://*.gstatic.com.`+envConfig.RetrieveServerConfig().ReverseProxyHost+` https://fonts.gstatic.com`))
-	}
+	modifiedCSP := strings.ReplaceAll(csp, "'strict-dynamic'", "")
+	flow.Response.Header.Set("Content-Security-Policy", modifiedCSP)
 }
