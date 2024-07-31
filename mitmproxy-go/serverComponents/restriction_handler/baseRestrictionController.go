@@ -150,7 +150,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				resultRestrictionTemplate = nil
 			}
 		}
-		fmt.Println("here===============================", policy.Type)
 	}
 
 	return allowed, resultRestrictionTemplate
