@@ -48,7 +48,7 @@ importScripts('./listeners.js')
 importScripts('./worker.js');
 importScripts('./../applications/common/set-access-token.js')
 
-const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*',"*://*.cloudflare.com/*","*://*.hcaptcha.com/*","*://hcaptcha.com/*"]
+const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*']
 const atlassianCasbDomainList = ['*://*.atlassian.com/*', '*://*.atlassian.net/*', '*://*.us-east-1.prod.public.atl-paas.net/*', '*://*.prod.atl-paas.net/*', '*://*.media.atlassian.com/*', '*://*.services.atlassian.com/*', '*://*.cloudfront.net/*', '*://*.prod-east.frontend.public.atl-paas.net/*']
 const officeCasbDomainList = ['*://*.microsoftonline.com/*', '*://*.office.com/*', '*://*.microsoft.com/*', '*://*.microsoft.net/*', '*://*.sharepoint.com/*', '*://*.sharepointonline.com/*', '*://*.microsoft365.com/*', '*://*.live.com/*', '*://*.msftauth.net/*', '*://*.msauth.net/*', '*://*.microsoftazuread-sso.com/*']
 const googleCasbDomainList = ['*://*.google.com/*', '*://*.clients6.google.com/*', '*://*.cloud.google.com /*', '*://*.docs.google.com /*', '*://*.google-analytics.com/*', '*://*.googletagmanager.com/*', '*://*.google.co.in/*', '*://*.googleusercontent.com/*', '*://*.google.co.uk/*', '*://*.google.ie/*', '*://*.usercontent.google.com/*','*://accounts.youtube.com/*']
@@ -428,9 +428,6 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       "https://*.shopifyapps.net/*",
       "https://*.shopifysvc.com/*",
       "https://accounts.shopify.com/*",
-      "https://*.cloudflare.com/*",
-      "https://*.hcaptcha.com/*",
-      "https://hcaptcha.com/*"
     ]
   },
   ["requestHeaders"]
