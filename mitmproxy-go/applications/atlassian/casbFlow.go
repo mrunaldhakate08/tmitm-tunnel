@@ -1,10 +1,9 @@
 package atlassian
 
 import (
-	"bytes"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
-	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
+	"mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -89,9 +88,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			"cycle": "response",
 		}, "Response body substitution flow initiated.")
 
-		scriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
+		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
-			scriptsinjection.ScriptInjections(flow, headerInfo, scriptBody)
+			bodySubstitution(flow, headerInfo, []byte("</html>"), clipboardScriptBody, uuid, rcuid)
 		}
 		utility.UpdateHeaders(flow)
 		utility.UpdateContentLength(flow, headerInfo.ContentLength)
@@ -169,10 +168,10 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	}
 }
 
-func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte, uuid string, rcuid string) {
+func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string) {
 	funcName := "func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte, uuid string, rcuid string)"
 	contentType := headerInfo.ContentType
-	if strings.Contains(contentType, "text") || strings.Contains(contentType, "html") || strings.Contains(contentType, "javascript") {
+	if strings.Contains(contentType, "text/html") {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
 		if err != nil {
 			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
@@ -188,9 +187,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, re
 			return
 		}
 		if len(bodyBytes) > 0 {
-			for replacement := range replacementBodyByteArr {
-				bodyBytes = bytes.ReplaceAll(bodyBytes, []byte("</html>"), replacementBodyByteArr[replacement])
-			}
+			scriptsinjection.ScriptInjections(findBytes, bodyBytes, replacementBodyByteArr)
 			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "Body substitution done successfully.")
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
 		}
