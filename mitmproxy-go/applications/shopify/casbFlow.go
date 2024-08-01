@@ -3,12 +3,14 @@ package shopify
 import (
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
+	"mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
+	"mitmproxy-go/serviceModels"
 	"mitmproxy-go/utility"
 	"strings"
 )
@@ -33,6 +35,20 @@ func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTok
 }
 
 func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, "", "response", envConfig.RetrieveStaticEnvConfig().GoogleAppKey)
+	if !access {
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
+	}
+
+	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
+		headerInfo := serviceModels.NewHeaderInfo(flow)
+		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
+		if exists {
+			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
+			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck)
+			utility.UpdateContentLength(flow, headerInfo.ContentLength)
+		}
+	}
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAppKey, jwtToken.Expiry)
 }
 
@@ -92,6 +108,23 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 				"updateSaml":          update,
 				"shiftAmount":         4,
 			}, err.Error(), "Error occurred in updating the SAML response in the body.")
+		}
+	}
+}
+
+func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool) {
+	funcName := "bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte)"
+	if contentTypeCheck {
+		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
+		if err != nil {
+			go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/applicationRestrictedResponseHandler.go", packageName, funcName, map[string]interface{}{
+				"bodySubstitution": "Error Decoding Response Body.",
+			}, err.Error(), "Error occurred while reading body.")
+			return
+		}
+		if len(bodyBytes) > 0 {
+			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
+			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
 		}
 	}
 }
