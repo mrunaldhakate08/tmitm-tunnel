@@ -48,7 +48,7 @@ importScripts('./listeners.js')
 importScripts('./worker.js');
 importScripts('./../applications/common/set-access-token.js')
 
-const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*']
+const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*',"*://*.cloudflare.com/*","*://*.hcaptcha.com/*","*://hcaptcha.com/*"]
 const atlassianCasbDomainList = ['*://*.atlassian.com/*', '*://*.atlassian.net/*', '*://*.us-east-1.prod.public.atl-paas.net/*', '*://*.prod.atl-paas.net/*', '*://*.media.atlassian.com/*', '*://*.services.atlassian.com/*', '*://*.cloudfront.net/*', '*://*.prod-east.frontend.public.atl-paas.net/*']
 const officeCasbDomainList = ['*://*.microsoftonline.com/*', '*://*.office.com/*', '*://*.microsoft.com/*', '*://*.microsoft.net/*', '*://*.sharepoint.com/*', '*://*.sharepointonline.com/*', '*://*.microsoft365.com/*', '*://*.live.com/*', '*://*.msftauth.net/*', '*://*.msauth.net/*', '*://*.microsoftazuread-sso.com/*']
 const googleCasbDomainList = ['*://*.google.com/*', '*://*.clients6.google.com/*', '*://*.cloud.google.com /*', '*://*.docs.google.com /*', '*://*.google-analytics.com/*', '*://*.googletagmanager.com/*', '*://*.google.co.in/*', '*://*.googleusercontent.com/*', '*://*.google.co.uk/*', '*://*.google.ie/*', '*://*.usercontent.google.com/*','*://accounts.youtube.com/*']
@@ -82,7 +82,7 @@ storage.get(["moExtensionConfig"], function (conf) {
 function FindProxyForURL(url, host) {
   proxyWildCards = "";
   if (shExpMatch(host, proxyWildCards))
-    return "PROXY scap.miniorange.com:443";
+    return "PROXY scap.miniorange.com:4343";
   return "DIRECT";
 }
 
@@ -337,8 +337,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-        var mo_proxy_token_value = await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name);
-
+        var mo_proxy_token_value = storeTabId != undefined && storeTabId.id != undefined ? await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name): "default";
 
         //bypass cloudflare captchas
         var cf_clearance_cookie_value = await getMoProxyCookieValue(storeTabId.id, conf.cf_cookie_attrs.cf_clearance_cookie_domain, conf.cf_cookie_attrs.cf_clearance_cookie_name);
@@ -412,7 +411,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
             enableScapProxy("shopify");
           }
         }
-        else if (mo_proxy_token_value == "default"  && details.frameId >= 0 ) { 
+        else if (mo_proxy_token_value == "default"  && details.frameId >= 0 && storeTabId != undefined && storeTabId.id != undefined) { 
           disableScapProxy("shopify");
         }
       } else {
@@ -428,7 +427,10 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       "https://*.shopifycloud.net/*",
       "https://*.shopifyapps.net/*",
       "https://*.shopifysvc.com/*",
-      "https://accounts.shopify.com/*"
+      "https://accounts.shopify.com/*",
+      "https://*.cloudflare.com/*",
+      "https://*.hcaptcha.com/*",
+      "https://hcaptcha.com/*"
     ]
   },
   ["requestHeaders"]
