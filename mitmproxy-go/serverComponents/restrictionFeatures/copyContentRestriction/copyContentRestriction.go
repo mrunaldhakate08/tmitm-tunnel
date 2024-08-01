@@ -31,7 +31,7 @@ Un-Obfuscated version of script for restricting Copy from page:
 */
 
 func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
-	clipboardRestrictionScript := `</html><script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pu.js"></script>`
+	clipboardRestrictionScript := `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pu.js"></script>`
 	for _, clipboardOption := range policy.Config {
 		switch clipboardOption {
 		case "copy":
@@ -56,5 +56,6 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
 			}
 		}
 	}
+	clipboardRestrictionScript += "<body"
 	return []byte(clipboardRestrictionScript)
 }

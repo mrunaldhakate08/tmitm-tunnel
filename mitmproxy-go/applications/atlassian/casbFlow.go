@@ -91,7 +91,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
-			bodySubstitution(flow, headerInfo, []byte("</html>"), clipboardScriptBody, uuid, rcuid, contentTypeCheck)
+			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, uuid, rcuid, contentTypeCheck)
 			utility.UpdateContentLength(flow, headerInfo.ContentLength)
 		}
 	}
