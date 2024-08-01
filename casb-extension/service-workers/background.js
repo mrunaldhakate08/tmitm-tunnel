@@ -337,8 +337,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
         var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-        var mo_proxy_token_value = await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name);
-
+        var mo_proxy_token_value = storeTabId != undefined && storeTabId.id != undefined ? await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name): "default";
 
         //bypass cloudflare captchas
         var cf_clearance_cookie_value = await getMoProxyCookieValue(storeTabId.id, conf.cf_cookie_attrs.cf_clearance_cookie_domain, conf.cf_cookie_attrs.cf_clearance_cookie_name);
@@ -412,7 +411,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
             enableScapProxy("shopify");
           }
         }
-        else if (mo_proxy_token_value == "default"  && details.frameId >= 0 ) { 
+        else if (mo_proxy_token_value == "default"  && details.frameId >= 0 && storeTabId != undefined && storeTabId.id != undefined) { 
           disableScapProxy("shopify");
         }
       } else {
@@ -428,7 +427,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       "https://*.shopifycloud.net/*",
       "https://*.shopifyapps.net/*",
       "https://*.shopifysvc.com/*",
-      "https://accounts.shopify.com/*"
+      "https://accounts.shopify.com/*",
     ]
   },
   ["requestHeaders"]

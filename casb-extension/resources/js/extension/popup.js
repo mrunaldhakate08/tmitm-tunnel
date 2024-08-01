@@ -45,8 +45,6 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
                 var cindex = event.target.getAttribute('index');
                 
                 cindex = parseInt(cindex, 10);
-                console.log("cindex -- ",cindex)
-                
                 //set organization_policy_config.is_fetched key
                 // if(cindex ==2){
                 //     storage.get("moExtensionConfig", async function (conf) {
