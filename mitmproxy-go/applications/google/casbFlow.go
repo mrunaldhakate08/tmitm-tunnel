@@ -39,10 +39,10 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
-			bodySubstitution(flow, headerInfo, []byte("</html>"), clipboardScriptBody)
+			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
+			bodySubstitution(flow, headerInfo, []byte("</html>"), clipboardScriptBody, contentTypeCheck)
+			utility.UpdateContentLength(flow, headerInfo.ContentLength)
 		}
-		utility.UpdateHeaders(flow)
-		utility.UpdateContentLength(flow, headerInfo.ContentLength)
 	}
 
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey, jwtToken.Expiry)
@@ -67,16 +67,15 @@ func SamlRequestModifier(flow *proxy.Flow) {
 	}
 }
 
-func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte) {
-	contentType := headerInfo.ContentType
-	if strings.Contains(contentType, "text/html") {
+func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool) {
+	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
 		if err != nil {
 			fmt.Println("Error occurred reading body.")
 			return
 		}
 		if len(bodyBytes) > 0 {
-			bodyBytes = scriptsinjection.ScriptInjections(findBytes, bodyBytes, replacementBodyByteArr)
+			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
 		}
 	}

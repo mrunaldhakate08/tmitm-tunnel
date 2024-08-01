@@ -90,10 +90,10 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
-			bodySubstitution(flow, headerInfo, []byte("</html>"), clipboardScriptBody, uuid, rcuid)
+			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
+			bodySubstitution(flow, headerInfo, []byte("</html>"), clipboardScriptBody, uuid, rcuid, contentTypeCheck)
+			utility.UpdateContentLength(flow, headerInfo.ContentLength)
 		}
-		utility.UpdateHeaders(flow)
-		utility.UpdateContentLength(flow, headerInfo.ContentLength)
 	}
 
 	if access {
@@ -168,10 +168,10 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	}
 }
 
-func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string) {
+func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string, contentTypeCheck bool) {
 	funcName := "func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte, uuid string, rcuid string)"
 	contentType := headerInfo.ContentType
-	if strings.Contains(contentType, "text/html") {
+	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
 		if err != nil {
 			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
@@ -187,7 +187,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			scriptsinjection.ScriptInjections(findBytes, bodyBytes, replacementBodyByteArr)
+			scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
 			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "Body substitution done successfully.")
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
 		}
