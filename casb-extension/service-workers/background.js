@@ -82,7 +82,7 @@ storage.get(["moExtensionConfig"], function (conf) {
 function FindProxyForURL(url, host) {
   proxyWildCards = "";
   if (shExpMatch(host, proxyWildCards))
-    return "PROXY scap.miniorange.com:4343";
+    return "PROXY scap.miniorange.com:443";
   return "DIRECT";
 }
 
