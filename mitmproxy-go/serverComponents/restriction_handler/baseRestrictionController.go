@@ -134,10 +134,11 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				if resultRestrictionTemplate == nil {
 					// Initialize the BodyInjection array before appending data
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
-						BodyInjection: make([][]byte, 0),
+						BodyInjection: map[string][][]byte{policy.Type: make([][]byte, 0)},
 					}
 				}
-				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{BodyInjection: append(resultRestrictionTemplate.BodyInjection, bodyBytes), IsBodyInjection: true}
+				resultRestrictionTemplate.BodyInjection[policy.Type] = append(resultRestrictionTemplate.BodyInjection[policy.Type], bodyBytes)
+				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{BodyInjection: resultRestrictionTemplate.BodyInjection, IsBodyInjection: true}
 
 			}
 

@@ -1,10 +1,10 @@
 package google
 
 import (
-	"bytes"
 	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
+	"mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
@@ -37,8 +37,12 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
-
-		bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
+		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
+		if exists {
+			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
+			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck)
+			utility.UpdateContentLength(flow, headerInfo.ContentLength)
+		}
 	}
 
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey, jwtToken.Expiry)
@@ -63,18 +67,15 @@ func SamlRequestModifier(flow *proxy.Flow) {
 	}
 }
 
-func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte) {
-	contentType := headerInfo.ContentType
-	if strings.Contains(contentType, "text") || strings.Contains(contentType, "html") || strings.Contains(contentType, "javascript") {
+func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool) {
+	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
 		if err != nil {
 			fmt.Println("Error occurred reading body.")
 			return
 		}
 		if len(bodyBytes) > 0 {
-			for replacement := range replacementBodyByteArr {
-				bodyBytes = bytes.ReplaceAll(bodyBytes, []byte("</html>"), replacementBodyByteArr[replacement])
-			}
+			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
 		}
 	}
