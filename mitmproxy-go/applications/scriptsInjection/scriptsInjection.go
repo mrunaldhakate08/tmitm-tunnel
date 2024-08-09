@@ -28,7 +28,7 @@ func updateCSPHeaders(flow *proxy.Flow) {
 		scriptSrcMatch := scriptSrcRegex.FindString(csp)
 
 		// Add the proxy host to the `script-src` directive
-		updatedScriptSrc := scriptSrcMatch + " " + proxyHost
+		updatedScriptSrc := scriptSrcMatch + " " + proxyHost + " 'nonce-r35tr16t'"
 		// Replace the old `script-src` directive with the updated one
 		csp = scriptSrcRegex.ReplaceAllString(csp, updatedScriptSrc)
 	}
