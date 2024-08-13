@@ -79,8 +79,7 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
 					if (window.purcaller !== "pur"){
 						flag = true;
 						break;
-					}
-					else if (s === "copy" && window.crcaller !== "cr") {
+					} else if (s === "copy" && window.crcaller !== "cr") {
 						flag = true;
 						break;
 					} else if (s === "paste" && window.prcaller !== "pr") {
