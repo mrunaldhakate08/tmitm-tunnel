@@ -8,4 +8,3 @@ auth:
   authTokenHeaderName: mo-access-auth
   proxyAuthenticationUsername: admin
   proxyAuthenticationPassword: qYjwSxQEGPtT
-  injectedScriptNonceKey: r35tr16t

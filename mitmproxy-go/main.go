@@ -1,7 +1,7 @@
 package main
 
 import (
-	"mitmproxy-go/applications/scriptsInjection"
+	"mitmproxy-go/apiHandlers"
 	_ "mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/access_log_stream"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
@@ -23,7 +23,7 @@ func main() {
 	connection.EstablishConnection()
 
 	//load obfuscated code for all restriction
-	scriptsinjection.ObfuscateJavaScriptCodes()
+	apiHandlers.ObfuscateJavaScriptCodes()
 
 	// Loading the Certificate Authority in MITM server engine
 	certificateAuthority := serverConfig.LoadCertificateConfig(config)

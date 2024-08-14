@@ -18,7 +18,6 @@ type AuthConfig struct {
 	AuthTokenHeaderName         string `mapstructure:"authTokenHeaderName"`
 	ProxyAuthenticationUsername string `mapstructure:"proxyAuthenticationUsername"`
 	ProxyAuthenticationPassword string `mapstructure:"proxyAuthenticationPassword"`
-	InjectedScriptNonceKey      string `mapstructure:"injectedScriptNonceKey"`
 }
 
 func RetrieveAuthConfig() *AuthConfig {
