@@ -4,6 +4,7 @@ import (
 	_ "mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/access_log_stream"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/serverComponents/serverHealthCheckHandlers"
 	"mitmproxy-go/serverConfig"
 	"mitmproxy-go/storage/mongoDb/connection"
 )
@@ -23,6 +24,9 @@ func main() {
 
 	// Loading the Certificate Authority in MITM server engine
 	certificateAuthority := serverConfig.LoadCertificateConfig(config)
+
+	// Launch Healthcheck for the CASB Server
+	go serverHealthCheckHandlers.StartHealthCheckService()
 
 	// Launching the MITM service
 	serverConfig.LaunchMitmServer(config, certificateAuthority)
