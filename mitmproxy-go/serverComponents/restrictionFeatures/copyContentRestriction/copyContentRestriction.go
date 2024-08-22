@@ -1,8 +1,12 @@
 package copyContentRestriction
 
 import (
+	"fmt"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	"mitmproxy-go/utility"
+	"strings"
 )
 
 /*
@@ -30,9 +34,11 @@ Un-Obfuscated version of script for restricting Copy from page:
 
 */
 
-func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
+func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow) []byte {
+	var policyConfig []string
 	clipboardRestrictionScript := `<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pu.js"></script>`
 	for _, clipboardOption := range policy.Config {
+		policyConfig = append(policyConfig, clipboardOption)
 		switch clipboardOption {
 		case "copy":
 			{
@@ -56,6 +62,17 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy) []byte {
 			}
 		}
 	}
+	allRestrictionScript, _ := utility.ReadFileAsString(utility.GetWorkingDirectory() + "/resources/js/mo-r.js")
+	scriptNonce, _ := utility.ExtractNonceFromCSP(flow.Response.Header.Get("Content-Security-Policy"))
+	if scriptNonce == "" {
+		scriptNonce, _ = utility.ExtractNonceFromCSP(flow.Response.Header.Get("Content-Security-Policy-Report-Only"))
+	}
+	clipboardRestrictionScript += fmt.Sprintf(`<script nonce= "%s">
+			%s
+			window.addEventListener('DOMContentLoaded', (event) => {
+				window.check(%s);
+			});
+		</script>`, scriptNonce, allRestrictionScript, fmt.Sprintf(`["%s"]`, strings.Join(policyConfig, `","`)))
 	clipboardRestrictionScript += "<body"
 	return []byte(clipboardRestrictionScript)
 }

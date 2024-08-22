@@ -132,7 +132,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 			{
 				fmt.Println("in here")
 				allowed = true
-				bodyBytes := copyContentRestriction.InjectionBytes(policy)
+				bodyBytes := copyContentRestriction.InjectionBytes(policy, flow)
 				if resultRestrictionTemplate == nil {
 					// Initialize the BodyInjection array before appending data
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
