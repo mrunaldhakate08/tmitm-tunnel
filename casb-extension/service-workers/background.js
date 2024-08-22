@@ -82,7 +82,7 @@ storage.get(["moExtensionConfig"], function (conf) {
 function FindProxyForURL(url, host) {
   proxyWildCards = "";
   if (shExpMatch(host, proxyWildCards))
-    return "PROXY scap.miniorange.com:443";
+    return "PROXY scap.miniorange.com:4433";
   return "DIRECT";
 }
 
@@ -175,7 +175,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   },
   {
     urls: [
-      "https://proxy.miniorange.com/set-access-token",
+      "https://local.miniorange.com/set-access-token",
     ]
   },
   ["requestBody"],
@@ -651,7 +651,7 @@ chrome.webRequest.onBeforeRequest.addListener(
 );
 
 
-chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
+chrome.runtime.setUninstallURL('https://local.miniorange.com/casb-extension/feedback', async () => {
   var currentTab = await getCurrentTab();
   var currentTabId = currentTab.id;
   var cookieStores = await getAllCookieStores();

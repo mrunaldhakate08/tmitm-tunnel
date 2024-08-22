@@ -129,6 +129,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 
 		case "CLIPBOARD_RESTRICT":
 			{
+				fmt.Println("in here")
 				allowed = true
 				bodyBytes := copyContentRestriction.InjectionBytes(policy)
 				if resultRestrictionTemplate == nil {
