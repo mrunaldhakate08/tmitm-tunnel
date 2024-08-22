@@ -17,6 +17,7 @@ import (
 )
 
 func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate) (bool, *restrictionStructures.RestrictionTemplate) {
+	fmt.Println("EvaluateRestriction")
 	allowed := true
 
 	if policy.Type == "NO_RESTRICTION_TYPE" {
@@ -135,10 +136,11 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				if resultRestrictionTemplate == nil {
 					// Initialize the BodyInjection array before appending data
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
-						BodyInjection: make([][]byte, 0),
+						BodyInjection: map[string][][]byte{policy.Type: make([][]byte, 0)},
 					}
 				}
-				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{BodyInjection: append(resultRestrictionTemplate.BodyInjection, bodyBytes), IsBodyInjection: true}
+				resultRestrictionTemplate.BodyInjection[policy.Type] = append(resultRestrictionTemplate.BodyInjection[policy.Type], bodyBytes)
+				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{BodyInjection: resultRestrictionTemplate.BodyInjection, IsBodyInjection: true}
 
 			}
 
@@ -156,6 +158,8 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 }
 
 func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) (bool, *restrictionStructures.RestrictionTemplate) {
+	fmt.Println("getApplicationRestrictionAccess")
+	fmt.Println(appName)
 	if appName == "" {
 		completeAppRestrictionRestriction := checkCompleteApplicationRestriction(flow, parsedJwtToken, flowType, casbApp)
 		if completeAppRestrictionRestriction.AppFound == true {

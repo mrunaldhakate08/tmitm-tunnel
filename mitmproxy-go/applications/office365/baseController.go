@@ -1,6 +1,7 @@
 package office365
 
 import (
+	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
@@ -14,9 +15,11 @@ import (
 )
 
 func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
+	fmt.Println("BaseControllerOffice365")
 	funcName := "BaseControllerOffice365(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().Office365AccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
+	fmt.Println("jwtToken", jwtToken)
 	if err != nil {
 		jwtToken = nil
 		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
@@ -47,6 +50,7 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	fmt.Println("requestHandler");
 	funcName := " requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken)"
 	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 	rcuid := server_log_recorder.GetRcuidValue(flow)
@@ -86,6 +90,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	fmt.Println("responseHandler");
 	funcName := "responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken)"
 	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 	rcuid := server_log_recorder.GetRcuidValue(flow)

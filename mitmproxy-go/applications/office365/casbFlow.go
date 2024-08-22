@@ -1,9 +1,10 @@
 package office365
 
 import (
-	"bytes"
+	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
+	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -17,9 +18,11 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	fmt.Println("Office HandleCASBRequest")
 	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	appName := ""
 
+	fmt.Println("flow.Request.URL.Host -> ", flow.Request.URL.Host)
 	if isOffice365Domain(flow.Request.URL.Host) {
 		appName = pathApplications(flow.Request.URL.Host)
 	}
@@ -40,7 +43,9 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+	fmt.Println("Office HandleCASBResponse")
 	appName := ""
+	fmt.Println("flow.Request.URL.Host -> ", flow.Request.URL.Host)
 
 	isOffice365TeamBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.microsoft\.com$`)
 	isOffice365SharepointBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.sharepoint\.com$`)
@@ -66,10 +71,14 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 			headerInfo := serviceModels.NewHeaderInfo(flow)
 
 			// Perform body substitution
-			bodySubstitution(flow, headerInfo, RestrictionTemplate.BodyInjection)
+			clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
+			if exists {
+				contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
+				bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck)
+				utility.UpdateContentLength(flow, headerInfo.ContentLength)
+			}
 		}
 	}
-
 	if access {
 		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, jwtToken.Expiry)
 	}
@@ -137,10 +146,9 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	}
 }
 
-func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte) {
+func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool) {
 	funcName := "bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte)"
-	contentType := headerInfo.ContentType
-	if strings.Contains(contentType, "text") || strings.Contains(contentType, "html") || strings.Contains(contentType, "javascript") {
+	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo)
 		if err != nil {
 			go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/applicationRestrictedResponseHandler.go", packageName, funcName, map[string]interface{}{
@@ -149,9 +157,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, re
 			return
 		}
 		if len(bodyBytes) > 0 {
-			for replacement := range replacementBodyByteArr {
-				bodyBytes = bytes.ReplaceAll(bodyBytes, []byte("</html>"), replacementBodyByteArr[replacement])
-			}
+			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
 		}
 	}

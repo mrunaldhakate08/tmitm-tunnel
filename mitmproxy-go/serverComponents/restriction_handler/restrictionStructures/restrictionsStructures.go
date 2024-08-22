@@ -5,7 +5,7 @@ import "mitmproxy-go/utility"
 type RestrictionTemplate struct {
 	RestrictionTemplateFile string
 	RestrictionContext      map[string]string
-	BodyInjection           [][]byte
+	BodyInjection           map[string][][]byte
 	IsBodyInjection         bool
 }
 

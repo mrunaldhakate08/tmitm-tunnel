@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -89,4 +90,14 @@ func UpdateCASBResponseCookies(flow *proxy.Flow, casbApp string, expiryValue int
 			flow.Response.Header.Add("Set-Cookie", updatedCookie[j])
 		}
 	}
+}
+
+func RemoveAccessTokenFromRequest(flow *proxy.Flow) {
+	pattern := `MOPROXYTOKEN[^;]*;`
+
+	re := regexp.MustCompile(pattern)
+	result := re.ReplaceAllString(flow.Request.Header.Get("Cookie"), "")
+
+	flow.Request.Header.Del("Cookie")
+	flow.Request.Header.Set("Cookie", result)
 }
