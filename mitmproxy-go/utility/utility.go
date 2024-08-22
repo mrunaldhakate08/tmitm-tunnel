@@ -174,3 +174,32 @@ func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap ma
 	}
 	return templateString
 }
+
+func ExtractNonceFromCSP(csp string) (string, error) {
+	// Split the CSP header into parts by spaces
+	parts := strings.Split(csp, " ")
+
+	// Loop through each part and find the one starting with 'nonce-'
+	for _, part := range parts {
+		if strings.HasPrefix(part, "'nonce-") {
+			// Extract the value after 'nonce-' and trim the surrounding single quotes
+			nonce := strings.TrimPrefix(part, "'nonce-")
+			nonce = strings.Trim(nonce, "'")
+			return nonce, nil
+		}
+	}
+
+	// Return an error if no nonce is found
+	return "", fmt.Errorf("nonce not found in CSP header")
+}
+
+func ReadFileAsString(filePath string) (string, error) {
+	// Read the entire file content
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return "", err
+	}
+
+	// Convert the byte slice to a string and return
+	return string(data), nil
+}
