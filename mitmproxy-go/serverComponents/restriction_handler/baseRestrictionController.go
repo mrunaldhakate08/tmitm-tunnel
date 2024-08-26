@@ -17,7 +17,6 @@ import (
 )
 
 func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate) (bool, *restrictionStructures.RestrictionTemplate) {
-	fmt.Println("EvaluateRestriction")
 	allowed := true
 
 	if policy.Type == "NO_RESTRICTION_TYPE" {
@@ -130,7 +129,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 
 		case "CLIPBOARD_RESTRICT":
 			{
-				fmt.Println("in here")
 				allowed = true
 				bodyBytes := copyContentRestriction.InjectionBytes(policy, flow)
 				if resultRestrictionTemplate == nil {
@@ -158,8 +156,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 }
 
 func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) (bool, *restrictionStructures.RestrictionTemplate) {
-	fmt.Println("getApplicationRestrictionAccess")
-	fmt.Println(appName)
 	if appName == "" {
 		completeAppRestrictionRestriction := checkCompleteApplicationRestriction(flow, parsedJwtToken, flowType, casbApp)
 		if completeAppRestrictionRestriction.AppFound == true {

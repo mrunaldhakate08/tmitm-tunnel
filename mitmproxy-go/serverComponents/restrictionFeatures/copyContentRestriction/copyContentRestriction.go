@@ -63,10 +63,12 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow) [
 		}
 	}
 	allRestrictionScript, _ := utility.ReadFileAsString(utility.GetWorkingDirectory() + "/resources/js/mo-r.js")
-	scriptNonce, _ := utility.ExtractNonceFromCSP(flow.Response.Header.Get("Content-Security-Policy"))
-	if scriptNonce == "" {
-		scriptNonce, _ = utility.ExtractNonceFromCSP(flow.Response.Header.Get("Content-Security-Policy-Report-Only"))
+	scriptNonce, exists := flow.Response.CustomParameters["nonce"]
+	if !exists {
+		flow.Response.CustomParameters["nonce"] = ""
+		scriptNonce = ""
 	}
+	fmt.Println("scriptNonce => ", scriptNonce)
 	clipboardRestrictionScript += fmt.Sprintf(`<script nonce= "%s">
 			%s
 			window.addEventListener('DOMContentLoaded', (event) => {

@@ -1,14 +1,12 @@
 package restrictionHandler
 
 import (
-	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 )
 
 func checkApplicationInCustomRestrictedList(flow *proxy.Flow, config *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) *restrictionStructures.CasbAppAccess {
-	fmt.Println("checkApplicationInCustomRestrictedList")
 	var casbAccess bool
 	var restrictionTemplate *restrictionStructures.RestrictionTemplate
 	var appFound bool

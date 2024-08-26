@@ -1,7 +1,6 @@
 package office365
 
 import (
-	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
@@ -18,11 +17,9 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	fmt.Println("Office HandleCASBRequest")
 	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	appName := ""
 
-	fmt.Println("flow.Request.URL.Host -> ", flow.Request.URL.Host)
 	if isOffice365Domain(flow.Request.URL.Host) {
 		appName = pathApplications(flow.Request.URL.Host)
 	}
@@ -43,9 +40,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	fmt.Println("Office HandleCASBResponse")
 	appName := ""
-	fmt.Println("flow.Request.URL.Host -> ", flow.Request.URL.Host)
 
 	isOffice365TeamBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.microsoft\.com$`)
 	isOffice365SharepointBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.sharepoint\.com$`)
@@ -54,6 +49,8 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		appName = pathApplications(flow.Request.URL.Host)
 	}
 
+	nonce := utility.GetApplicationNonce(flow, "office365")
+	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "office365")
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
