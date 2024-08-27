@@ -3,6 +3,7 @@ package apiHandlers
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io/ioutil"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
@@ -24,7 +25,7 @@ func ObfuscateJavaScriptCodes() {
 	UnObfuscatedFileNames := []string{"mo-r.js"} // mo-r.js file for all clipboard restriction
 	for _, fileName := range UnObfuscatedFileNames {
 		// Check existence of files in js/ directory
-		filePath := filepath.Join(utility.GetWorkingDirectory()+"/resources/js", fileName)
+		filePath := filepath.Join(utility.GetWorkingDirectory()+"/serverComponents/resources/js", fileName)
 		if _, err := os.Stat(filePath); os.IsNotExist(err) {
 			// Make API call
 			apiURL := envConfig.RetrieveServerConfig().ReverseProxyHost + "/api/generate-obfuscated-code"
@@ -63,7 +64,7 @@ func ObfuscateJavaScriptCodes() {
 					go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "apiHandlers/obfuscationApiHandler.go", "obfuscationApiHandler", "func ObfuscateJavaScriptCodes()", map[string]interface{}{}, apiResp.Message, "API failed with message:")
 				}
 			} else {
-				go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "apiHandlers/obfuscationApiHandler.go", "obfuscationApiHandler", "func ObfuscateJavaScriptCodes()", map[string]interface{}{}, apiResp.Status, "API call failed with status code:")
+				go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "apiHandlers/obfuscationApiHandler.go", "obfuscationApiHandler", "func ObfuscateJavaScriptCodes()", map[string]interface{}{}, apiResp.Status, "API call failed with status code: "+fmt.Sprint(resp.StatusCode))
 			}
 		}
 	}
