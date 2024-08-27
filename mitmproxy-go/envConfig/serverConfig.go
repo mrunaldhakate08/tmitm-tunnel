@@ -11,6 +11,7 @@ type ServerConfig struct {
 	TcpPort                    string `mapstructure:"tcpPort"`
 	StaticContentPort          string `mapstructure:"staticContentPort"`
 	WebsocketPort              string `mapstructure:"websocketPort"`
+	HealthCheckServicePort     string `mapstructure:"healthCheckServicePort"`
 	ServerHost                 string `mapstructure:"serverHost"`
 	SessionStoreSecret         string `mapstructure:"sessionStoreSecret"`
 	ServerLoggerConstant       string `mapstructure:"serverLoggerConstant"`

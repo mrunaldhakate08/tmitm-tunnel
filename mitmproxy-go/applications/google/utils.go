@@ -1,10 +1,47 @@
 package google
 
+import (
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"net/http"
+	"regexp"
+	"strings"
+)
+
 type ApplicationSelector interface {
 	SelectApplication(host string) string
 }
 
 type GoogleApplicationSelector struct{}
+
+func isLoginCondition(input string) bool {
+
+	regexPattern1 := `^\/samlrp\/[^\/]+\/acs$`
+	regexPattern2 := `^\/samlrp\/acs\?rpid=[a-zA-Z0-9]+$`
+	match1, err1 := regexp.MatchString(regexPattern1, input)
+	if err1 != nil {
+		match1 = false
+	}
+	match2, err2 := regexp.MatchString(regexPattern2, input)
+	if err2 != nil {
+		match2 = false
+	}
+	return match1 || match2
+}
+
+func loginCondition(flow *proxy.Flow) bool {
+	if (flow.Request.URL.Host == "accounts.google.com" &&
+		flow.Request.Method == http.MethodPost &&
+		strings.Contains(flow.Request.URL.String(), "/samlrp") &&
+		strings.Contains(flow.Request.URL.String(), "/acs") &&
+		isLoginCondition(flow.Request.URL.Path)) ||
+		(flow.Request.URL.Host == "www.google.com" &&
+			flow.Request.Method == http.MethodPost &&
+			strings.Contains(flow.Request.URL.Path, "/acs") &&
+			strings.Contains(flow.Request.URL.Path, "/a/")) {
+		return true
+	}
+	return false
+}
 
 var applicationKeys = map[string]string{
 	"drive.usercontent.google.com":          "drive",
