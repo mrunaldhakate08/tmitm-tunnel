@@ -8,7 +8,6 @@ import (
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services"
-	"regexp"
 )
 
 func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
@@ -41,12 +40,6 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 		}
 	}
 
-}
-
-func isLoginCondition(input string) bool {
-	regexPattern := `^\/samlrp\/[^\/]+\/acs$`
-	match, _ := regexp.MatchString(regexPattern, input)
-	return match
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
