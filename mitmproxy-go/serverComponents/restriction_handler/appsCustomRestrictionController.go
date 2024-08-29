@@ -7,6 +7,7 @@ import (
 )
 
 func checkApplicationInCustomRestrictedList(flow *proxy.Flow, config *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) *restrictionStructures.CasbAppAccess {
+
 	var casbAccess bool
 	var restrictionTemplate *restrictionStructures.RestrictionTemplate
 	var appFound bool
