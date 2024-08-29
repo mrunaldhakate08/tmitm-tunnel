@@ -1,5 +1,5 @@
 server:
-  tcpPort: :4433
+  tcpPort: :443
   staticContentPort: 2529
   websocketPort: :9081
   healthCheckServicePort: :8004
@@ -8,4 +8,4 @@ server:
   serverLoggerConstant: server-log
   enableDebuggingMode: false
   bypassDatabaseSessionCheck: false
-  reverseProxyHost: https://local.miniorange.net
+  reverseProxyHost: https://local.miniorange.com

@@ -82,7 +82,7 @@ storage.get(["moExtensionConfig"], function (conf) {
 function FindProxyForURL(url, host) {
   proxyWildCards = "";
   if (shExpMatch(host, proxyWildCards))
-    return "PROXY scap.miniorange.com:4433";
+    return "PROXY scap.miniorange.com:443";
   return "DIRECT";
 }
 
@@ -175,7 +175,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   },
   {
     urls: [
-      "https://local.miniorange.com/set-access-token",
+      "https://proxy.miniorange.com/set-access-token",
     ]
   },
   ["requestBody"],
@@ -452,14 +452,11 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 
         var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
-        console.log('cookieStores', cookieStores);
         var storeTabId = await cookieStores.find(store => store.tabIds.includes(currentTabId));
         var officeSessionCookieStatus = storeTabId != undefined ? await checkifCookieExists(storeTabId.id, app_constants.office365.app_session_cookie_domain, app_constants.office365.app_session_cookie_name) : false
-        console.log(app_constants.office365.mo_proxy_cookie_domain);
         var moOfficeTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, app_constants.office365.mo_proxy_cookie_domain, app_constants.office365.mo_proxy_token_name);
 
         var proxyTokenHeader = await headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-        console.log('proxyTokenHeader', proxyTokenHeader);
         await headerAssertionHandler(proxyTokenHeader, moOfficeTokenCookieValue, officeCasbDomainList);
 
         if (officeSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.office365.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
@@ -658,7 +655,7 @@ chrome.webRequest.onBeforeRequest.addListener(
 );
 
 chrome.runtime.onInstalled.addListener(async (details) => {
-  chrome.runtime.setUninstallURL('https://local.miniorange.com/casb-extension/feedback', async () => {
+  chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
     var currentTabId = currentTab.id;
     var cookieStores = await getAllCookieStores();

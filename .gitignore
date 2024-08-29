@@ -1,6 +1,15 @@
 # Log files
 *.log
 
+#ignore 
+mitmproxy-go/go.sum
+mitmproxy-go/resourced/js/mo-cmr.js
+mitmproxy-go/resourced/js/mo-ctr.js
+mitmproxy-go/resourced/js/mo-cr.js
+mitmproxy-go/resourced/js/mo-pu.js
+mitmproxy-go/resourced/js/mo-tsr.js
+mitmproxy-go/resourced/js/mo-pr.js
+
 #Certificate Files
 *.crt
 *.pem

@@ -21,7 +21,7 @@ var apiResp struct {
 
 func ObfuscateJavaScriptCodes() {
 
-	UnObfuscatedFileNames := []string{"mo-r.js"} // mo-r.js file for all clipboard restriction
+	UnObfuscatedFileNames := []string{"mo-cr.js", "mo-ctr.js", "mo-pr.js", "mo-cmr.js", "mo-tsr.js", "mo-pu.js"}
 	for _, fileName := range UnObfuscatedFileNames {
 		// Check existence of files in js/ directory
 		filePath := filepath.Join(utility.GetWorkingDirectory()+"/resources/js", fileName)
