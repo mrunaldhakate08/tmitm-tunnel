@@ -3,11 +3,14 @@ package utility
 import (
 	"bytes"
 	"compress/gzip"
-	"github.com/google/brotli/go/cbrotli"
+	"fmt"
 	"io"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serviceModels"
 	"strconv"
+	"strings"
+
+	"github.com/google/brotli/go/cbrotli"
 )
 
 func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo) ([]byte, error) {
@@ -72,4 +75,22 @@ func UpdateContentLength(flow *proxy.Flow, contentLength *int64) {
 		flow.Response.Header.Set("content-length", strconv.FormatInt(*contentLength, 10))
 		//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "UpdateContentLength(response *http.Response, contentLength *int64)", "Updated Content Length.", fmt.Sprintf("ContentLength : "+StringConvertor(strconv.FormatInt(*contentLength, 10))), "No Error found!!!")
 	}
+}
+
+func GetApplicationNonce(flow *proxy.Flow, casbApp string) string {
+	nonce := ""
+	switch casbApp {
+	case "office365":
+		url := flow.Request.URL
+		if strings.Contains(url.Host, ".sharepoint.com") &&
+			(strings.HasPrefix(url.Path, "/:p:/") ||
+				strings.HasPrefix(url.Path, "/:w:/") ||
+				strings.HasPrefix(url.Path, "/:x:/")) {
+			nonce = flow.Response.Header.Get("Request-Id")
+			fmt.Println("nonce", nonce)
+		}
+	default:
+		nonce = ""
+	}
+	return nonce
 }

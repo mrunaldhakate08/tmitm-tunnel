@@ -47,8 +47,12 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
         enableScapProxy("atlassian");
   }
   else if(applicationType === "google"){
-    setCustomCookie(storeId.id,app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain,accessToken)
-    enableScapProxy("google");
-}
+      setCustomCookie(storeId.id,app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain,accessToken)
+      enableScapProxy("google");
+  }
+  else if(applicationType === "office365"){
+    setCustomCookie(storeId.id,app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain,accessToken)
+    enableScapProxy("office365");
+  }
   
 }
