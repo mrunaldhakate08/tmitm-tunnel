@@ -3,7 +3,7 @@ package office365
 import (
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
-	"mitmproxy-go/applications/scriptsInjection"
+	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -49,6 +49,8 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		appName = pathApplications(flow.Request.URL.Host)
 	}
 
+	nonce := utility.GetApplicationNonce(flow, "office365")
+	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "office365")
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)

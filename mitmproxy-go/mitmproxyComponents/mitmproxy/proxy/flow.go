@@ -12,13 +12,13 @@ import (
 
 // flow http request
 type Request struct {
-	Method string      `json:"method"`
-	URL    *url.URL    `json:"url"`
-	Proto  string      `json:"proto"`
-	Header http.Header `json:"header"`
-	Body   []byte      `json:"-"`
-
-	raw *http.Request `json:"-"`
+	Method           string                 `json:"method"`
+	URL              *url.URL               `json:"url"`
+	Proto            string                 `json:"proto"`
+	Header           http.Header            `json:"header"`
+	Body             []byte                 `json:"-"`
+	CustomParameters map[string]interface{} `json:"customParameters,omitempty"`
+	raw              *http.Request          `json:"-"`
 }
 
 func newRequest(req *http.Request) *Request {
@@ -89,12 +89,12 @@ func (req *Request) UnmarshalJSON(data []byte) error {
 
 // flow http response
 type Response struct {
-	StatusCode int         `json:"statusCode"`
-	Header     http.Header `json:"header"`
-	Body       []byte      `json:"-"`
-	BodyReader io.Reader
-
-	close bool // connection close
+	StatusCode       int         `json:"statusCode"`
+	Header           http.Header `json:"header"`
+	Body             []byte      `json:"-"`
+	BodyReader       io.Reader
+	CustomParameters map[string]interface{} `json:"customParameters,omitempty"`
+	close            bool                   // connection close
 
 	decodedBody []byte
 	decoded     bool // decoded reports whether the response was sent compressed but was decoded to decodedBody.
