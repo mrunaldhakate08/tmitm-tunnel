@@ -2,7 +2,6 @@ package copyContentRestriction
 
 import (
 	"fmt"
-	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/utility"
@@ -37,54 +36,50 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow) [
 		scriptNonce = ""
 		flow.Response.CustomParameters["nonce"] = scriptNonce
 	}
-	fmt.Println("scriptNonce: ", scriptNonce)
 
-	var policyConfig []string
-	var clipboardRestrictionScriptCombined strings.Builder
 	var clipboardRestrictionScript strings.Builder
 
-	baseScriptPath := utility.GetWorkingDirectory() + "/resources/js/mo-pu.js"
+	baseScriptPath := utility.GetWorkingDirectory() + "/serverComponents/resources/js/mo-pu.js"
 	baseScriptContent, err := utility.ReadFileAsString(baseScriptPath)
 	if err != nil {
 		fmt.Println("Error reading base script:", err)
 		return nil
 	}
-	clipboardRestrictionScriptCombined.WriteString(baseScriptContent)
-	clipboardRestrictionScript.WriteString(`<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/mo-pu.js"></script>`)
+	clipboardRestrictionScript.WriteString(fmt.Sprintf(
+		`<script nonce="%s">%s</script>`,
+		scriptNonce,
+		baseScriptContent,
+	))
 
 	addScript := func(option, scriptName string) {
-		scriptPath := utility.GetWorkingDirectory() + "/resources/js/" + scriptName
+		scriptPath := utility.GetWorkingDirectory() + "/serverComponents/resources/js/" + scriptName
 		scriptContent, err := utility.ReadFileAsString(scriptPath)
 		if err != nil {
 			fmt.Println("Error reading", option, "restriction script:", err)
-			return
+			return 
 		}
-		clipboardRestrictionScriptCombined.WriteString(scriptContent)
-		// clipboardRestrictionScript.WriteString(`<script src="` + envConfig.RetrieveServerConfig().ReverseProxyHost + `/resources/js/` + scriptName + `"></script>`)
+		clipboardRestrictionScript.WriteString(fmt.Sprintf(
+			`<script nonce="%s">%s</script>`,
+			scriptNonce,
+			scriptContent))
 	}
 
 	for _, clipboardOption := range policy.Config {
-		policyConfig = append(policyConfig, clipboardOption)
+		// policyConfig = append(policyConfig, clipboardOption)
 		switch clipboardOption {
 		case "copy":
-			addScript(clipboardOption, "mo-cr.js")
+				addScript(clipboardOption, "mo-cr.js")
 		case "cut":
-			addScript(clipboardOption, "mo-ctr.js")
+				addScript(clipboardOption, "mo-ctr.js")
 		case "paste":
-			addScript(clipboardOption, "mo-pr.js")
+				addScript(clipboardOption, "mo-pr.js")
 		case "context_menu":
-			addScript(clipboardOption, "mo-cmr.js")
+				addScript(clipboardOption, "mo-cmr.js")
 		case "text_selection":
-			addScript(clipboardOption, "mo-tsr.js")
+				addScript(clipboardOption, "mo-tsr.js")
 		}
 	}
 
-	clipboardRestrictionScript.WriteString(fmt.Sprintf(
-		`<script nonce="%s">%s</script><body`,
-		scriptNonce,
-		clipboardRestrictionScriptCombined.String(),
-		fmt.Sprintf(`["%s"]`, strings.Join(policyConfig, `","`)),
-	))
-
+	clipboardRestrictionScript.WriteString("<body")
 	return []byte(clipboardRestrictionScript.String())
 }

@@ -62,6 +62,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		appName = pathApplications(flow.Request.URL.Path)
 	}
 
+	nonce := utility.GetApplicationNonce(flow, "atlassian")
+	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
+
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "atlassian")
 	if !access {
 		if envConfig.RetrieveServerConfig().EnableDebuggingMode {

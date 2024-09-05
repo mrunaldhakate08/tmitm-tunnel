@@ -30,6 +30,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	hostSelector := GoogleApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow.Request.URL.Host)
 
+	nonce := utility.GetApplicationNonce(flow, "google")
+	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
+
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().GoogleAppKey)
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)

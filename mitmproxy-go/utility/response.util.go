@@ -88,9 +88,29 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string) string {
 				strings.HasPrefix(url.Path, "/:x:/")) {
 			nonce = flow.Response.Header.Get("Request-Id")
 			fmt.Println("nonce", nonce)
+		} else if strings.Contains(url.Host, "outlook.office.com") || strings.Contains(url.Host, "teams.microsoft.com") {
+			nonce = extractNonceFromCSP(flow)
 		}
+	case "google", "atlassian":
+		nonce = extractNonceFromCSP(flow)
 	default:
 		nonce = ""
 	}
 	return nonce
+}
+
+func extractNonceFromCSP(flow *proxy.Flow) string {
+	contentSecurityPolicy := flow.Response.Header.Values("content-security-policy")
+	for _, csp := range contentSecurityPolicy {
+		parts := strings.Split(csp, " ")
+
+		for _, part := range parts {
+			if strings.HasPrefix(part, "'nonce-") {
+				nonce := strings.TrimPrefix(part, "'nonce-")
+				nonce = strings.Trim(nonce, "'")
+				return nonce
+			}
+		}
+	}
+	return ""
 }
