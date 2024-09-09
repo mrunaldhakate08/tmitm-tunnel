@@ -56,7 +56,7 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow) [
 		scriptContent, err := utility.ReadFileAsString(scriptPath)
 		if err != nil {
 			fmt.Println("Error reading", option, "restriction script:", err)
-			return 
+			return
 		}
 		clipboardRestrictionScript.WriteString(fmt.Sprintf(
 			`<script nonce="%s">%s</script>`,
@@ -65,18 +65,17 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow) [
 	}
 
 	for _, clipboardOption := range policy.Config {
-		// policyConfig = append(policyConfig, clipboardOption)
 		switch clipboardOption {
 		case "copy":
-				addScript(clipboardOption, "mo-cr.js")
+			addScript(clipboardOption, "mo-cr.js")
 		case "cut":
-				addScript(clipboardOption, "mo-ctr.js")
+			addScript(clipboardOption, "mo-ctr.js")
 		case "paste":
-				addScript(clipboardOption, "mo-pr.js")
+			addScript(clipboardOption, "mo-pr.js")
 		case "context_menu":
-				addScript(clipboardOption, "mo-cmr.js")
+			addScript(clipboardOption, "mo-cmr.js")
 		case "text_selection":
-				addScript(clipboardOption, "mo-tsr.js")
+			addScript(clipboardOption, "mo-tsr.js")
 		}
 	}
 
