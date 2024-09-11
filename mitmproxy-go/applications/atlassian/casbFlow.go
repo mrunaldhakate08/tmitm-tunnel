@@ -62,6 +62,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		appName = pathApplications(flow.Request.URL.Path)
 	}
 
+	nonce := utility.GetApplicationNonce(flow, "atlassian")
+	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
+
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "atlassian")
 	if !access {
 		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
@@ -187,7 +190,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
+			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
 			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "Body substitution done successfully.")
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
 		}
