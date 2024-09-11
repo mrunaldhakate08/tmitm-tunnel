@@ -5,7 +5,7 @@ import (
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
-	"mitmproxy-go/serverComponents/restrictionFeatures/copyContentRestriction"
+	"mitmproxy-go/serverComponents/restrictionFeatures/clipboardRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/fileTypeBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/ipRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/preventAccessFiles"
@@ -130,7 +130,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		case "CLIPBOARD_RESTRICT":
 			{
 				allowed = true
-				bodyBytes := copyContentRestriction.InjectionBytes(policy, flow)
+				bodyBytes := clipboardRestriction.InjectionBytes(policy, flow)
 				if resultRestrictionTemplate == nil {
 					// Initialize the BodyInjection array before appending data
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
