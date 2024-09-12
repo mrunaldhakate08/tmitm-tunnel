@@ -84,6 +84,7 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string) string {
 		var office365HostsForNonceExtraction = []string{
 			"outlook.office.com",
 			"teams.microsoft.com",
+			"officeapps.live.com",
 		}
 		inOffice365HostsExtractionList := func(urlHost string) bool {
 			for _, hostPattern := range office365HostsForNonceExtraction {
@@ -107,7 +108,7 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string) string {
 	case "google", "atlassian":
 		nonce = extractNonceFromCSP(flow)
 	default:
-		nonce = ""
+		nonce = extractNonceFromCSP(flow)
 	}
 	return nonce
 }
