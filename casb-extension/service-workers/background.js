@@ -46,7 +46,9 @@ const storage = chrome.storage.local;
 importScripts('./../application-constants/application-properties.js')
 importScripts('./listeners.js')
 importScripts('./worker.js');
-importScripts('./../applications/common/set-access-token.js')
+importScripts('./../applications/common/set-access-token.js');
+importScripts('./auth.js');
+importScripts('./proxy.js');
 
 const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*']
 const atlassianCasbDomainList = ['*://*.atlassian.com/*', '*://*.atlassian.net/*', '*://*.us-east-1.prod.public.atl-paas.net/*', '*://*.prod.atl-paas.net/*', '*://*.media.atlassian.com/*', '*://*.services.atlassian.com/*', '*://*.cloudfront.net/*', '*://*.prod-east.frontend.public.atl-paas.net/*']
@@ -78,18 +80,6 @@ storage.get(["moExtensionConfig"], function (conf) {
   }
 });
 
-//enable scap proxy script
-function FindProxyForURL(url, host) {
-  proxyWildCards = "";
-  if (shExpMatch(host, proxyWildCards))
-    return "PROXY scap.miniorange.com:443";
-  return "DIRECT";
-}
-
-//disable scap proxy script
-function disableProxyScript(url) {
-  return "DIRECT";
-}
 
 //intercept the post request and get the data from request body
 /*
@@ -538,12 +528,7 @@ function updateHeader(headersInfo, urlPatterns) {
 }
 
 chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
-  callbackFn({
-    authCredentials: {
-      username: "admin",
-      password: "qYjwSxQEGPtT"
-    }
-  });
+  callbackFn(getAuth());
 }, {
   urls: [
     "https://*.atlassian.com/*",

@@ -2,7 +2,7 @@ const warning_msg="Please either select Shopify plus or Shopify Non-plus";
 const configuration_saved_msg="Configuration saved successfully";
 const configuration_msg="Please select your application Configuration";
 const windows_msi_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniorange-secure-trust-agent.msi";
-const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniorange-cert-installer.zip";
+const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniOrange+Secure+Trust+Certificate.tar";
 
 (function () {
 
