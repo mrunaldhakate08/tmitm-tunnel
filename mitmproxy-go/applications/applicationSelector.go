@@ -65,7 +65,7 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 		}
 	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
 		{
-			github.RequestModifier(flow)
+			github.ResponseModifier(flow)
 		}
 	default:
 		{
