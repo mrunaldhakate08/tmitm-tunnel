@@ -6,6 +6,7 @@ import (
 	"mitmproxy-go/applications/google"
 	"mitmproxy-go/applications/office365"
 	"mitmproxy-go/applications/shopify"
+	"mitmproxy-go/applications/slack"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 )
@@ -29,6 +30,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
+		{
+			slack.RequestModifier(flow)
 		}
 	default:
 		{
@@ -57,6 +62,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
+		{
+			slack.ResponseModifier(flow)
 		}
 	default:
 		{

@@ -54,5 +54,9 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
     setCustomCookie(storeId.id,app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain,accessToken)
     enableScapProxy("office365");
   }
+  else if(applicationType === "slack"){
+    setCustomCookie(storeId.id,app_constants.slack.mo_proxy_token_name, app_constants.slack.mo_proxy_cookie_domain,accessToken)
+    enableScapProxy("slack");
+  }
   
 }

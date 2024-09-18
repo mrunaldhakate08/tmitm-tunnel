@@ -28,6 +28,9 @@ extensionConfig = {
     office365: {
         enable: false,
     },
+    slack: {
+        enable: false,
+    },
     state: {
         selected_os: "default",
         organization_policy_config: {

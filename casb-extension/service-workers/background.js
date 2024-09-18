@@ -24,6 +24,9 @@ extensionConfig = {
   google: {
     enable: false,
   },
+  slack: {
+    enable: false,
+  },
   state: {
     selected_os: "default",
     organization_policy_config: {
@@ -52,6 +55,7 @@ const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*'
 const atlassianCasbDomainList = ['*://*.atlassian.com/*', '*://*.atlassian.net/*', '*://*.us-east-1.prod.public.atl-paas.net/*', '*://*.prod.atl-paas.net/*', '*://*.media.atlassian.com/*', '*://*.services.atlassian.com/*', '*://*.cloudfront.net/*', '*://*.prod-east.frontend.public.atl-paas.net/*']
 const officeCasbDomainList = ['*://*.microsoftonline.com/*', '*://*.office.com/*', '*://*.microsoft.com/*', '*://*.microsoft.net/*', '*://*.sharepoint.com/*', '*://*.sharepointonline.com/*', '*://*.microsoft365.com/*', '*://*.live.com/*', '*://*.msftauth.net/*', '*://*.msauth.net/*', '*://*.microsoftazuread-sso.com/*']
 const googleCasbDomainList = ['*://*.google.com/*', '*://*.clients6.google.com/*', '*://*.cloud.google.com /*', '*://*.docs.google.com /*', '*://*.google-analytics.com/*', '*://*.googletagmanager.com/*', '*://*.google.co.in/*', '*://*.googleusercontent.com/*', '*://*.google.co.uk/*', '*://*.google.ie/*', '*://*.usercontent.google.com/*','*://accounts.youtube.com/*']
+const slackCasbDomainList = ['*://*.slack.com/*','*://*slack.com/*','*://*.slack-edge.com/*','*://*.slackb.com/*','*://slackb.com/*','*://*.slack-imgs.com/*','*://*slack-imgs.com/*','*://*.slack-files.com/*']
 
 // Defining the Initial values for the extension configuration
 storage.get("moExtensionConfig", function (conf) {
@@ -155,6 +159,17 @@ chrome.webRequest.onBeforeRequest.addListener(
 
         }
 
+        if (details.requestBody && application_type == "slack") {
+          var headers = details.requestHeaders;
+          var moSlackTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants.slack.mo_proxy_token_name);
+          console.log("moslackTokenCookieValue-- ", moSlackTokenCookieValue)
+          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+          
+          updateCookie(storeTabId.id, app_constants.slack.mo_proxy_token_name, app_constants.slack.mo_proxy_cookie_domain, moSlackTokenCookieValue);
+          headerAssertionHandler(proxyTokenHeader, moSlackTokenCookieValue, slackCasbDomainList);
+
+          await enableScapProxy("slack");
+        }
 
         //Listener for set access token url
         if (details.url.includes("/set-access-token") && details.method == "POST") {
@@ -324,6 +339,71 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       "media",
       "font",
       "csp_report"]
+  },
+  ["requestHeaders"]
+);
+
+/*
+  Check if slack session cookie exists or not
+  Check the headers before sending requests to all slack domains
+  Sync the MO access token header value to cookie value if mismatches.
+  Disble proxy if the cookie not found.
+  Enable proxy if cookie found.
+*/
+chrome.webRequest.onBeforeSendHeaders.addListener(
+  async function (details) {
+    storage.get("moExtensionConfig", async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig.slack)) {
+        var headers = details.requestHeaders;
+        var currentTabId = details.tabId;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        var slackSessionCookieStatus = storeTabId != undefined ? await checkifCookieExists(storeTabId.id, app_constants.slack.app_session_cookie_domain, app_constants.slack.app_session_cookie_name) : false
+        var moslackTokenCookieValue = storeTabId != undefined && storeTabId.id != undefined ? await getMoProxyCookieValue(storeTabId.id, app_constants.slack.mo_proxy_cookie_domain, app_constants.slack.mo_proxy_token_name) : "default";
+
+        if (moslackTokenCookieValue == "default" && (storeTabId == undefined || storeTabId.id == undefined)) {
+          return;
+        }
+
+        var proxyTokenHeader = await headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+        await headerAssertionHandler(proxyTokenHeader, moslackTokenCookieValue, slackCasbDomainList);
+
+        if (slackSessionCookieStatus == false && details != undefined && details.url != undefined && details.url.includes(app_constants.slack.app_login_endpoint) && details.initiator != undefined && details.initiator.includes('.miniorange.com')) {
+          await enableScapProxy("slack");
+        }
+        else if (details != undefined && details.url != undefined && details.url.includes("slack.com") && details.url.includes(app_constants.slack.app_logout_endpoint)) {
+          disableScapProxy("slack");
+          updateCookie(storeTabId.id, app_constants.slack.mo_proxy_token_name, app_constants.slack.mo_proxy_cookie_domain, "default");
+        }
+        else {
+          if (moslackTokenCookieValue == "default" && details.frameId >= 0 && storeTabId != undefined && storeTabId.id != undefined) {
+            // mogoogleTokenCookieValue == "default"    --> token value is default but session persists 
+            // details.frameId >= 0                     --> frameId -1 means you're in the main page, not an iframe and your req is raised by invalid or unknown tab.
+            // storeTabId != undefined                  --> tabId is greater than -1 but still its an request where cookie store is missing 
+            // storeTabId.id != undefined               --> Cookie Store exists but still storeId is missing 
+            disableScapProxy("slack");
+            updateCookie(storeTabId.id, app_constants.slack.app_session_cookie_name, app_constants.slack.app_session_cookie_domain, "default");
+          }
+          else {
+            await enableScapProxy("slack");
+          }
+
+        }
+      }
+
+    })
+  },
+  {
+    urls: [
+      "https://*.slack.com/*",
+      "https://*.slack-edge.com/*",
+      "https://*.slackb.com/*",
+      "https://slackb.com/*",
+      "https://*.slack-imgs.com/*",
+      "https://slack-imgs.com/*",
+      "https://*.slack-files.com/*",
+      "https://slack.com/*",
+    ]
   },
   ["requestHeaders"]
 );
@@ -584,6 +664,14 @@ chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
     "https://*.google.ie/*",
     "https://*.usercontent.google.com/*",
     "https://accounts.youtube.com/*",
+    "https://*.slack.com/*",
+    "https://*.slack-edge.com/*",
+    "https://*.slackb.com/*",
+    "https://*.slack-imgs.com/*",
+    "https://slack-imgs.com/*",
+    "https://*.slack-files.com/*",
+    "https://slack.com/*",
+    "https://slackb.com/*",
   ]
 }, ['asyncBlocking']);
 
@@ -637,6 +725,17 @@ chrome.webRequest.onBeforeRequest.addListener(
         chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
           if (tabs.length > 0) {
             chrome.tabs.update(tabs[0].id, { url: "https://accounts.shopify.com/login" });
+          }
+        });
+        break;
+      }
+      case "slack": {
+        await removeAllCookies(storeTabId.id, app_constants.slack.app_session_cookie_domain);
+        await removeSpecificCookie(storeTabId.id, app_constants.slack.mo_proxy_token_name, "miniorange.com");
+        await disableScapProxy("slack");
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs.length > 0) {
+            chrome.tabs.update(tabs[0].id, { url: "https://slack.com/signin" });
           }
         });
         break;

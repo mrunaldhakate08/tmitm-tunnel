@@ -44,5 +44,16 @@ const app_constants = {
         app_logout_endpoint:"/Logout",
         app_domainlist:"*google.com|*.clients6.google.com|*clients6.google.com|*cloud.google.com |*docs.google.com |*google-analytics.com|*googletagmanager.com|*google.co.in|*googleusercontent.com|*google.co.uk|*google.ie|*usercontent.google.com|*accounts.youtube.com"
     },
+    slack:{
+        mo_proxy_token_name :"MOPROXYTOKEN-SLACK",
+        mo_proxy_cookie_domain:"slack.com",
+        app_session_cookie_name:"d",
+        app_session_cookie_domain:"app.slack.com",
+        mo_uuid_cookie_name:"MOUUID-SLACK",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/sso/saml",
+        app_logout_endpoint:"/api/auth.signout",
+        app_domainlist:"*slack.com|*slack-edge.com|*slackb.com|*slack-imgs.com|*slack-files.com"
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth"
 }
