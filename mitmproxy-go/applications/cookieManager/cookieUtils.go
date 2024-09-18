@@ -23,7 +23,7 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 				return false
 			}
 		}
-	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
+	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
 		{
 			if cookieName == "user_session" {
 				return true
