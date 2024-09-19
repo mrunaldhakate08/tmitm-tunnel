@@ -7,7 +7,7 @@ import (
 
 func ScriptInjections(flow *proxy.Flow, findbytes, bodyBytes []byte, replacementBodyByteArr [][]byte) []byte {
 	for replacement := range replacementBodyByteArr {
-		bodyBytes = bytes.ReplaceAll(bodyBytes, findbytes, replacementBodyByteArr[replacement])
+		bodyBytes = bytes.Replace(bodyBytes, findbytes, replacementBodyByteArr[replacement], 1)
 	}
 	return bodyBytes
 }
