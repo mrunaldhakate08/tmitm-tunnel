@@ -29,7 +29,7 @@ func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTok
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
 
-	cookieManager.UpdateCASBRequestCookies(flow)
+	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAppKey)
 
 	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "CASB Request handling flow completed.")
 }

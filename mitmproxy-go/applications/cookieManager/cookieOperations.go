@@ -27,7 +27,7 @@ func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string 
 	return cookieMap
 }
 
-func DecryptRequestCookiesStringCASB(cookieMap map[string]string) string {
+func DecryptRequestCookiesStringCASB(cookieMap map[string]string, casbApp string) string {
 	var kvPairs []string
 	var err error
 
@@ -35,7 +35,7 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string) string {
 	for key, value := range cookieMap {
 		if strings.Contains(value, "_moscap") && !strings.Contains(key, "MOPROXY") {
 			value = strings.ReplaceAll(value, "_moscap", "")
-			value, err = cipher_suite.DecryptXOR(value)
+			value, err = cipher_suite.DecryptXOR(value, casbApp)
 			if err != nil {
 				fmt.Println("Cookie Decrypting Error: ", err)
 
@@ -58,7 +58,7 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp string, expiryValu
 	splitCookieValue := strings.Split(setCookieValue, ";")
 	cookieValue := strings.Split(splitCookieValue[0], "=")
 	if !strings.Contains(cookieValue[0], "MOPROXY") && customCookieEncryption(cookieValue[0], casbApp) {
-		cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+		cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], casbApp) + "_moscap"
 	}
 	splitCookieValue[0] = strings.Join(cookieValue, "=")
 
@@ -72,11 +72,11 @@ func UpdateResponseCookieArrCASB(setCookieArr []string, casbApp string, expiryVa
 	return setCookieArr, true
 }
 
-func UpdateCASBRequestCookies(flow *proxy.Flow) {
+func UpdateCASBRequestCookies(flow *proxy.Flow, casbApp string) {
 	// Access Restriction Flow Needed to be added in it
 	if len(flow.Request.Header["Cookie"]) > 0 {
 		CookiesMap := ConvertRequestCookieStringToMapCASB(flow.Request.Header.Get("Cookie"))
-		finalCookieValue := DecryptRequestCookiesStringCASB(CookiesMap)
+		finalCookieValue := DecryptRequestCookiesStringCASB(CookiesMap, casbApp)
 		flow.Request.Header.Del("Cookie")
 		flow.Request.Header.Add("Cookie", finalCookieValue)
 	}

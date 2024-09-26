@@ -35,7 +35,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
 	if access {
-		cookieManager.UpdateCASBRequestCookies(flow)
+		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey)
 	}
 }
 

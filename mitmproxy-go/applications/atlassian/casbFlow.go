@@ -49,7 +49,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			"cycle": "request",
 		}, "Request cookie update flow initiated.")
 
-		cookieManager.UpdateCASBRequestCookies(flow)
+		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey)
 	}
 }
 

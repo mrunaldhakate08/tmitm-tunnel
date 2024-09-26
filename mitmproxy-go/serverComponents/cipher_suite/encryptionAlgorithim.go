@@ -5,6 +5,8 @@ import (
 	"crypto/cipher"
 	"encoding/base64"
 	"encoding/hex"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/utility"
 )
 
 func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
@@ -21,7 +23,11 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 	return hex.EncodeToString(ciphertext), nil
 }
 
-func EncryptXOR(data string) string {
+func EncryptXOR(data, casbApp string) string {
+	if casbApp == envConfig.RetrieveStaticEnvConfig().Office365AppKey {
+		data = utility.ReverseString(data)
+		return string(([]byte(data)))
+	}
 	xorData := xor([]byte(data))
 	return base64.StdEncoding.EncodeToString(xorData)
 }
