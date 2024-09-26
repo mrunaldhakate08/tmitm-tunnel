@@ -23,7 +23,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
 
-	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey)
+	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXorKey)
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
@@ -48,7 +48,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		}
 	}
 
-	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey, jwtToken.Expiry)
+	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GoogleAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXorKey, jwtToken.Expiry)
 }
 
 func SamlRequestModifier(flow *proxy.Flow) {

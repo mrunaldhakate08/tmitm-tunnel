@@ -30,7 +30,7 @@ func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string 
 	return cookieMap
 }
 
-func DecryptRequestCookiesStringCASB(cookieMap map[string]string, casbApp string) string {
+func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMechanism string) string {
 	var kvPairs []string
 	var err error
 
@@ -38,7 +38,7 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, casbApp string
 	for key, value := range cookieMap {
 		if strings.Contains(value, "_moscap") && !strings.Contains(key, "MOPROXY") {
 			value = strings.ReplaceAll(value, "_moscap", "")
-			if casbApp == envConfig.RetrieveStaticEnvConfig().Office365AppKey {
+			if encryptionMechanism == envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRotKey {
 				value = gorot.Decode(value)
 			} else {
 				value, err = cipher_suite.DecryptXOR(value)
@@ -57,7 +57,7 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, casbApp string
 	return resultString
 }
 
-func EncryptResponseCookieCASB(setCookieValue string, casbApp string, expiryValue int64) string {
+func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64) string {
 	if !strings.Contains(setCookieValue, "expires") {
 		t := time.Unix(expiryValue, 0)
 		setCookieValue += "; expires=" + t.UTC().Format("Mon, 02-Jan-2006 15:04:05 GMT")
@@ -65,7 +65,7 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp string, expiryValu
 	splitCookieValue := strings.Split(setCookieValue, ";")
 	cookieValue := strings.Split(splitCookieValue[0], "=")
 	if !strings.Contains(cookieValue[0], "MOPROXY") && customCookieEncryption(cookieValue[0], casbApp) {
-		if casbApp == envConfig.RetrieveStaticEnvConfig().Office365AppKey {
+		if encryptionMechanism == envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRotKey {
 			cookieValue[1] = gorot.Encode(string(cookieValue[1])) + "_moscap"
 		} else {
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
@@ -76,25 +76,25 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp string, expiryValu
 	return strings.Join(splitCookieValue, "; ")
 }
 
-func UpdateResponseCookieArrCASB(setCookieArr []string, casbApp string, expiryValue int64) ([]string, bool) {
+func UpdateResponseCookieArrCASB(setCookieArr []string, casbApp, encryptionMechanism string, expiryValue int64) ([]string, bool) {
 	for i := 0; i < len(setCookieArr); i++ {
-		setCookieArr[i] = EncryptResponseCookieCASB(setCookieArr[i], casbApp, expiryValue)
+		setCookieArr[i] = EncryptResponseCookieCASB(setCookieArr[i], casbApp, encryptionMechanism, expiryValue)
 	}
 	return setCookieArr, true
 }
 
-func UpdateCASBRequestCookies(flow *proxy.Flow, casbApp string) {
+func UpdateCASBRequestCookies(flow *proxy.Flow, encryptionMechanism string) {
 	// Access Restriction Flow Needed to be added in it
 	if len(flow.Request.Header["Cookie"]) > 0 {
 		CookiesMap := ConvertRequestCookieStringToMapCASB(flow.Request.Header.Get("Cookie"))
-		finalCookieValue := DecryptRequestCookiesStringCASB(CookiesMap, casbApp)
+		finalCookieValue := DecryptRequestCookiesStringCASB(CookiesMap, encryptionMechanism)
 		flow.Request.Header.Del("Cookie")
 		flow.Request.Header.Add("Cookie", finalCookieValue)
 	}
 }
 
-func UpdateCASBResponseCookies(flow *proxy.Flow, casbApp string, expiryValue int64) {
-	updatedCookie, updateCookieCheck := UpdateResponseCookieArrCASB(flow.Response.Header["Set-Cookie"], casbApp, expiryValue)
+func UpdateCASBResponseCookies(flow *proxy.Flow, casbApp, encryptionMechanism string, expiryValue int64) {
+	updatedCookie, updateCookieCheck := UpdateResponseCookieArrCASB(flow.Response.Header["Set-Cookie"], casbApp, encryptionMechanism, expiryValue)
 	if updateCookieCheck {
 		flow.Response.Header.Del("Set-Cookie")
 		for j := 0; j < len(updatedCookie); j++ {

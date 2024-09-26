@@ -15,3 +15,5 @@ staticEnv:
   serverOperationsId: server-operation
   serverOperationName: mitm-server
   invalidTokenUuid: invalid-token
+  encryptionMechanismXorKey : xor
+  encryptionMechanismRotKey : rot
