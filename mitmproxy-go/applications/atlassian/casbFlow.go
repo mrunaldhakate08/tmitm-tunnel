@@ -49,7 +49,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			"cycle": "request",
 		}, "Request cookie update flow initiated.")
 
-		cookieManager.UpdateCASBRequestCookies(flow)
+		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor)
 	}
 }
 
@@ -104,7 +104,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			"host":  flow.Request.URL.Host,
 			"cycle": "response",
 		}, "Response cookie update flow initiated.")
-		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey, jwtToken.Expiry)
+		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry)
 	}
 }
 
