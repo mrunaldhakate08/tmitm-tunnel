@@ -46,7 +46,9 @@ const storage = chrome.storage.local;
 importScripts('./../application-constants/application-properties.js')
 importScripts('./listeners.js')
 importScripts('./worker.js');
-importScripts('./../applications/common/set-access-token.js')
+importScripts('./../applications/common/set-access-token.js');
+importScripts('./auth.js');
+importScripts('./proxy.js');
 
 const shopifyCasbDomainList = ['*://*.shopify.com/*', '*://*.shopifycloud.com/*', '*://*.shopifyapps.com/*', '*://*.shopifysvc.com/*', '*://accounts.shopify.com/*']
 const atlassianCasbDomainList = ['*://*.atlassian.com/*', '*://*.atlassian.net/*', '*://*.us-east-1.prod.public.atl-paas.net/*', '*://*.prod.atl-paas.net/*', '*://*.media.atlassian.com/*', '*://*.services.atlassian.com/*', '*://*.cloudfront.net/*', '*://*.prod-east.frontend.public.atl-paas.net/*']
@@ -78,18 +80,6 @@ storage.get(["moExtensionConfig"], function (conf) {
   }
 });
 
-//enable scap proxy script
-function FindProxyForURL(url, host) {
-  proxyWildCards = "";
-  if (shExpMatch(host, proxyWildCards))
-    return "PROXY scap.miniorange.com:443";
-  return "DIRECT";
-}
-
-//disable scap proxy script
-function disableProxyScript(url) {
-  return "DIRECT";
-}
 
 //intercept the post request and get the data from request body
 /*
@@ -538,52 +528,10 @@ function updateHeader(headersInfo, urlPatterns) {
 }
 
 chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
-  callbackFn({
-    authCredentials: {
-      username: "admin",
-      password: "qYjwSxQEGPtT"
-    }
-  });
+  callbackFn(getAuth());
 }, {
   urls: [
-    "https://*.atlassian.com/*",
-    "https://*.atlassian.net/*",
-    "https://*.atl-paas.net/*",
-    "https://*.us-east-1.prod.public.atl-paas.net/*",
-    "https://*.prod.atl-paas.net/*",
-    "https://*.media.atlassian.com/*",
-    "https://*.cloudfront.net/*",
-    "https://*.prod-east.frontend.public.atl-paas.net/*",
-    "https://*.atlassian.com/logout*",
-    "https://*.shopify.com/*",
-    "https://*.shopifycloud.net/*",
-    "https://*.shopifyapps.net/*",
-    "https://*.shopifysvc.com/*",
-    "https://accounts.shopify.com/*",
-    "https://*.microsoftonline.com/*",
-    "https://*.office.com/*",
-    "https://*.microsoft.com/*",
-    "https://*.microsoft.net/*",
-    "https://*.sharepoint.com/*",
-    "https://*.sharepointonline.com/*",
-    "https://*.microsoft365.com/*",
-    "https://*.live.com/*",
-    "https://*.msftauth.net/*",
-    "https://*.msauth.net/*",
-    "https://*.microsoftazuread-sso.com/*",
-    "https://*.google.com/*",
-    "https://*.clients6.google.com/*",
-    "https://*.cloud.google.com /*",
-    "https://*.docs.google.com /*",
-    "https://*.google-analytics.com/*",
-    "https://*.googletagmanager.com/*",
-    "https://*.google.co.in/*",
-    "https://*.google.ie/*",
-    "https://*.googleusercontent.com/*",
-    "https://*.google.co.uk/*",
-    "https://*.google.ie/*",
-    "https://*.usercontent.google.com/*",
-    "https://accounts.youtube.com/*",
+    "<all_urls>",
   ]
 }, ['asyncBlocking']);
 
