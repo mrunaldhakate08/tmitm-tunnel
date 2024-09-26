@@ -66,7 +66,7 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp string, expiryValu
 	cookieValue := strings.Split(splitCookieValue[0], "=")
 	if !strings.Contains(cookieValue[0], "MOPROXY") && customCookieEncryption(cookieValue[0], casbApp) {
 		if casbApp == envConfig.RetrieveStaticEnvConfig().Office365AppKey {
-			cookieValue[1] = gorot.Encode(string(setCookieValue[1])) + "_mosacp"
+			cookieValue[1] = gorot.Encode(string(cookieValue[1])) + "_moscap"
 		} else {
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
 		}
