@@ -2,11 +2,14 @@ package cookieManager
 
 import (
 	"fmt"
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/fizzywhizbang/gorot"
 )
 
 func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string {
@@ -35,10 +38,14 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, casbApp string
 	for key, value := range cookieMap {
 		if strings.Contains(value, "_moscap") && !strings.Contains(key, "MOPROXY") {
 			value = strings.ReplaceAll(value, "_moscap", "")
-			value, err = cipher_suite.DecryptXOR(value, casbApp)
-			if err != nil {
-				fmt.Println("Cookie Decrypting Error: ", err)
+			if casbApp == envConfig.RetrieveStaticEnvConfig().Office365AppKey {
+				value = gorot.Decode(value)
+			} else {
+				value, err = cipher_suite.DecryptXOR(value)
+				if err != nil {
+					fmt.Println("Cookie Decrypting Error: ", err)
 
+				}
 			}
 		}
 		kvPairs = append(kvPairs, fmt.Sprintf("%s=%s", key, value))
@@ -58,7 +65,11 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp string, expiryValu
 	splitCookieValue := strings.Split(setCookieValue, ";")
 	cookieValue := strings.Split(splitCookieValue[0], "=")
 	if !strings.Contains(cookieValue[0], "MOPROXY") && customCookieEncryption(cookieValue[0], casbApp) {
-		cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], casbApp) + "_moscap"
+		if casbApp == envConfig.RetrieveStaticEnvConfig().Office365AppKey {
+			cookieValue[1] = gorot.Encode(string(setCookieValue[1])) + "_mosacp"
+		} else {
+			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+		}
 	}
 	splitCookieValue[0] = strings.Join(cookieValue, "=")
 
