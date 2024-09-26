@@ -38,13 +38,22 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 	for key, value := range cookieMap {
 		if strings.Contains(value, "_moscap") && !strings.Contains(key, "MOPROXY") {
 			value = strings.ReplaceAll(value, "_moscap", "")
-			if encryptionMechanism == envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRotKey {
+			switch encryptionMechanism {
+			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot:
 				value = gorot.Decode(value)
-			} else {
-				value, err = cipher_suite.DecryptXOR(value)
-				if err != nil {
-					fmt.Println("Cookie Decrypting Error: ", err)
-
+			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
+				{
+					value, err = cipher_suite.DecryptXOR(value)
+					if err != nil {
+						fmt.Println("Cookie Decrypting Error: ", err)
+					}
+				}
+			default:
+				{
+					value, err = cipher_suite.DecryptXOR(value)
+					if err != nil {
+						fmt.Println("Cookie Decrypting Error: ", err)
+					}
 				}
 			}
 		}
@@ -65,9 +74,12 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechani
 	splitCookieValue := strings.Split(setCookieValue, ";")
 	cookieValue := strings.Split(splitCookieValue[0], "=")
 	if !strings.Contains(cookieValue[0], "MOPROXY") && customCookieEncryption(cookieValue[0], casbApp) {
-		if encryptionMechanism == envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRotKey {
+		switch encryptionMechanism {
+		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot:
 			cookieValue[1] = gorot.Encode(string(cookieValue[1])) + "_moscap"
-		} else {
+		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
+			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+		default:
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
 		}
 	}

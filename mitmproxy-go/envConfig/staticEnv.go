@@ -9,24 +9,24 @@ import (
 var staticEnv *StaticEnv
 
 type StaticEnv struct {
-	ShopifyNonPlusFlowKey     string `mapstructure:"shopifyNonPlusFlowKey"`
-	ShopifyPlusFlowKey        string `mapstructure:"shopifyPlusFlowKey"`
-	GoogleAppKey              string `mapstructure:"googleAppKey"`
-	ShopifyAppKey             string `mapstructure:"shopifyAppKey"`
-	AtlassianAppKey           string `mapstructure:"atlassianAppKey"`
-	Office365AppKey           string `mapstructure:"office365AppKey"`
-	Office365AccessTokenKey   string `mapstructure:"office365AccessTokenKey"`
-	FeatureNameKeyCasb        string `mapstructure:"featureNameKeyCasb"`
-	FeatureNameKeyMultiStaff  string `mapstructure:"featureNameKeyMultiStaff"`
-	FeatureNameKeySso         string `mapstructure:"featureNameKeySso"`
-	ShopifyAccessTokenKey     string `mapstructure:"shopifyAccessTokenKey"`
-	AtlassianAccessTokenKey   string `mapstructure:"atlassianAccessTokenKey"`
-	GoogleAccessTokenKey      string `mapstructure:"googleAccessTokenKey"`
-	ServerOperationsId        string `mapstructure:"serverOperationsId"`
-	ServerOperationName       string `mapstructure:"serverOperationName"`
-	InvalidTokenUuid          string `mapstructure:"invalidTokenUuid"`
-	EncryptionMechanismXorKey string `mapstructure:"encryptionMechanismXorKey"`
-	EncryptionMechanismRotKey string `mapstructure:"encryptionMechanismRotKey"`
+	ShopifyNonPlusFlowKey    string `mapstructure:"shopifyNonPlusFlowKey"`
+	ShopifyPlusFlowKey       string `mapstructure:"shopifyPlusFlowKey"`
+	GoogleAppKey             string `mapstructure:"googleAppKey"`
+	ShopifyAppKey            string `mapstructure:"shopifyAppKey"`
+	AtlassianAppKey          string `mapstructure:"atlassianAppKey"`
+	Office365AppKey          string `mapstructure:"office365AppKey"`
+	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
+	FeatureNameKeyCasb       string `mapstructure:"featureNameKeyCasb"`
+	FeatureNameKeyMultiStaff string `mapstructure:"featureNameKeyMultiStaff"`
+	FeatureNameKeySso        string `mapstructure:"featureNameKeySso"`
+	ShopifyAccessTokenKey    string `mapstructure:"shopifyAccessTokenKey"`
+	AtlassianAccessTokenKey  string `mapstructure:"atlassianAccessTokenKey"`
+	GoogleAccessTokenKey     string `mapstructure:"googleAccessTokenKey"`
+	ServerOperationsId       string `mapstructure:"serverOperationsId"`
+	ServerOperationName      string `mapstructure:"serverOperationName"`
+	InvalidTokenUuid         string `mapstructure:"invalidTokenUuid"`
+	EncryptionMechanismXor   string `mapstructure:"encryptionMechanismXor"`
+	EncryptionMechanismRot   string `mapstructure:"encryptionMechanismRot"`
 }
 
 func RetrieveStaticEnvConfig() *StaticEnv {
