@@ -4,6 +4,7 @@ go 1.19
 
 require (
 	github.com/andybalholm/brotli v1.0.6
+	github.com/fizzywhizbang/gorot v0.0.0-20220825113932-5f966ba4a0c6
 	github.com/go-jose/go-jose/v3 v3.0.1
 	github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da
 	github.com/google/brotli/go/cbrotli v0.0.0-20240202112650-c1362a7903dd

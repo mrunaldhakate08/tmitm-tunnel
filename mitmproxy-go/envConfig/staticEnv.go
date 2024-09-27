@@ -25,6 +25,8 @@ type StaticEnv struct {
 	ServerOperationsId       string `mapstructure:"serverOperationsId"`
 	ServerOperationName      string `mapstructure:"serverOperationName"`
 	InvalidTokenUuid         string `mapstructure:"invalidTokenUuid"`
+	EncryptionMechanismXor   string `mapstructure:"encryptionMechanismXor"`
+	EncryptionMechanismRot13 string `mapstructure:"encryptionMechanismRot13"`
 }
 
 func RetrieveStaticEnvConfig() *StaticEnv {
