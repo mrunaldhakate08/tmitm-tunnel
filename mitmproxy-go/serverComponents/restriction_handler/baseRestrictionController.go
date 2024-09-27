@@ -6,6 +6,7 @@ import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/clipboardRestriction"
+	"mitmproxy-go/serverComponents/restrictionFeatures/countryBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/fileTypeBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/ipRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/preventAccessFiles"
@@ -62,6 +63,25 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 						resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 
 					}
+				}
+			}
+		
+		case "COUNTRY_BASED_RESTRICT":
+			{
+				requestIP := strings.Split(utility.GetClientIp(flow), ":")
+				accessControl := false
+				if policy.AccessControl == "allow"{
+					accessControl = true
+				}
+				allowed = countryBasedRestriction.EvaluateRestriction(requestIP[0], policy.Config, accessControl)
+				if !allowed {
+					context := map[string]string{
+						"{ErrorCode}":    "403",
+						"{ErrorMessage}": "Access Forbidden",
+						"{ErrorBody-1}":  "You are not Allowed to Access this resource",
+						"{ErrorBody-2}":  "<code style=\"color: red\">You are currently not in the whitelisted Location.<br>Please contact your system administrator for access to this resource. </code>",
+					}
+					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				}
 			}
 

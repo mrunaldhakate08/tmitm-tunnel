@@ -54,7 +54,7 @@ func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, err
 	return body, nil
 }
 
-func EvaluateRestriction(ipAddress string, locations []string) bool {
+func EvaluateRestriction(ipAddress string, locations []string, accessControl bool) bool {
 	var userLocation string
 	remoteAddr := strings.Split(ipAddress, ":")[0]
 
@@ -80,9 +80,9 @@ func EvaluateRestriction(ipAddress string, locations []string) bool {
 
 	for i := 0; i <= len(locations); i++ {
 		if locations[i] == userLocation {
-			return true
+			return accessControl
 		}
 	}
 
-	return false
+	return !accessControl
 }
