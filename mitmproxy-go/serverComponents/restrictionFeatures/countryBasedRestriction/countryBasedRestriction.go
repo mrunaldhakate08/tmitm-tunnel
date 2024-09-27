@@ -78,7 +78,7 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 		LocationListSession[remoteAddr] = userLocation
 	}
 
-	for i := 0; i <= len(locations); i++ {
+	for i := 0; i < len(locations); i++ {
 		if locations[i] == userLocation {
 			return accessControl
 		}
