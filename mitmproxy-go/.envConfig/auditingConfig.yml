@@ -1,0 +1,2 @@
+auditingConfig:
+  auditReceiverAddress: localhost:8242
