@@ -12,6 +12,7 @@ import (
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
 	"mitmproxy-go/serviceModels"
 	"mitmproxy-go/utility"
+	"net/http"
 	"regexp"
 	"strings"
 )
@@ -31,6 +32,17 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 				"jwtToken": jwtToken,
 				"appName":  "",
 			}, "Access is restricted for the application.")
+		}
+		if RestrictionTemplate == nil {
+			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact you system administrator"}`)
+			response := proxy.Response{
+				StatusCode: 403,
+				Header:     http.Header{},
+				Body:       []byte(bodyContent),
+			}
+			flow.Response = &response
+			flow.Response.Header.Set("Content-Type", "application/json; charset=UTF-8")
+			return
 		}
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
