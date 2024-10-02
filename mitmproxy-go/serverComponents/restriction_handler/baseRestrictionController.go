@@ -17,8 +17,10 @@ import (
 	"strings"
 )
 
-func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate) (bool, *restrictionStructures.RestrictionTemplate) {
+func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate) (bool, *restrictionStructures.RestrictionTemplate, *restrictionStructures.RestrictionAuditContext) {
 	allowed := true
+	var restictionAuditData *restrictionStructures.RestrictionAuditContext
+	restictionAuditData = nil
 
 	if policy.Type == "NO_RESTRICTION_TYPE" {
 		allowed = true
@@ -42,16 +44,21 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 						"{ErrorBody-1}":  "Access to this resource on this server is denied.",
 						"{ErrorBody-2}":  "Your connected network <span style=\"font-size: 2vh;\">(" + requestIP[0] + ")</span> which is not an whitelisted network",
 					}
+					restictionAuditData = &restrictionStructures.RestrictionAuditContext{
+						RestrictionType: policy.Type,
+						Details:         "User tried to access resource with restricted network: " + requestIP[0],
+					}
+
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				}
 			}
 		case "TIME":
 			{
-				fmt.Println("TIME")
+				var accessTime string
 				if len(policy.Config) != 3 {
 					allowed = false
 				} else {
-					allowed = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl)
+					allowed, accessTime = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl)
 
 					if !allowed {
 						context := map[string]string{
@@ -60,26 +67,38 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 							"{ErrorBody-1}":  "You are not Allowed to Access this resource in this time period.",
 							"{ErrorBody-2}":  "Allowed Time Period :&nbsp;<code style=\"color: red\">" + policy.Config[0] + " to " + policy.Config[1] + " (" + policy.Config[2] + ")</code>",
 						}
+
+						restictionAuditData = &restrictionStructures.RestrictionAuditContext{
+							RestrictionType: policy.Type,
+							Details:         "User tried to access resource in restricted time: " + accessTime,
+						}
+
 						resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 
 					}
 				}
 			}
-		
+
 		case "COUNTRY_BASED_RESTRICT":
 			{
+				var accessLocation string
 				requestIP := strings.Split(utility.GetClientIp(flow), ":")
 				accessControl := false
-				if policy.AccessControl == "allow"{
+				if policy.AccessControl == "allow" {
 					accessControl = true
 				}
-				allowed = countryBasedRestriction.EvaluateRestriction(requestIP[0], policy.Config, accessControl)
+				allowed, accessLocation = countryBasedRestriction.EvaluateRestriction(requestIP[0], policy.Config, accessControl)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
 						"{ErrorMessage}": "Access Forbidden",
 						"{ErrorBody-1}":  "You are not Allowed to Access this resource",
 						"{ErrorBody-2}":  "<code style=\"color: red\">You are currently not in the whitelisted Location.<br>Please contact your system administrator for access to this resource. </code>",
+					}
+
+					restictionAuditData = &restrictionStructures.RestrictionAuditContext{
+						RestrictionType: policy.Type,
+						Details:         "User tried to access from restricted location: " + accessLocation,
 					}
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				}
@@ -96,14 +115,17 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 						"{ErrorBody-1}":  "Access to this resource on this server is denied.",
 						"{ErrorBody-2}":  "<code style=\"color: red\">You are not allowed to download or export this resource.<br>Please contact your system administrator for access to this resource. </code>",
 					}
+
+					restictionAuditData = &restrictionStructures.RestrictionAuditContext{
+						RestrictionType: policy.Type,
+						Details:         "User tried to download file: " + "BLOCKED",
+					}
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				}
 			}
 
 		default:
 			{
-				fmt.Println("default")
-
 				context := map[string]string{
 					"{ErrorCode}":    "403",
 					"{ErrorMessage}": "Access Forbidden",
@@ -127,15 +149,20 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 						"{ErrorBody-1}":  "Access to this resource on this server is denied.",
 						"{ErrorBody-2}":  "<code style=\"color: red\">You are not allowed to download or export this resource.<br>Please contact your system administrator for access to this resource. </code>",
 					}
+
+					restictionAuditData = &restrictionStructures.RestrictionAuditContext{
+						RestrictionType: policy.Type,
+						Details:         "User tried to download file: " + "BLOCKED",
+					}
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context, IsBodyInjection: false}
 				}
 			}
 
 		case "FILE_FORMAT_RESTRICT":
 			{
-				fmt.Println("FILE_FORMAT_RESTRICT")
+				var fileFormatDownloaded string
 
-				allowed = fileTypeBasedRestriction.DownloadFileTypeRestrictionHandler(policy.Config, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"))
+				allowed, fileFormatDownloaded = fileTypeBasedRestriction.DownloadFileTypeRestrictionHandler(policy.Config, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"))
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -143,6 +170,12 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 						"{ErrorBody-1}":  "Access to this resource on this server is denied.",
 						"{ErrorBody-2}":  "<code style=\"color: red\">You are not allowed to download this resource.<br>Please contact your system administrator for access to this resource. </code>",
 					}
+
+					restictionAuditData = &restrictionStructures.RestrictionAuditContext{
+						RestrictionType: policy.Type,
+						Details:         "User tried to download file of format: " + fileFormatDownloaded,
+					}
+
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context, IsBodyInjection: false}
 				}
 			}
@@ -164,15 +197,13 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 
 		default:
 			{
-				fmt.Println("default")
-
 				allowed = true
 				resultRestrictionTemplate = nil
 			}
 		}
 	}
 
-	return allowed, resultRestrictionTemplate
+	return allowed, resultRestrictionTemplate, restictionAuditData
 }
 
 func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) (bool, *restrictionStructures.RestrictionTemplate) {
@@ -193,12 +224,12 @@ func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperat
 		return isRestrictedApplication.Access, isRestrictedApplication.Template
 	}
 
-	isBlockedApplication := checkApplicationInBlockedList(parsedJwtToken, appName)
+	isBlockedApplication := checkApplicationInBlockedList(flow, parsedJwtToken, appName, casbApp)
 	if isBlockedApplication.AppFound == true {
 		return isBlockedApplication.Access, isBlockedApplication.Template
 	}
 
-	isAllowedApplication := checkApplicationInAllowedList(parsedJwtToken, appName)
+	isAllowedApplication := checkApplicationInAllowedList(flow, parsedJwtToken, appName, casbApp)
 	if isAllowedApplication.AppFound == true {
 		return isAllowedApplication.Access, isAllowedApplication.Template
 	}
