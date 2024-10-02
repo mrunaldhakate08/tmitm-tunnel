@@ -34,7 +34,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			}, "Access is restricted for the application.")
 		}
 		if RestrictionTemplate == nil {
-			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact you system administrator"}`)
+			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact your system administrator"}`)
 			response := proxy.Response{
 				StatusCode: 403,
 				Header:     http.Header{},
