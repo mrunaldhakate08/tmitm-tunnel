@@ -16,9 +16,16 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 		{
 			if flowType == "request" {
 				casbAccess, auditContext = customizedAtlassianRequestRestrictionController(flow, parsedToken, appName)
-
 			} else if flowType == "response" {
 				casbAccess, auditContext = customizedAtlassianResponseRestrictionController(flow, parsedToken, appName)
+			}
+		}
+	case "office365":
+		{
+			if flowType == "request" {
+				casbAccess, auditContext = customizedOffice365RequestRestrictionController(flow, parsedToken, appName)
+			} else if flowType == "response" {
+				casbAccess, auditContext = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName)
 			}
 		}
 	default:

@@ -22,6 +22,7 @@ type ProxyToken struct {
 	AppConfig                  *ApplicationConfig     `json:"app-config,omitempty"`
 	AppType                    *ApplicationType       `json:"application-type,omitempty"`
 	AtlassianCustomRestriction *AtlassianCustomPolicy `json:"atlassian-custom-restriction"`
+	Office365CustomRestriction *Office365CustomPolicy `json:"office365-custom-restriction"`
 	Expiry                     int64                  `json:"exp"`
 }
 
@@ -54,6 +55,15 @@ type AtlassianCustomPolicy struct {
 	Confluence AtlassianConfluence `json:"confluence,omitempty"`
 }
 
+type Office365CustomPolicy struct {
+	Onedrive   Office365CopyAndDeletePolicy `json:"onedrive,omitempty"`
+	Sharepoint Office365CopyAndDeletePolicy `json:"sharepoint,omitempty"`
+}
+
+type Office365CopyAndDeletePolicy struct {
+	DisableFileCopy   bool `json:"disable_file_copy,omitempty"`
+	DisableFileDelete bool `json:"disable_file_delete,omitempty"`
+}
 type AtlassianJira struct {
 	ProjectAccess AtlassianJiraProject `json:"project_access,omitempty"`
 }

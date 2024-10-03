@@ -31,7 +31,7 @@ const app_constants = {
         mo_scap_email_cookie_name:"MO_EMAIL",
         app_login_endpoint:"/login.srf",
         app_logout_endpoint:"/logout",
-        app_domainlist:"*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com"
+        app_domainlist:"*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com|*svc.ms"
     },
     google:{
         mo_proxy_token_name :"MOPROXYTOKEN-GOOGLE",
