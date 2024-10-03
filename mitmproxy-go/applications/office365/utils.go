@@ -12,6 +12,7 @@ var applicationPaths = map[string]string{
 	"outlook":    "outlook",
 	"live":       "onedrive",
 	"mediap":     "onedrive",
+	"graph.microsoft": "onedrive",
 }
 
 var office365Patterns = map[string]*regexp.Regexp{
