@@ -37,7 +37,6 @@ func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jw
 			{
 				resultRestriction.AppFound = true
 				resultRestriction.Access = false
-				resultRestriction.Template = nil
 				auditData = &restrictionStructures.RestrictionAuditContext{
 					Details:         "Un-Authorized try to make copy of file in : " + appName,
 					RestrictionType: "OFFICE365_CUSTOM_COPY_FILE_RESTRICTION",
@@ -47,7 +46,6 @@ func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jw
 			{
 				resultRestriction.AppFound = true
 				resultRestriction.Access = false
-				resultRestriction.Template = nil
 				auditData = &restrictionStructures.RestrictionAuditContext{
 					Details:         "Un-Authorized try to make deletion of file in : " + appName,
 					RestrictionType: "OFFICE365_CUSTOM_DELETE_FILE_RESTRICTION",
