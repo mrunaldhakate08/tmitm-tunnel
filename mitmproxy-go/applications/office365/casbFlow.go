@@ -34,11 +34,14 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			}, "Access is restricted for the application.")
 		}
 		if strings.Contains(flow.Request.Header.Get("Accept"), "application/json") {
-			flow.Response = &proxy.Response{
+			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`)
+			response := proxy.Response{
 				StatusCode: 403,
-				Header:     http.Header{"Content-Type": []string{"application/json; charset=UTF-8"}},
-				Body:       []byte(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`),
+				Header:     http.Header{},
+				Body:       []byte(bodyContent),
 			}
+			flow.Response = &response
+			flow.Response.Header.Set("Content-Type", "application/json; charset=UTF-8")
 			return
 		}
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
