@@ -37,7 +37,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			flow.Response = &proxy.Response{
 				StatusCode: 403,
 				Header:     http.Header{"Content-Type": []string{"application/json; charset=UTF-8"}},
-				Body:       []byte(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange"}`),
+				Body:       []byte(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`),
 			}
 			return
 		}
