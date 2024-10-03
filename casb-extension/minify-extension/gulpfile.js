@@ -1,5 +1,6 @@
 const gulp = require('gulp');
 const uglify = require('gulp-uglify');
+var clean = require('gulp-clean');
 
 const srcPacScriptFile='../service-workers/proxy.js'
 const pacScriptFile='../build/service-workers'
@@ -16,6 +17,11 @@ const jsFiles=['../**/*.js','../**/**/*.js',
     '!'+extMinifyDir
 ]
 
+//remove existing build-dir
+gulp.task('remove-build', function() {
+    return gulp.src('../build/', { read: false, allowEmpty: true })
+        .pipe(clean({force: true}));
+});
 
 gulp.task('pack-js', function(){
     return gulp.src(jsFiles)
@@ -38,5 +44,4 @@ gulp.task('add-resources', function() {
     .pipe(gulp.dest(resourcesFiles));
 })
 
-
-gulp.task('default', gulp.series('pack-js','add-pacscript','add-manifest','add-resources'));
+gulp.task('default', gulp.series('remove-build','pack-js','add-pacscript','add-manifest','add-resources'));

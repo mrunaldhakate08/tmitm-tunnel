@@ -110,17 +110,12 @@ function getAllCookieStores() {
 }
 
 //get the sesssion status by reading cookies
-function checkifCookieExists(store_id, domain_name, cookie_name) {
+function checkIfCookieExists(store_id, domain_name, cookie_names) {
   return new Promise((resolve) => {
-    let proxy_token_exists = false
     chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function (cookies) {
-      for (var i = 0; i < cookies.length; i++) {
-        if (cookies[i].name == cookie_name) {
-          proxy_token_exists = true;
-          break;
-        }
-      }
-      resolve(proxy_token_exists);
+      const cookie_map = new Map(cookies.map(cookie => [cookie.name, true]));
+      const cookies_exists = cookie_names.every(cookie_name => cookie_map.has(cookie_name));
+      resolve(cookies_exists);
     });
   });
 }
@@ -271,5 +266,86 @@ function UpdateSessionStatus(sessionStat) {
     }, function () {
       resolve();
     });
+  });
+}
+
+
+/*
+Combine domain regex for all the applications.
+*/
+function getAppUriRegex(config){
+  let domainLists = [];
+  for (let app in config) {
+    if (config[app].app_domainlist) {
+      domainLists.push(config[app].app_domainlist);
+    }
+  }
+  return domainLists;
+}
+
+
+function wildcardToRegex(wildcard) {
+  return new RegExp(wildcard
+      .replace(/\./g, '\\.')
+      .replace(/\*\*/g, '.*')
+      .replace(/\*/g, '[^/]*')
+  );
+}
+
+
+/*
+Sync the extension config in storage with the defined extension config. 
+*/
+function syncExtConfigApplicationKeys(configToSet, config){
+  for (let appname in config) {
+    console.log("syncExtConfigApplicationKeys", appname);
+    if (!configToSet.hasOwnProperty(appname)) {
+      console.log("updating config", appname);
+      configToSet[appname] = config[appname];
+    }
+  }
+
+  for (let appname in configToSet) {
+    if (!config.hasOwnProperty(appname)) {
+      delete configToSet[appname];
+    }
+  }
+  return configToSet;
+}
+
+
+
+function createGlobalCasbUris(){
+  var casbDomainList={};
+  var appSpecifyDomainList = {};
+  var allAppDomainList = [];
+  for (const application in app_constants){
+    var applicationDomainList = appendApplicationUris(application,allAppDomainList)
+    if(applicationDomainList.length>0){
+      appSpecifyDomainList[application] = applicationDomainList
+    }
+  }
+  casbDomainList['allAppDomains'] = allAppDomainList
+  casbDomainList['appSpecificDomains'] = appSpecifyDomainList;
+  return casbDomainList;
+}
+
+
+function appendApplicationUris(applicationName,globalDomainList){
+  var applicationDomains = [];
+  const domainArray = app_constants[applicationName].app_domainlist?.split('|');
+  domainArray?.forEach(domain => {
+    var regexUri = `*://${domain.replace('*', '*.')}/*`;
+    globalDomainList.push(regexUri);
+    applicationDomains.push(regexUri);
+  });
+  return applicationDomains;
+}
+
+function setCasbUris(casbUris){
+  storage.set({
+    "casbUris": casbUris,
+  }, function () {
+    console.log("Casb Uri updated in storage")
   });
 }
