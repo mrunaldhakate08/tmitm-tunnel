@@ -1,9 +1,10 @@
 mongoDbConfig:
-  mongoDbProtocol: mongodb://
+  mongoDbProtocol: mongodb
   mongoDbUsername: node
   mongoDbPassword: password
-  mongoDbURI: localhost:27017
+  mongoDbURI: localhost
   mongoDbTlsMethod: false
   mongoDbTlsFilePath: fds
   mongoDbName: reverseproxy
   mongoTimeOutConnection: 10000 # connection time in ms
+

@@ -5,14 +5,15 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
-	log "github.com/sirupsen/logrus"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
-	"go.mongodb.org/mongo-driver/mongo/readpref"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/utility"
 	"os"
+
+	log "github.com/sirupsen/logrus"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/mongo/readpref"
 )
 
 var Client *mongo.Client
@@ -27,7 +28,7 @@ var (
 	dbName               = envConfig.RetrieveMongoDbConfig().MongoDbName
 	dbConnectionProtocol = envConfig.RetrieveMongoDbConfig().MongoDbProtocol
 	clusterEndpoint      = envConfig.RetrieveMongoDbConfig().MongoDbURI
-	dbConnectionString   = "%s%s:%s@%s/%s?%s"
+	dbConnectionString   = "%s://%s:%s@%s:%s/%s?%s"
 	timeOutConnection    = "/?timeoutMS=" + envConfig.RetrieveMongoDbConfig().MongoTimeOutConnection
 	queryStringTls       = "&tls=true&replicaSet=rs0&readpreference=secondaryPreferred&retryWrites=false"
 
@@ -39,7 +40,9 @@ var (
 func EstablishConnection() {
 	funcName := "func EstablishConnection()"
 	var clientSetup *mongo.Client
-	connectionURI := fmt.Sprintf(dbConnectionString, dbConnectionProtocol, username, password, clusterEndpoint, dbName, timeOutConnection)
+	connectionURI := fmt.Sprintf("%s://%s:%s@%s:%s/%s?%s", dbConnectionProtocol, username, password, clusterEndpoint, "27017", dbName, timeOutConnection)
+	// fmt.Println("MongoDB Connection URI:", connectionURI)
+
 	if envConfig.RetrieveMongoDbConfig().MongoDbTlsMethod == true {
 		connectionURI += queryStringTls
 		var err error
@@ -56,7 +59,7 @@ func EstablishConnection() {
 		clientSetup, err = mongo.Connect(context.TODO(), options.Client().ApplyURI(connectionURI))
 		if err != nil {
 			server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, err.Error(), "Error occurred while connecting to mongodb TLS cluster")
-			os.Exit(1)
+			os.Exit(1) //THis part is throwing error
 		} else {
 			go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Connection established with  mongodb cluster")
 		}
