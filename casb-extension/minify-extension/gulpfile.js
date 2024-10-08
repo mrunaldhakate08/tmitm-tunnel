@@ -1,6 +1,6 @@
 const gulp = require('gulp');
 const uglify = require('gulp-uglify');
-var clean = require('gulp-clean');
+const clean = require('gulp-clean');
 
 const srcPacScriptFile='../service-workers/proxy.js'
 const pacScriptFile='../build/service-workers'

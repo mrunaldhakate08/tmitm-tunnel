@@ -1,6 +1,6 @@
 
 const storage = chrome.storage.local;
-importScripts('./../application-constants/extension-config.js')
+importScripts('./migration-scripts/migration.js');
 importScripts('./../application-constants/application-properties.js')
 importScripts('./listeners.js')
 importScripts('./worker.js');
@@ -11,16 +11,6 @@ importScripts('./webrequest-listeners/default-listener.js');
 importScripts('./webrequest-listeners/custom-listeners/shopify-listener.js');
 
 var moCasbUris;
-
-// Defining the Initial values for the extension configuration
-storage.get("moExtensionConfig", function (conf) {
-  if (conf.moExtensionConfig == undefined) {
-    storage.set({ moExtensionConfig: extensionConfig }, () => {
-      console.log('Configuration updated.');
-    });
-  }
-});
-
 
 
 //disable proxy if extension is turned off
@@ -176,9 +166,18 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
     storage.get("moExtensionConfig", function (conf) {
-      const extConfig = conf.moExtensionConfig ? syncExtConfigApplicationKeys(conf.moExtensionConfig, extensionConfig) : extensionConfig;
-      storage.set({ moExtensionConfig: extConfig }, () => {
-        console.log('Configuration updated.');
+      
+      //get previously loaded configurations if migration is enabled
+      if(isMigrationRequired)
+        prevExtConfig=JSON.parse(JSON.stringify(conf.moExtensionConfig));
+
+      updatedConfig =  syncExtConfig(conf.moExtensionConfig, app_constants);
+
+      //handle migration if changes in keys
+      isMigrationRequired && handleShopifyNonPlusMigration(prevExtConfig,updatedConfig)
+      
+      storage.set({ moExtensionConfig: updatedConfig }, () => {
+        console.log('Configuration updated.',updatedConfig);
       });
     });
     moCasbUris = createGlobalCasbUris();

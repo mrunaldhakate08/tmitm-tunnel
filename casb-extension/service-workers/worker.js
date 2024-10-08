@@ -298,10 +298,11 @@ Sync the extension config in storage with the defined extension config.
 */
 function syncExtConfigApplicationKeys(configToSet, config){
   for (let appname in config) {
-    console.log("syncExtConfigApplicationKeys", appname);
     if (!configToSet.hasOwnProperty(appname)) {
-      console.log("updating config", appname);
       configToSet[appname] = config[appname];
+    }
+    else{
+      typeof config[appname] =="object" && syncExtConfigApplicationKeys( configToSet[appname],config[appname]);
     }
   }
 
@@ -311,6 +312,57 @@ function syncExtConfigApplicationKeys(configToSet, config){
     }
   }
   return configToSet;
+}
+
+function addKeyToConfig(appConfigurtionSettings, extConfig){
+  
+  appConfigurtionSettings.forEach(appConfigSettings => {
+    
+    if(appConfigSettings.additional_app_configurations){
+      let subconfig={}
+      addKeyToConfig(appConfigSettings.additional_app_configurations,subconfig);
+      subconfig["enable"] = false;
+      extConfig[appConfigSettings.id] = subconfig;
+    }else{
+      if(appConfigSettings.type == "toggle") 
+        extConfig[appConfigSettings.id] = {"enable":false};
+
+      if(appConfigSettings.type == "textbox") 
+        extConfig[appConfigSettings.id] = "";
+    }
+  });
+}
+
+
+function createExtConfig(applicationMetadata){
+  var extConfigurations ={};
+  for (app in applicationMetadata){
+    configs = applicationMetadata[app]?.app_configurations_settings;
+    if (configs)
+      addKeyToConfig(configs, extConfigurations);
+    
+  }
+
+  //add extension state configs
+  var extState ={};
+  extState["selected_os"] = "default";
+  extState["organization_policy_config"] = {"is_fetched":"default","doamin":"default"};
+  extState["is_extension_enabled"] = false;
+
+  extConfigurations["state"] = extState;
+
+  return extConfigurations;
+}
+
+
+function syncExtConfig(storageMoExtConfig, applicationMetadata){
+  extensionConfig = createExtConfig(applicationMetadata); 
+
+  if(!storageMoExtConfig){ 
+    return extensionConfig;
+  }
+
+  return syncExtConfigApplicationKeys(storageMoExtConfig,extensionConfig);
 }
 
 

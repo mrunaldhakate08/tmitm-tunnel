@@ -308,10 +308,6 @@ function LoadPolicyConfig(){
         var attrs = attr.split('.');
         if(attrs.length ==1){
             
-            // Map shopify_non_plus.sso key in extension to shopify_non_plus_checkbox
-            if(attrs[0]=="shopify_non_plus" && conf.moExtensionConfig[attrs[0]]["sso"] != undefined){
-                toggle.checked = conf.moExtensionConfig[attrs[0]]["sso"].enable
-            }
             if(conf.moExtensionConfig[attrs[0]] != undefined && conf.moExtensionConfig[attrs[0]].enable ==true){
                 toggle.checked =true;
             }
@@ -335,11 +331,7 @@ function setPolicyConfig(){
     var configSettings={}
     document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
         var attr = toggle.getAttribute('id');
-        
-        // Map enabling shopify_non_plus to shopify_non_plus.sso checkbox
-        if(attr === "shopify_non_plus"){
-            attr = "shopify_non_plus.sso"
-        }
+    
         configSettings[attr]=toggle.checked;
     })
     configSettings['shopify_non_plus.sso_url']=document.getElementById('shopify_non_plus.sso_url').value;
