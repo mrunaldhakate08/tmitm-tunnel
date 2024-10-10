@@ -1,7 +1,6 @@
 package office365
 
 import (
-	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
@@ -25,6 +24,7 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"jwtToken": jwtToken,
 		}, err.Error(), "Invalid JWT Access token found in the request.")
+
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
 			"{ErrorMessage}": "Un-Authorized Access",
@@ -37,10 +37,6 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 	} else {
 		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 		rcuid := server_log_recorder.GetRcuidValue(flow)
-		fmt.Println("-------------------UUID for office365------------------")
-		fmt.Println(flow.Request.Header)
-		fmt.Println("-------------------RCUID------------------")
-		fmt.Println(rcuid)
 
 		switch webCycleType {
 		case "request":
@@ -58,7 +54,7 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	funcName := " requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken)"
+	funcName := "requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 
 	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 		"cycle": "request",
@@ -89,18 +85,23 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 	}
 
 	if flow.Request.URL.Host == "login.microsoftonline.com" && strings.HasPrefix(flow.Request.URL.Path, "/login.srf") {
+		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"cycle": "request",
+		}, "Office365 SAML Request Modifier flow initiated.")
+
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+		"cycle": "request",
+	}, "Office365 CASB Request flow initiated.")
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	funcName := "responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken)"
-	// uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
-	// rcuid := server_log_recorder.GetRcuidValue(flow)
+	funcName := "responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 		"cycle": "response",
-	}, "Office365 Response flow initiated.")
+	}, "Office365 CASB Response flow initiated.")
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 }

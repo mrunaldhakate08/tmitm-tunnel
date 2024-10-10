@@ -8,4 +8,4 @@ server:
   serverLoggerConstant: server-log
   enableDebuggingMode: false
   bypassDatabaseSessionCheck: true
-  reverseProxyHost: https://local.miniorange.net
+  reverseProxyHost: https://testproxy.miniorange.net

@@ -14,9 +14,9 @@ var (
 	filePath    = utility.GetWorkingDirectory() + "/applications/applicationCustomResponseHandler"
 )
 
-func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string,uuid string,rcuid string) {
+func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string, uuid string, rcuid string) {
 	funcName := "func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string)"
-   
+
 	// Read the file into a byte slice
 	data, err := ioutil.ReadFile(templatePath)
 	if err != nil {
@@ -30,7 +30,7 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 	bodyContent := string(data)
 
 	//Replace the values in error template
-	bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap)
+	bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap, uuid, rcuid)
 
 	// Create a new response
 	response := proxy.Response{

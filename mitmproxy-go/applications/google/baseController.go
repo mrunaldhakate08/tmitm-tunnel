@@ -13,7 +13,7 @@ import (
 )
 
 func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
-
+	funcName := "BaseControllerGoogle(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().GoogleAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
@@ -21,6 +21,9 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 	if err != nil {
 		jwtToken = nil
 		fmt.Println("JWt error: ", err)
+		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"jwtToken": jwtToken,
+		}, err.Error(), "Invalid JWT Access token found in the request.")
 
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
@@ -34,7 +37,7 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 	} else {
 		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 		rcuid := server_log_recorder.GetRcuidValue(flow)
-		
+
 		switch webCycleType {
 		case "request":
 			{
@@ -52,12 +55,24 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	funcName := " requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+		"cycle": "request",
+	}, "Google Request flow initiated.")
+
 	if (flow.Request.URL.Host == "accounts.google.com" || flow.Request.URL.Host == "www.google.com") && flow.Request.Method == http.MethodPost && loginCondition(flow) {
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
-	HandleCASBRequest(flow, jwtToken, uuid, rcuid) // Pass UUID and RCUID here if needed
+	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	HandleCASBResponse(flow, jwtToken, uuid, rcuid) // Pass UUID and RCUID here if needed
+	funcName := "responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+
+	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+		"cycle": "response",
+	}, "Google CASB Response flow initiated.")
+
+	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 }

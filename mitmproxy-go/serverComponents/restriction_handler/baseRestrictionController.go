@@ -239,7 +239,7 @@ func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperat
 	return true, nil
 }
 
-func getCasbApplicationSignInUrl(casbApp string) string {
+func getCasbApplicationSignInUrl(casbApp string) string {	
 	switch casbApp {
 	case "shopify":
 		{

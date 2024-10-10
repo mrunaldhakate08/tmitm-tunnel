@@ -54,7 +54,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	appName := ""
 
 	isAtlassianBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.atlassian\.net$`)
@@ -64,7 +64,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	nonce := utility.GetApplicationNonce(flow, "atlassian", uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
-
+	
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "atlassian", uuid, rcuid)
 	if !access {
 		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
@@ -117,9 +117,9 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		}, "Initiating SAML decryption process.")
 	}
 
-	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse")
+	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
-		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10)
+		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
 			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
 				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
@@ -127,7 +127,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 				}, err.Error(), "Error occurred in partitioning SAML.")
 			}
 		}
-		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4)
+		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4, uuid, rcuid)
 		if err != nil {
 			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
 				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{

@@ -19,7 +19,6 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 	rcuid := server_log_recorder.GetRcuidValue(flow)
 	if err != nil {
-		jwtToken = nil
 
 		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"jwtToken": jwtToken,
@@ -34,6 +33,7 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
+
 	} else {
 		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 		rcuid := server_log_recorder.GetRcuidValue(flow)
@@ -85,7 +85,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-		"cycle": "request",
+		"cycle": "response",
 	}, "Atlassian CASB Response flow initiated.")
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)

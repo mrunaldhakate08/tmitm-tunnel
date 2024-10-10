@@ -1,7 +1,6 @@
 package shopify
 
 import (
-	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
@@ -69,13 +68,15 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
+
 	} else {
 		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 		rcuid := server_log_recorder.GetRcuidValue(flow)
-		fmt.Println("---------------UUID for shopify---------------")
-		fmt.Println(flow.Request.Header)
-		fmt.Println("-------------------RCUID------------------")
-		fmt.Println(rcuid)
+
+		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"jwtToken": jwtToken,
+		}, "Shopify CASB flow initiated.")
+
 		switch webCycleType {
 		case "request":
 			{
