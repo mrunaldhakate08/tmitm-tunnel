@@ -1,14 +1,15 @@
 package shopify
 
 import (
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/storage/mongoDb/mongoDbQueries"
 	"mitmproxy-go/utility"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
@@ -27,7 +28,7 @@ func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, 
 			"groupPassword": "****************",
 		}, "Retrieved the groupEmail and groupPassword.")
 
-		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "account[email]", groupEmail)
+		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "account[email]", groupEmail, uuid, rcuid)
 		if update {
 			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
 				"groupEmail": groupEmail,
@@ -39,7 +40,7 @@ func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, 
 			}, "Error occurred in updating the group Email.", "Invalid group ID received in token to fetch mapped email or 'account[email]' form field name is changed.")
 		}
 
-		updatedValue, update = utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", groupPassword)
+		updatedValue, update = utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", groupPassword, uuid, rcuid)
 		if update {
 			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{}, "Group Password has been successfully updated.")
 			flow.Request.Body = []byte(updatedValue)

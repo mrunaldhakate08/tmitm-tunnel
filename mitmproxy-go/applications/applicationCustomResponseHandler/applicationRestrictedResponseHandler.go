@@ -14,9 +14,9 @@ var (
 	filePath    = utility.GetWorkingDirectory() + "/applications/applicationCustomResponseHandler"
 )
 
-func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string) {
+func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string,uuid string,rcuid string) {
 	funcName := "func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string)"
-
+   
 	// Read the file into a byte slice
 	data, err := ioutil.ReadFile(templatePath)
 	if err != nil {

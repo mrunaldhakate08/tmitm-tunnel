@@ -2,8 +2,9 @@ package jwtOperations
 
 import (
 	"fmt"
-	"github.com/go-jose/go-jose/v3/jwt"
 	"time"
+
+	"github.com/go-jose/go-jose/v3/jwt"
 )
 
 // ParseJWTToken parses a JWT token string and returns the claims.

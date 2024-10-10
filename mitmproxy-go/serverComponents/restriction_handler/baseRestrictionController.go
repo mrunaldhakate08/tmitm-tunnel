@@ -17,7 +17,7 @@ import (
 	"strings"
 )
 
-func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate) (bool, *restrictionStructures.RestrictionTemplate, *restrictionStructures.RestrictionAuditContext) {
+func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate, *restrictionStructures.RestrictionAuditContext) {
 	allowed := true
 	var restictionAuditData *restrictionStructures.RestrictionAuditContext
 	restictionAuditData = nil
@@ -36,7 +36,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				if policy.AccessControl == "allow" {
 					accessControl = true
 				}
-				allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0])
+				allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0], uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -58,7 +58,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				if len(policy.Config) != 3 {
 					allowed = false
 				} else {
-					allowed, accessTime = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl)
+					allowed, accessTime = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl, uuid, rcuid)
 
 					if !allowed {
 						context := map[string]string{
@@ -87,7 +87,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				if policy.AccessControl == "allow" {
 					accessControl = true
 				}
-				allowed, accessLocation = countryBasedRestriction.EvaluateRestriction(requestIP[0], policy.Config, accessControl)
+				allowed, accessLocation = countryBasedRestriction.EvaluateRestriction(requestIP[0], policy.Config, accessControl, uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -107,7 +107,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		case "FILE_RESTRICT":
 			{
 				fmt.Println("FILE_RESTRICT")
-				allowed = preventAccessFiles.PreventExportAndDownload(flow, "request", casbApp)
+				allowed = preventAccessFiles.PreventExportAndDownload(flow, "request", casbApp, uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -141,7 +141,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		case "FILE_RESTRICT":
 			{
 				fmt.Println("FILE_RESTRICT")
-				allowed = preventAccessFiles.PreventExportAndDownload(flow, "response", casbApp)
+				allowed = preventAccessFiles.PreventExportAndDownload(flow, "response", casbApp, uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -162,7 +162,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 			{
 				var fileFormatDownloaded string
 
-				allowed, fileFormatDownloaded = fileTypeBasedRestriction.DownloadFileTypeRestrictionHandler(policy.Config, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"))
+				allowed, fileFormatDownloaded = fileTypeBasedRestriction.DownloadFileTypeRestrictionHandler(policy.Config, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"), uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -183,7 +183,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		case "CLIPBOARD_RESTRICT":
 			{
 				allowed = true
-				bodyBytes := clipboardRestriction.InjectionBytes(policy, flow)
+				bodyBytes := clipboardRestriction.InjectionBytes(policy, flow, uuid, rcuid)
 				if resultRestrictionTemplate == nil {
 					// Initialize the BodyInjection array before appending data
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
@@ -206,33 +206,33 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 	return allowed, resultRestrictionTemplate, restictionAuditData
 }
 
-func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) (bool, *restrictionStructures.RestrictionTemplate) {
+func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate) {
 	if appName == "" {
-		completeAppRestrictionRestriction := checkCompleteApplicationRestriction(flow, parsedJwtToken, flowType, casbApp)
+		completeAppRestrictionRestriction := checkCompleteApplicationRestriction(flow, parsedJwtToken, flowType, casbApp, uuid, rcuid)
 		if completeAppRestrictionRestriction.AppFound == true {
 			return completeAppRestrictionRestriction.Access, completeAppRestrictionRestriction.Template
 		}
 	}
-	isCustomizedCasbRestrictedApplication := customizedCasbRestriction.RestrictionBaseController(flow, parsedJwtToken, appName, flowType, casbApp)
+	isCustomizedCasbRestrictedApplication := customizedCasbRestriction.RestrictionBaseController(flow, parsedJwtToken, appName, flowType, casbApp, uuid, rcuid)
 	if isCustomizedCasbRestrictedApplication != nil && isCustomizedCasbRestrictedApplication.AppFound == true {
 		return isCustomizedCasbRestrictedApplication.Access, isCustomizedCasbRestrictedApplication.Template
 	}
-	isCustomApplication := checkApplicationInCustomRestrictedList(flow, parsedJwtToken, appName, flowType, casbApp)
+	isCustomApplication := checkApplicationInCustomRestrictedList(flow, parsedJwtToken, appName, flowType, casbApp, uuid, rcuid)
 	if isCustomApplication.AppFound == true {
 		return isCustomApplication.Access, isCustomApplication.Template
 	}
 
-	isRestrictedApplication := checkApplicationInRestrictedList(flow, parsedJwtToken, appName, flowType, casbApp)
+	isRestrictedApplication := checkApplicationInRestrictedList(flow, parsedJwtToken, appName, flowType, casbApp, uuid, rcuid)
 	if isRestrictedApplication.AppFound == true {
 		return isRestrictedApplication.Access, isRestrictedApplication.Template
 	}
 
-	isBlockedApplication := checkApplicationInBlockedList(flow, parsedJwtToken, appName, casbApp)
+	isBlockedApplication := checkApplicationInBlockedList(flow, parsedJwtToken, appName, casbApp, uuid, rcuid)
 	if isBlockedApplication.AppFound == true {
 		return isBlockedApplication.Access, isBlockedApplication.Template
 	}
 
-	isAllowedApplication := checkApplicationInAllowedList(flow, parsedJwtToken, appName, casbApp)
+	isAllowedApplication := checkApplicationInAllowedList(flow, parsedJwtToken, appName, casbApp, uuid, rcuid)
 	if isAllowedApplication.AppFound == true {
 		return isAllowedApplication.Access, isAllowedApplication.Template
 	}

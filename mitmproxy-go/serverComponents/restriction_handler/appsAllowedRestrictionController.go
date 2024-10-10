@@ -2,13 +2,13 @@ package restrictionHandler
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/jwt_operations"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services/grpcService"
 	"mitmproxy-go/utility"
 )
 
-func checkApplicationInAllowedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, casbApp string) *restrictionStructures.CasbAppAccess {
+func checkApplicationInAllowedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
 	for i := 0; i < len(parsedToken.AppConfig.AppsAllowed); i++ {
 		if appName == parsedToken.AppConfig.AppsAllowed[i] {
 			if parsedToken.Auditing {

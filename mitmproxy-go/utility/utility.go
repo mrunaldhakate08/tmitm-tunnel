@@ -2,8 +2,6 @@ package utility
 
 import (
 	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"log"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
@@ -12,6 +10,9 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func GetWorkingDirectory() string {
@@ -88,7 +89,7 @@ func ConvertStringToObjectId(objectId string) primitive.ObjectID {
 	return objectID
 }
 
-func UpdateQueryParam(encodedStr, key, newValue string) (string, bool) {
+func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid string) (string, bool) {
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"mitmproxy-go/apiHandlers"
 	_ "mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/access_log_stream"
@@ -37,7 +36,6 @@ func main() {
 
 	// Launch Healthcheck for the CASB Server
 	go serverHealthCheckHandlers.StartHealthCheckService()
-	fmt.Println("Logs")
 	// Launching the MITM service
 	serverConfig.LaunchMitmServer(config, certificateAuthority)
 

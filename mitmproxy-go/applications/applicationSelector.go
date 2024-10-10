@@ -1,6 +1,7 @@
 package applications
 
 import (
+	"fmt"
 	"mitmproxy-go/applications/atlassian"
 	deafult_application "mitmproxy-go/applications/default_application"
 	"mitmproxy-go/applications/google"
@@ -13,6 +14,8 @@ import (
 func ApplicationSelectorRequest(flow *proxy.Flow) {
 
 	applicationType := getApplicationType(flow.Request.URL.Host)
+	fmt.Println("Application Type Detected: ", applicationType)
+
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
 		{
