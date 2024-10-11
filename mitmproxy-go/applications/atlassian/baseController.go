@@ -1,7 +1,6 @@
 package atlassian
 
 import (
-	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
@@ -20,6 +19,7 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 	rcuid := server_log_recorder.GetRcuidValue(flow)
 	if err != nil {
 
+		jwtToken = nil
 		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"jwtToken": jwtToken,
 		}, err.Error(), "Invalid JWT Access token found in the request.")
@@ -35,17 +35,10 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 
 	} else {
-		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
-		rcuid := server_log_recorder.GetRcuidValue(flow)
 
 		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"jwtToken": jwtToken,
 		}, "Atlassian CASB flow initiated.")
-
-		fmt.Println("---------------UUID for atlassian---------------")
-		fmt.Println(flow.Request.Header)
-		fmt.Println("-------------------RCUID------------------")
-		fmt.Println(rcuid)
 
 		switch webCycleType {
 		case "request":

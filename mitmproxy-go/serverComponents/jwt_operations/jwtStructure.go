@@ -6,12 +6,10 @@ import (
 
 var AccessKeyJWT = envConfig.RetrieveAuthConfig().JwtSigningKey
 
-// var uuid = "jwtOperations"
-// var rcuid = "jwtOperations"
+var uuid = "jwtOperations"
+var rcuid = "jwtOperations"
 
 type ProxyToken struct {
-	// UUID                       string                 `json:"uuid"`
-	// RCUID                      string                 `json:"rcuid"`
 	Organization               string                 `json:"organization,omitempty"`
 	Email                      string                 `json:"email,omitempty"`
 	GroupId                    string                 `json:"group-id,omitempty"`

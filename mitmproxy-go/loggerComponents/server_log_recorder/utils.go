@@ -26,6 +26,7 @@ func GetUuidValue(flow *proxy.Flow, userId string) string {
 		return cookieValue
 	} else {
 		flow.Request.Header.Set("MOUUID", base64.StdEncoding.EncodeToString([]byte(userId)))
+		flow.Request.Header.Set("MOUUID-Set-Value", "true")
 		return base64.StdEncoding.EncodeToString([]byte(userId))
 	}
 }
