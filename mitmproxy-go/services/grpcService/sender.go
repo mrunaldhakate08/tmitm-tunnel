@@ -49,9 +49,8 @@ var Conn *grpc.ClientConn
 const contextTimeout = 10000 //timeout time in ms
 
 func EstablishGrpcConnection() {
-
 	fmt.Println(envConfig.RetrieveAuditConfig().AuditReceiverAddress)
-	err := connectGRPCClient("18.202.36.118:8242")
+	err := connectGRPCClient(envConfig.RetrieveAuditConfig().AuditReceiverAddress)
 	if err != nil {
 		panic(err)
 		return
