@@ -213,7 +213,10 @@ func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperat
 			return completeAppRestrictionRestriction.Access, completeAppRestrictionRestriction.Template
 		}
 	}
-
+	isCustomizedCasbRestrictedApplication := customizedCasbRestriction.RestrictionBaseController(flow, parsedJwtToken, appName, flowType, casbApp)
+	if isCustomizedCasbRestrictedApplication != nil && isCustomizedCasbRestrictedApplication.AppFound == true {
+		return isCustomizedCasbRestrictedApplication.Access, isCustomizedCasbRestrictedApplication.Template
+	}
 	isCustomApplication := checkApplicationInCustomRestrictedList(flow, parsedJwtToken, appName, flowType, casbApp)
 	if isCustomApplication.AppFound == true {
 		return isCustomApplication.Access, isCustomApplication.Template
@@ -233,12 +236,6 @@ func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperat
 	if isAllowedApplication.AppFound == true {
 		return isAllowedApplication.Access, isAllowedApplication.Template
 	}
-
-	isCustomizedCasbRestrictedApplication := customizedCasbRestriction.RestrictionBaseController(flow, parsedJwtToken, appName, flowType, casbApp)
-	if isCustomizedCasbRestrictedApplication != nil && isCustomizedCasbRestrictedApplication.AppFound == true {
-		return isCustomizedCasbRestrictedApplication.Access, isCustomizedCasbRestrictedApplication.Template
-	}
-
 	return true, nil
 }
 

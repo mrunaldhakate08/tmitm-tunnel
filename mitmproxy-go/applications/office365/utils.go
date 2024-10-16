@@ -10,13 +10,17 @@ var applicationPaths = map[string]string{
 	"sharepoint": "sharepoint",
 	"officeapps": "sharepoint",
 	"outlook":    "outlook",
+	"live":       "onedrive",
+	"mediap":     "onedrive",
+	"graph.microsoft": "onedrive",
 }
 
 var office365Patterns = map[string]*regexp.Regexp{
-	"TeamBaseDomain":        regexp.MustCompile(`^[a-zA-Z0-9-]+\.microsoft\.com$`),
-	"SharepointBaseDomain":  regexp.MustCompile(`^[a-zA-Z0-9-]+\.sharepoint\.com$`),
-	"OfficeLiveBaseDomain":  regexp.MustCompile(`^[a-zA-Z0-9-]+\.officeapps\.live\.com$`),
-	"OutlookLiveBaseDomain": regexp.MustCompile(`^outlook\.office\.com$`),
+	"TeamBaseDomain":              regexp.MustCompile(`^[a-zA-Z0-9-]+\.microsoft\.com$`),
+	"SharepointBaseDomain":        regexp.MustCompile(`^[a-zA-Z0-9-]+\.sharepoint\.com$`),
+	"OfficeLiveBaseDomain":        regexp.MustCompile(`^[a-zA-Z0-9-]+\.officeapps\.live\.com$`),
+	"OutlookLiveBaseDomain":       regexp.MustCompile(`^outlook\.office\.com$`),
+	"OneDriveDownloadsBaseDomain": regexp.MustCompile(`^[a-zA-Z0-9-]+\.svc\.ms$`),
 }
 
 func isOffice365Domain(host string) bool {
