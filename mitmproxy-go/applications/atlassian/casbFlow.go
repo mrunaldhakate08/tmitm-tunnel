@@ -3,7 +3,7 @@ package atlassian
 import (
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
-	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
+	"mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -14,7 +14,7 @@ import (
 	"mitmproxy-go/utility"
 	"regexp"
 	"strings"
-)
+)	
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"

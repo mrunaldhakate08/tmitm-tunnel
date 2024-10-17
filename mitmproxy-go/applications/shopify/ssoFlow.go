@@ -1,15 +1,14 @@
 package shopify
 
 import (
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/storage/mongoDb/mongoDbQueries"
 	"mitmproxy-go/utility"
-
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {

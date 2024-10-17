@@ -51,7 +51,12 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
-	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	var uuid string
+	if jwtToken != nil {
+		uuid = server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	} else {
+		uuid = server_log_recorder.GetUuidValue(flow, "")
+	}
 	rcuid := server_log_recorder.GetRcuidValue(flow)
 	if err != nil {
 
@@ -72,11 +77,11 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 	} else {
 		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 		rcuid := server_log_recorder.GetRcuidValue(flow)
-
-		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-			"jwtToken": jwtToken,
-		}, "Shopify CASB flow initiated.")
-
+		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"jwtToken": jwtToken,
+			}, "Shopify CASB flow initiated.")
+		}
 		switch webCycleType {
 		case "request":
 			{
@@ -99,13 +104,13 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 		{
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken, uuid, rcuid)
-
-			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-				"cycle":      "request",
-				"flowType":   flowType,
-				"flowConfig": flowConfig,
-			}, "Shopify non-plus Request flow initiated.")
-
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":      "request",
+					"flowType":   flowType,
+					"flowConfig": flowConfig,
+				}, "Shopify non-plus Request flow initiated.")
+			}
 			if flowConfig == nil {
 				errContextMap := map[string]string{
 					"{ErrorCode}":    "502",
@@ -125,61 +130,66 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 
 			}
 			if flowConfig.cloudAccessSecurityBroker && flowConfig.singleSignOn {
-
-				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "request",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Single Sign On with CASB flow initiated.")
-
-				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+				if envConfig.RetrieveServerConfig().EnableDebuggingMode {
 					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 						"cycle":      "request",
 						"flowType":   flowType,
 						"flowConfig": flowConfig,
-					}, "Started the SSO credential Injection flow.")
-
+					}, "Single Sign On with CASB flow initiated.")
+				}
+				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+					if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+						go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+							"cycle":      "request",
+							"flowType":   flowType,
+							"flowConfig": flowConfig,
+						}, "Started the SSO credential Injection flow.")
+					}
 					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
 				}
-
-				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "request",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Started the CASB flow.")
-
+				if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+						"cycle":      "request",
+						"flowType":   flowType,
+						"flowConfig": flowConfig,
+					}, "Started the CASB flow.")
+				}
 				HandleShopifyCASBRequest(flow, jwtToken, uuid, rcuid)
 
 			} else if flowConfig.singleSignOn {
-				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "request",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Single Sign On flow initiated.")
-
-				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+				if envConfig.RetrieveServerConfig().EnableDebuggingMode {
 					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 						"cycle":      "request",
 						"flowType":   flowType,
 						"flowConfig": flowConfig,
-					}, "Started the SSO credential Injection flow.")
-
+					}, "Single Sign On flow initiated.")
+				}
+				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+					if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+						go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+							"cycle":      "request",
+							"flowType":   flowType,
+							"flowConfig": flowConfig,
+						}, "Started the SSO credential Injection flow.")
+					}
 					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
 				}
 			} else if flowConfig.multiStaffLogin && flowConfig.singleSignOn {
-				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "request",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Single Sign On with Multi-Staff flow initiated.")
-
-				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+				if envConfig.RetrieveServerConfig().EnableDebuggingMode {
 					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 						"cycle":      "request",
 						"flowType":   flowType,
 						"flowConfig": flowConfig,
-					}, "Started the SSO credential Injection flow.")
-
+					}, "Single Sign On with Multi-Staff flow initiated.")
+				}
+				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
+					if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+						go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+							"cycle":      "request",
+							"flowType":   flowType,
+							"flowConfig": flowConfig,
+						}, "Started the SSO credential Injection flow.")
+					}
 					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
 				}
 			} else {
@@ -202,26 +212,27 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 		}
 	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
 		{
-
-			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-				"cycle":    "request",
-				"flowType": flowType,
-			}, "Shopify plus flow initiated.")
-
-			if strings.HasPrefix(flow.Request.URL.Path, "/saml/consume/organization/") {
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
 				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 					"cycle":    "request",
 					"flowType": flowType,
-				}, "Saml Request Modifier flow initiated.")
-
+				}, "Shopify plus flow initiated.")
+			}
+			if strings.HasPrefix(flow.Request.URL.Path, "/saml/consume/organization/") {
+				if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+						"cycle":    "request",
+						"flowType": flowType,
+					}, "Saml Request Modifier flow initiated.")
+				}
 				SamlRequestModifier(flow, uuid, rcuid)
 			}
-
-			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-				"cycle":    "request",
-				"flowType": flowType,
-			}, "CASB flow initiated.")
-
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":    "request",
+					"flowType": flowType,
+				}, "CASB flow initiated.")
+			}
 			HandleShopifyCASBRequest(flow, jwtToken, uuid, rcuid)
 		}
 	}
@@ -234,11 +245,12 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 	switch flowType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 		{
-			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-				"cycle":    "response",
-				"flowType": flowType,
-			}, "Shopify non-plus response flow initiated.")
-
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":    "response",
+					"flowType": flowType,
+				}, "Shopify non-plus response flow initiated.")
+			}
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken, uuid, rcuid)
 			if flowConfig == nil {
 				errContextMap := map[string]string{
@@ -258,13 +270,13 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 				}, "Invalid flow configuration found in the access token.", "Misconfigurations found on the Reverse Proxy Server.")
 
 			} else if flowConfig.cloudAccessSecurityBroker {
-
-				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "response",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Started the CASB flow.")
-
+				if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+					go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+						"cycle":      "response",
+						"flowType":   flowType,
+						"flowConfig": flowConfig,
+					}, "Started the CASB flow.")
+				}
 				HandleShopifyCASBResponse(flow, jwtToken, uuid, rcuid)
 			} else if flowConfig.singleSignOn || flowConfig.multiStaffLogin {
 				// Do nothing in this case
@@ -289,11 +301,12 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 		}
 	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
 		{
-			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-				"cycle":    "response",
-				"flowType": flowType,
-			}, "Started the CASB flow.")
-
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+					"cycle":    "response",
+					"flowType": flowType,
+				}, "Started the CASB flow.")
+			}
 			HandleShopifyCASBResponse(flow, jwtToken, uuid, rcuid)
 		}
 	}

@@ -15,11 +15,15 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 	funcName := "func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
-	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	var uuid string
+	if jwtToken != nil {
+		uuid = server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	} else {
+		uuid = server_log_recorder.GetUuidValue(flow, "")
+	}
 	rcuid := server_log_recorder.GetRcuidValue(flow)
 	if err != nil {
 
-		jwtToken = nil
 		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"jwtToken": jwtToken,
 		}, err.Error(), "Invalid JWT Access token found in the request.")

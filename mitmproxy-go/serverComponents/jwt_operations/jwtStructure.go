@@ -5,7 +5,6 @@ import (
 )
 
 var AccessKeyJWT = envConfig.RetrieveAuthConfig().JwtSigningKey
-
 var uuid = "jwtOperations"
 var rcuid = "jwtOperations"
 

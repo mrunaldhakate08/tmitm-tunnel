@@ -3,12 +3,11 @@ package server_log_recorder
 import (
 	"encoding/base64"
 	"fmt"
+	"github.com/google/uuid"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/utility"
 	"os"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 func GetWorkingDirectory() string {
@@ -27,6 +26,7 @@ func GetUuidValue(flow *proxy.Flow, userId string) string {
 	} else {
 		flow.Request.Header.Set("MOUUID", base64.StdEncoding.EncodeToString([]byte(userId)))
 		flow.Request.Header.Set("MOUUID-Set-Value", "true")
+		
 		return base64.StdEncoding.EncodeToString([]byte(userId))
 	}
 }

@@ -2,7 +2,7 @@ package customizedCasbRestriction
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	"mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/office365CustomFeature"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 )

@@ -13,10 +13,16 @@ import (
 )
 
 func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
-	funcName := "BaseControllerGoogle(flow *proxy.Flow, webCycleType string)"
+	
+	funcName := "func BaseControllerGoogle(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().GoogleAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
-	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	var uuid string
+	if jwtToken != nil {
+		uuid = server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+	} else {
+		uuid = server_log_recorder.GetUuidValue(flow, "")
+	}
 	rcuid := server_log_recorder.GetRcuidValue(flow)
 	if err != nil {
 		jwtToken = nil
@@ -35,8 +41,6 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
-		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
-		rcuid := server_log_recorder.GetRcuidValue(flow)
 
 		switch webCycleType {
 		case "request":
@@ -47,20 +51,18 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 			{
 				responseHandler(flow, jwtToken, uuid, rcuid)
 				server_log_recorder.SetUuidValue(flow, jwtToken.Email)
-
 			}
 		}
 	}
-
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	funcName := " requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
-
-	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-		"cycle": "request",
-	}, "Google Request flow initiated.")
-
+	funcName := "func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"cycle": "request",
+		}, "Google Request flow initiated.")
+	}
 	if (flow.Request.URL.Host == "accounts.google.com" || flow.Request.URL.Host == "www.google.com") && flow.Request.Method == http.MethodPost && loginCondition(flow) {
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
@@ -68,11 +70,11 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	funcName := "responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
-
-	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-		"cycle": "response",
-	}, "Google CASB Response flow initiated.")
-
+	funcName := "func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"cycle": "response",
+		}, "Google CASB Response flow initiated.")
+	}
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 }
