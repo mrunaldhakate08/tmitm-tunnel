@@ -167,8 +167,9 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 
     storage.get("moExtensionConfig", function (conf) {
       
+      var prevExtConfig;
       //get previously loaded configurations if migration is enabled
-      if(isMigrationRequired)
+      if(isMigrationRequired && conf.moExtensionConfig)
         prevExtConfig=JSON.parse(JSON.stringify(conf.moExtensionConfig));
 
       updatedConfig =  syncExtConfig(conf.moExtensionConfig, app_constants);
