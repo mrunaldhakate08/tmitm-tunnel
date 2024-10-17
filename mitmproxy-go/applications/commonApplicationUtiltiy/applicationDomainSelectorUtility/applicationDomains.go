@@ -1,4 +1,4 @@
-package applications
+package applicationDomainSelectorUtility
 
 import (
 	"mitmproxy-go/envConfig"
@@ -12,7 +12,7 @@ var (
 	MicrosoftDomainPattern = regexp.MustCompile(`[a-zA-Z0-9-]+\.microsoftonline\.com$|^[a-zA-Z0-9-]+\.office\.com$|^[a-zA-Z0-9-]+\.microsoft\.com$|^[a-zA-Z0-9-]+\.microsoft\.net$|^[a-zA-Z0-9-]+\.sharepoint\.com$|^[a-zA-Z0-9-]+\.sharepointonline\.com$|^[a-zA-Z0-9-]+\.microsoft365\.com$|^[a-zA-Z0-9-]+\.live\.com$|^[a-zA-Z0-9-]+\.msftauth\.net$|^[a-zA-Z0-9-]+\.msauth\.net$|^[a-zA-Z0-9-]+\.microsoftazuread-sso\.com$|^[a-zA-Z0-9-]+\.officeapps\.live\.com$|^[a-zA-Z0-9-]+\.svc\.ms$`)
 )
 
-func getApplicationType(host string) string {
+func GetApplicationType(host string) string {
 	switch {
 	case ShopifyDomainPattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().ShopifyAppKey

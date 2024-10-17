@@ -2,6 +2,7 @@ package applications
 
 import (
 	"mitmproxy-go/applications/atlassian"
+	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "mitmproxy-go/applications/default_application"
 	"mitmproxy-go/applications/google"
 	"mitmproxy-go/applications/office365"
@@ -12,7 +13,7 @@ import (
 
 func ApplicationSelectorRequest(flow *proxy.Flow) {
 
-	applicationType := getApplicationType(flow.Request.URL.Host)
+	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
 		{
@@ -39,7 +40,7 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 
 func ApplicationSelectorResponse(flow *proxy.Flow) {
 
-	applicationType := getApplicationType(flow.Request.URL.Host)
+	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
 
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
