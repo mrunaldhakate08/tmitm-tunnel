@@ -13,17 +13,32 @@ import (
 )
 
 func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
-	
+
 	funcName := "func BaseControllerGoogle(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().GoogleAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	var uuid string
+	var updateUuid bool
+
 	if jwtToken != nil {
-		uuid = server_log_recorder.GetUuidValue(flow, jwtToken.Email)
+		uuid, updateUuid = server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
 	} else {
-		uuid = server_log_recorder.GetUuidValue(flow, "")
+		uuid, updateUuid = "", false
 	}
-	rcuid := server_log_recorder.GetRcuidValue(flow)
+
+	if updateUuid {
+		flow.Request.Header.Set("MOUUID", uuid)
+		flow.Request.Header.Set("MOUUID-Set-Value", "true")
+	}
+
+	var rcuid string
+	var updateRcuid bool
+
+	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	if updateRcuid {
+		flow.Request.Header.Set("MORCUID", rcuid)
+	}
+
 	if err != nil {
 		jwtToken = nil
 		fmt.Println("JWt error: ", err)
@@ -50,7 +65,10 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 		case "response":
 			{
 				responseHandler(flow, jwtToken, uuid, rcuid)
-				server_log_recorder.SetUuidValue(flow, jwtToken.Email)
+				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
+				if uuidCookieValue != "" {
+					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
+				}
 			}
 		}
 	}

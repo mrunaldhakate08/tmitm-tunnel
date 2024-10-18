@@ -24,7 +24,7 @@ func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTok
 		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
 			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 				"jwtToken": jwtToken,
-				"appName":  "",
+				"appName":  casbAppName,
 			}, "Access is restricted for the application.")
 		}
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
@@ -42,13 +42,6 @@ func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTo
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, "", "response", envConfig.RetrieveStaticEnvConfig().ShopifyAppKey, uuid, rcuid)
 	if !access {
 		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
-			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"jwtToken": jwtToken,
-				"host":     flow.Request.URL.Host,
-				"appName":  "",
-				"cycle":    "response",
-			}, "Access is restricted for the application.")
-		} else {
 			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 				"host":  flow.Request.URL.Host,
 				"cycle": "response",
