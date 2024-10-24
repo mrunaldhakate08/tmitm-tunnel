@@ -7,6 +7,7 @@ import (
 	"mitmproxy-go/serverComponents/serverHealthCheckHandlers"
 	"mitmproxy-go/serverConfig"
 	"mitmproxy-go/storage/mongoDb/connection"
+	"mitmproxy/apiHandlers"
 )
 
 func main() {
@@ -23,7 +24,7 @@ func main() {
 	connection.EstablishConnection()
 
 	//load obfuscated code for all restriction
-	//apiHandlers.ObfuscateJavaScriptCodes()
+	apiHandlers.ObfuscateJavaScriptCodes()
 
 	// Loading the Certificate Authority in MITM server engine
 	certificateAuthority := serverConfig.LoadCertificateConfig(config)
