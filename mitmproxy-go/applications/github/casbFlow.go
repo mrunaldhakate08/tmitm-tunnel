@@ -23,12 +23,14 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
 
-	cookieManager.UpdateCASBRequestCookies(flow)
+	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor)
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	appName := ""
 
+	nonce := utility.GetApplicationNonce(flow, envConfig.RetrieveStaticEnvConfig().GithubAppKey)
+	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().GithubAppKey)
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
@@ -44,7 +46,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		}
 	}
 
-	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GithubAppKey, jwtToken.Expiry)
+	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GithubAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry)
 }
 
 func SamlRequestModifier(flow *proxy.Flow) {
