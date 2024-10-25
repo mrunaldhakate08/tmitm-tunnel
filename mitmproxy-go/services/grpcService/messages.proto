@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package grpcMessages;
+
+option go_package="/messages";
+
+service AuditingService {
+  rpc Communicate (AuditRequest) returns (AuditReply);
+}
+
+message AuditRequest {
+  string service = 1;
+  string user = 2;
+  string groupId = 3;
+  string tenantId = 4;
+  string ip = 5;
+  string path = 6;
+  string appAccessed = 7;
+  string policy = 8;
+  string macAddress = 9;
+  string status = 10;
+  map<string, string> details = 11;
+  string casbApp = 12;
+}
+
+message AuditReply {
+  string message = 1;
+}

@@ -49,7 +49,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			"cycle": "request",
 		}, "Request cookie update flow initiated.")
 
-		cookieManager.UpdateCASBRequestCookies(flow)
+		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor)
 	}
 }
 
@@ -61,6 +61,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	if isAtlassianBaseDomain.MatchString(flow.Request.URL.Host) {
 		appName = pathApplications(flow.Request.URL.Path)
 	}
+
+	nonce := utility.GetApplicationNonce(flow, "atlassian")
+	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "atlassian")
 	if !access {
@@ -101,7 +104,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			"host":  flow.Request.URL.Host,
 			"cycle": "response",
 		}, "Response cookie update flow initiated.")
-		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey, jwtToken.Expiry)
+		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry)
 	}
 }
 
@@ -187,7 +190,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
+			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr)
 			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "Body substitution done successfully.")
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo)
 		}
