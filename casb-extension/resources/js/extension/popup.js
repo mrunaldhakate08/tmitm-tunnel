@@ -2,12 +2,14 @@ const warning_msg="Please either select Shopify plus or Shopify Non-plus";
 const configuration_saved_msg="Configuration saved successfully";
 const configuration_msg="Please select your application Configuration";
 const windows_msi_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniorange-secure-trust-agent.msi";
-const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniorange-cert-installer.zip";
+const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniOrange+Secure+Trust+Certificate.tar";
 
 (function () {
 
     //load extension configurations from the storage and load into the UI
     document.addEventListener("DOMContentLoaded", function () {
+        let appConfigContainer = document.getElementById('mo-app-configuration-container');
+        generateAppConfigurations(app_constants);
         storage.get("moExtensionConfig", async function (conf) {
             if(conf.moExtensionConfig){
                 if(conf.moExtensionConfig.state.selected_os != "default" &&  conf.moExtensionConfig.state.organization_policy_config.is_fetched == "default"){
@@ -306,10 +308,6 @@ function LoadPolicyConfig(){
         var attrs = attr.split('.');
         if(attrs.length ==1){
             
-            // Map shopify_non_plus.sso key in extension to shopify_non_plus_checkbox
-            if(attrs[0]=="shopify_non_plus" && conf.moExtensionConfig[attrs[0]]["sso"] != undefined){
-                toggle.checked = conf.moExtensionConfig[attrs[0]]["sso"].enable
-            }
             if(conf.moExtensionConfig[attrs[0]] != undefined && conf.moExtensionConfig[attrs[0]].enable ==true){
                 toggle.checked =true;
             }
@@ -333,11 +331,7 @@ function setPolicyConfig(){
     var configSettings={}
     document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
         var attr = toggle.getAttribute('id');
-        
-        // Map enabling shopify_non_plus to shopify_non_plus.sso checkbox
-        if(attr === "shopify_non_plus"){
-            attr = "shopify_non_plus.sso"
-        }
+    
         configSettings[attr]=toggle.checked;
     })
     configSettings['shopify_non_plus.sso_url']=document.getElementById('shopify_non_plus.sso_url').value;
@@ -431,3 +425,141 @@ function hideOptionMenu(){
     document.getElementById('open-menu').style.display = 'block';
 
 } 
+
+function generateAppConfigurations(appConstants) {
+    let appConfigContainer = document.getElementById('mo-app-configuration-container');
+    for (const application in appConstants){
+        console.log(appConstants[application])
+        appConstants[application].app_configurations_settings?.forEach(app => {
+
+            const appButtonDiv = document.createElement('div');
+            appButtonDiv.classList.add('mo-app-button', 'mo-btn-base-inactive', 'ms-4', 'mt-2', 'pb-2');
+            const appImage = document.createElement('img');
+            appImage.src = `/resources/images/${app.image_file_name}`;
+            appImage.alt = app.label;
+            appImage.classList.add('ms-3', 'mt-2');
+            appImage.width = 30;
+            appImage.height = 30;
+
+            const appTextDiv = document.createElement('div');
+            appTextDiv.classList.add('d-flex');
+
+            const appText = createAppTextDiv(app.label);
+            
+            let optionDiv;
+            if(app.type == "toggle")
+                optionDiv = createToggleDiv(app.id, !!app.additional_app_configurations)
+            if(app.type == "textbox")
+                optionDiv = createTextboxDiv(app.label, app.id)
+
+
+            let configSettingDiv;
+            let subOptionsDiv;
+            if(app.additional_app_configurations){
+                appText.classList.add('parent-toggle');
+                configSettingDiv = document.createElement('div');
+                configSettingDiv.classList.add('settings-icon');
+                
+                const settingIcon = document.createElement('img');
+                settingIcon.src = '/resources/images/setting-logo.png';
+                settingIcon.alt = 'Settings';
+                settingIcon.width = 20;
+                settingIcon.height = 20;
+                configSettingDiv.appendChild(settingIcon);
+
+                subOptionsDiv = document.createElement('div');
+                subOptionsDiv.classList.add('px-4','pb-1','suboptions');
+
+                app.additional_app_configurations.forEach(app_additional_options => {
+                    const subOptionTextDiv = document.createElement('div');
+                    subOptionTextDiv.classList.add('d-flex','pt-1');
+                    
+                    const additionalOptionDiv = createAppTextDiv(app_additional_options.label);
+
+                    let additionalOptionType;
+                    if(app_additional_options.type == "toggle")
+                        additionalOptionType = createToggleDiv(`${app.id}.${app_additional_options.id}`,false, true);
+                    if(app_additional_options.type == "textbox")
+                        additionalOptionType = createTextboxDiv(app_additional_options.label,`${app.id}.${app_additional_options.id}`)
+                    
+                    subOptionTextDiv.appendChild(additionalOptionDiv);
+                    subOptionTextDiv.appendChild(additionalOptionType);
+
+                    subOptionsDiv.appendChild(subOptionTextDiv);
+                });
+            }
+
+    
+            // Append text and toggle to appTextDiv
+            appTextDiv.appendChild(appText);
+
+            if(configSettingDiv)
+                appTextDiv.appendChild(configSettingDiv);
+
+            appTextDiv.appendChild(optionDiv);
+    
+            // Append image and appTextDiv to appButtonDiv
+            appButtonDiv.appendChild(appImage);
+            appButtonDiv.appendChild(appTextDiv);
+            
+            appConfigContainer.appendChild(appButtonDiv);
+
+            if(subOptionsDiv){
+                appButtonDiv.appendChild(subOptionsDiv);
+            }
+        });
+    }
+
+
+
+    function createAppTextDiv(applabel){
+        const appTextDiv = document.createElement('div');
+        appTextDiv.classList.add('mo-app-text', 'ms-3', 'mt-1');
+        appTextDiv.innerText = applabel;
+
+        return appTextDiv;
+    }
+
+
+    function createToggleDiv(elementId, isParentElement=false, isChildElement=false){
+
+        const toggleDiv = document.createElement('div');
+        toggleDiv.classList.add('toggle-switch', 'form-check', 'form-switch');  
+        
+        const toggleInput = document.createElement('input');
+        toggleInput.type = 'checkbox';
+        toggleInput.classList.add('form-check-input', 'custom-toggle');
+        toggleInput.id = elementId;
+        
+        if(isParentElement){
+            toggleInput.classList.add('parent');
+        }
+        if(isChildElement){
+            toggleInput.classList.add('child-option');
+        }
+        
+        const toggleLabel = document.createElement('label');
+        toggleLabel.classList.add('form-check-label');
+        toggleLabel.htmlFor = elementId;
+
+        toggleDiv.appendChild(toggleInput);
+        toggleDiv.appendChild(toggleLabel);
+
+        return toggleDiv;
+    }
+
+    function createTextboxDiv(label, elementId){
+        const txtboxDiv = document.createElement('div');
+        txtboxDiv.classList.add('input-group','custom-input');
+
+        const txtboxInput = document.createElement('input');
+        txtboxInput.type='text';
+        txtboxInput.placeholder=`Enter ${label} here`;
+        txtboxInput.id= elementId;
+        txtboxInput.classList.add('form-control');
+
+        txtboxDiv.appendChild(txtboxInput);
+
+        return txtboxDiv;
+    }
+  }
