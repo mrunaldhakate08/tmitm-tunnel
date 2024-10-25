@@ -9,7 +9,6 @@ import (
 	"mitmproxy-go/serverConfig"
 	"mitmproxy-go/services/grpcService"
 	"mitmproxy-go/storage/mongoDb/connection"
-	"mitmproxy/apiHandlers"
 )
 
 func main() {
