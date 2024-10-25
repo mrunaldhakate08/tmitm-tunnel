@@ -15,7 +15,9 @@ type StaticEnv struct {
 	ShopifyAppKey            string `mapstructure:"shopifyAppKey"`
 	AtlassianAppKey          string `mapstructure:"atlassianAppKey"`
 	Office365AppKey          string `mapstructure:"office365AppKey"`
+	GithubAppKey             string `mapstructure:"githubAppKey"`
 	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
+	GithubAccessTokenKey     string `mapstructure:"githubAccessTokenKey"`
 	FeatureNameKeyCasb       string `mapstructure:"featureNameKeyCasb"`
 	FeatureNameKeyMultiStaff string `mapstructure:"featureNameKeyMultiStaff"`
 	FeatureNameKeySso        string `mapstructure:"featureNameKeySso"`
