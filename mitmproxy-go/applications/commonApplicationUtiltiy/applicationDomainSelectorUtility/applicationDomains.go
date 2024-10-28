@@ -1,4 +1,4 @@
-package applications
+package applicationDomainSelectorUtility
 
 import (
 	"mitmproxy-go/envConfig"
@@ -14,7 +14,7 @@ var (
 	SlackDomainpattern     = regexp.MustCompile(`[a-zA-Z0-9-]+\.slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^[a-zA-Z0-9-]+\.slackb.com$|^[a-zA-Z0-9-]+\slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$|^[a-zA-Z0-9-]+\slack.com$`)
 )
 
-func getApplicationType(host string) string {
+func GetApplicationType(host string) string {
 	switch {
 	case ShopifyDomainPattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().ShopifyAppKey
