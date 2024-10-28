@@ -149,5 +149,30 @@ const app_constants = {
             }
         ]
     },
+    dropbox:{
+        app_name:"Dropbox",
+        mo_proxy_token_name :"MOPROXYTOKEN-DROPBOX",
+        mo_proxy_cookie_domain:"dropbox.com",
+        app_session_cookies:[
+            "lid",
+            "jar"
+        ],
+        app_session_cookie_domain:"dropbox.com",
+        mo_uuid_cookie_name:"MOUUID-dropbox",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/saml_login",
+        app_logout_endpoint:"/logout",
+        post_logout_redirect_url:"https://dropbox.com",
+        app_domainlist:"*dropbox.com|*dropboxstatic.com|*dropboxexperiment.com",
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"dropbox",
+                label:"Dropbox",
+                type:"toggle",
+                image_file_name:"dropbox-logo.svg"
+            }
+        ]
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth"
 }

@@ -11,7 +11,7 @@ var policy = {}
 function fetchOrganizationPolicy() {
     var domain = (document.getElementById('domain-input')).value;
     // storage.get("moExtensionConfig", async function (conf) {
-    fetch('https://proxy.miniorange.com/fetch-policies', {
+    fetch('https://local.miniorange.com/fetch-policies', {
         method: "POST",
         headers: {
             "Content-Type": "application/json",

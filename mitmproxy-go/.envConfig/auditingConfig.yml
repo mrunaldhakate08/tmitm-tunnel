@@ -1,2 +1,2 @@
 auditingConfig:
-  auditReceiverAddress: localhost:8242
+  auditReceiverAddress: 18.202.36.118:8242
