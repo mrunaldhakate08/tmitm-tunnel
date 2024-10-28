@@ -5,7 +5,6 @@ import (
 	"io/ioutil"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
-	"mitmproxy-go/utility"
 	"mitmproxy-go/utility/httpUtility"
 	"os"
 	"path/filepath"
@@ -21,9 +20,11 @@ var apiResp struct {
 func ObfuscateJavaScriptCodes() {
 
 	UnObfuscatedFileNames := []string{"mo-cr.js", "mo-ctr.js", "mo-pr.js", "mo-cmr.js", "mo-tsr.js", "mo-pu.js"}
+	cwd, _ := os.Getwd()
 	for _, fileName := range UnObfuscatedFileNames {
 		// Check existence of files in js/ directory
-		filePath := filepath.Join(utility.GetWorkingDirectory()+"/serverComponents/resources/js", fileName)
+
+		filePath := filepath.Join(cwd+"/serverComponents/resources/js", fileName)
 		if _, err := os.Stat(filePath); os.IsNotExist(err) {
 			// Make API call
 			apiURL := envConfig.RetrieveServerConfig().ReverseProxyHost + "/api/generate-obfuscated-code"

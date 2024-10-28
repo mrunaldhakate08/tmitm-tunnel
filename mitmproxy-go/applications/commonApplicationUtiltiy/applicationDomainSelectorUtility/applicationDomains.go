@@ -1,4 +1,4 @@
-package applications
+package applicationDomainSelectorUtility
 
 import (
 	"mitmproxy-go/envConfig"
@@ -13,7 +13,7 @@ var (
 	GithubDomainPattern    = regexp.MustCompile(`[a-zA-Z0-9-]+\.github\.com$|github\.com$|^[a-zA-Z0-9-]+\.githubassets\.com$`)
 )
 
-func getApplicationType(host string) string {
+func GetApplicationType(host string) string {
 	switch {
 	case ShopifyDomainPattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().ShopifyAppKey
