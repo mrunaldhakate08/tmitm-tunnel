@@ -4,6 +4,7 @@ import (
 	"mitmproxy-go/applications/atlassian"
 	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "mitmproxy-go/applications/default_application"
+	"mitmproxy-go/applications/github"
 	"mitmproxy-go/applications/google"
 	"mitmproxy-go/applications/office365"
 	"mitmproxy-go/applications/shopify"
@@ -30,6 +31,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
+		{
+			github.RequestModifier(flow)
 		}
 	default:
 		{
@@ -58,6 +63,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
+		{
+			github.ResponseModifier(flow)
 		}
 	default:
 		{
