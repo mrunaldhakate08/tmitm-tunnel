@@ -15,3 +15,9 @@ mitmproxy-go/resourced/js/mo-pr.js
 *.pem
 *.key
 
+#Casb-extension build
+casb-extension/build
+
+#casb-extension extension minifier node_modules
+casb-extension/minify-extension/node_modules
+casb-extension/minify-extension/package-lock.json

@@ -12,6 +12,7 @@ import (
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
 	"mitmproxy-go/serviceModels"
 	"mitmproxy-go/utility"
+	"net/http"
 	"regexp"
 	"strings"
 )
@@ -32,10 +33,21 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 				"appName":  "",
 			}, "Access is restricted for the application.")
 		}
+		if strings.Contains(flow.Request.Header.Get("Accept"), "application/json") {
+			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`)
+			response := proxy.Response{
+				StatusCode: 403,
+				Header:     http.Header{},
+				Body:       []byte(bodyContent),
+			}
+			flow.Response = &response
+			flow.Response.Header.Set("Content-Type", "application/json; charset=UTF-8")
+			return
+		}
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
 	if access {
-		cookieManager.UpdateCASBRequestCookies(flow)
+		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13)
 	}
 }
 
@@ -77,7 +89,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		}
 	}
 	if access {
-		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, jwtToken.Expiry)
+		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13, jwtToken.Expiry)
 	}
 }
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {

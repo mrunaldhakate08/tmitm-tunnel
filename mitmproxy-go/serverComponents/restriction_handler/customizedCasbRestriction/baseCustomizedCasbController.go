@@ -4,23 +4,48 @@ import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
+	"mitmproxy-go/services/grpcService"
+	"mitmproxy-go/utility"
 )
 
-func RestrictionBaseController(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) *restrictionStructures.CasbAppAccess {
-
+func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) *restrictionStructures.CasbAppAccess {
+	var auditContext *restrictionStructures.RestrictionAuditContext
+	var casbAccess *restrictionStructures.CasbAppAccess
 	switch casbApp {
 	case "atlassian":
 		{
 			if flowType == "request" {
-				return customizedAtlassianRequestRestrictionController(flow, parsedJwtToken, appName)
+				casbAccess, auditContext = customizedAtlassianRequestRestrictionController(flow, parsedToken, appName)
 			} else if flowType == "response" {
-				return customizedAtlassianResponseRestrictionController(flow, parsedJwtToken, appName)
+				casbAccess, auditContext = customizedAtlassianResponseRestrictionController(flow, parsedToken, appName)
 			}
-			return nil
+		}
+	case "office365":
+		{
+			if flowType == "request" {
+				casbAccess, auditContext = customizedOffice365RequestRestrictionController(flow, parsedToken, appName)
+			} else if flowType == "response" {
+				casbAccess, auditContext = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName)
+			}
 		}
 	default:
 		{
-			return nil
+			casbAccess = nil
 		}
 	}
+
+	if casbAccess != nil && !casbAccess.Access && parsedToken.Auditing {
+		if parsedToken.Auditing && auditContext != nil {
+			go grpcService.PrepareAudit(parsedToken, &grpcService.AuditingContext{
+				Status:      auditContext.RestrictionType,
+				Details:     auditContext.Details,
+				IP:          utility.GetClientIp(flow),
+				Path:        flow.Request.URL.Path,
+				AppAccessed: appName,
+				CasbApp:     casbApp,
+				Policy:      nil,
+			})
+		}
+	}
+	return casbAccess
 }

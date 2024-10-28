@@ -16,7 +16,9 @@ type StaticEnv struct {
 	AtlassianAppKey          string `mapstructure:"atlassianAppKey"`
 	Office365AppKey          string `mapstructure:"office365AppKey"`
 	SlackAppKey              string `mapstructure:"slackAppKey"`
+	GithubAppKey             string `mapstructure:"githubAppKey"`
 	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
+	GithubAccessTokenKey     string `mapstructure:"githubAccessTokenKey"`
 	FeatureNameKeyCasb       string `mapstructure:"featureNameKeyCasb"`
 	FeatureNameKeyMultiStaff string `mapstructure:"featureNameKeyMultiStaff"`
 	FeatureNameKeySso        string `mapstructure:"featureNameKeySso"`
@@ -27,6 +29,8 @@ type StaticEnv struct {
 	ServerOperationsId       string `mapstructure:"serverOperationsId"`
 	ServerOperationName      string `mapstructure:"serverOperationName"`
 	InvalidTokenUuid         string `mapstructure:"invalidTokenUuid"`
+	EncryptionMechanismXor   string `mapstructure:"encryptionMechanismXor"`
+	EncryptionMechanismRot13 string `mapstructure:"encryptionMechanismRot13"`
 }
 
 func RetrieveStaticEnvConfig() *StaticEnv {

@@ -8,6 +8,7 @@ import (
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services"
+	"net/http"
 )
 
 func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
@@ -43,7 +44,7 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	if loginCondition(flow) {
+	if (flow.Request.URL.Host == "accounts.google.com" || flow.Request.URL.Host == "www.google.com") && flow.Request.Method == http.MethodPost && loginCondition(flow) {
 		SamlRequestModifier(flow)
 	}
 	HandleCASBRequest(flow, jwtToken)

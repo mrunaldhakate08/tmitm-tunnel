@@ -2,7 +2,7 @@ package fileTypeBasedRestriction
 
 import "strings"
 
-func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string) bool {
+func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string) (bool, string) {
 	control := map[string]bool{
 		"allow": true,
 		"deny":  false,
@@ -10,8 +10,8 @@ func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string,
 
 	for i := 0; i < len(fileType); i++ {
 		if strings.Contains(contentDispositionHeader, fileType[i]) {
-			return control[accessControl]
+			return control[accessControl], fileType[i]
 		}
 	}
-	return !control[accessControl]
+	return !control[accessControl], ""
 }
