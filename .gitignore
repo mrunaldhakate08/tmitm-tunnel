@@ -20,3 +20,4 @@ casb-extension/build
 
 #casb-extension extension minifier node_modules
 casb-extension/minify-extension/node_modules
+casb-extension/minify-extension/package-lock.json
