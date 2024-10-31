@@ -8,6 +8,8 @@ import (
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services"
+	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -43,6 +45,38 @@ func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+
+	// Check if the request is to Slack's checkcookie endpoint
+	if flow.Request.URL.Host == "slack.com" && flow.Request.URL.Path == "/checkcookie" {
+		redirectParam := flow.Request.URL.Query().Get("redir")
+		if redirectParam != "" {
+			decodedURL, err := url.QueryUnescape(redirectParam)
+			if err != nil {
+				return 
+			}
+
+			// Parse the decoded URL to extract the host
+			redirURL, err := url.Parse(decodedURL)
+			if err != nil || redirURL.Host == "" {
+				return 
+			}
+
+			// Build the redirect URL dynamically based on the extracted host
+			redirectURL := "https://" + redirURL.Host
+
+			// Create a 301 redirect response
+			response := proxy.Response{
+				StatusCode: 301, // Permanent Redirect
+				Header: http.Header{
+					"Location": []string{redirectURL},
+				},
+			}
+
+			// Assign the response to the flow
+			flow.Response = &response
+			return
+		}
+	}
 	if strings.HasPrefix(flow.Request.URL.Path, "/sso/saml") {
 		SamlRequestModifier(flow)
 	}

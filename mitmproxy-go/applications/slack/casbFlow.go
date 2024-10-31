@@ -16,13 +16,12 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	hostSelector := SlackApplicationSelector{}
-	appName := hostSelector.SelectApplication(flow.Request.URL.String())
+	appName := ""
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().SlackAppKey)
 	if !access {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile)
 	}
-	cookieManager.UpdateCASBRequestCookies(flow)
+	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor)
 }
 
 func SamlRequestModifier(flow *proxy.Flow) {
@@ -45,8 +44,7 @@ func SamlRequestModifier(flow *proxy.Flow) {
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	hostSelector := SlackApplicationSelector{}
-	appName := hostSelector.SelectApplication(flow.Request.URL.Host)
+	appName := ""
 
 	nonce := utility.GetApplicationNonce(flow, "slack")
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
@@ -64,7 +62,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 			utility.UpdateContentLength(flow, headerInfo.ContentLength)
 		}
 	}
-	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().SlackAppKey, jwtToken.Expiry)
+	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().SlackAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry)
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool) {
