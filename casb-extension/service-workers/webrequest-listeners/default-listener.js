@@ -54,7 +54,6 @@ async function handleWebRequest(details){
 
 async function handleApplicationRequest(reqDetails,appname){
     
-    console.log("handling web requests for app name", appname)
     var reqHeaders = reqDetails.requestHeaders;
     var currentTabId = reqDetails.tabId;
     var cookieStores = await getAllCookieStores();

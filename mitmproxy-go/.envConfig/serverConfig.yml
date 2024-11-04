@@ -3,9 +3,9 @@ server:
   staticContentPort: :2529
   websocketPort: :9081
   healthCheckServicePort: :8004
-  serverHost: localscap.miniorange.com
+  serverHost: scap.miniorange.com
   sessionStoreSecret: mastPlanHaiReBaba
   serverLoggerConstant: server-log
   enableDebuggingMode: false
   bypassDatabaseSessionCheck: false
-  reverseProxyHost: https://local.miniorange.com
+  reverseProxyHost: https://local.miniorange.net

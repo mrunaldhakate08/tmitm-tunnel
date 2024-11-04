@@ -5,6 +5,7 @@ staticEnv:
   googleAppKey: google
   atlassianAppKey: atlassian
   office365AppKey: office365
+  githubAppKey: github
   dropboxAppKey: dropbox
   featureNameKeyCasb: casb
   featureNameKeyMultiStaff: multi_staff
@@ -13,6 +14,7 @@ staticEnv:
   atlassianAccessTokenKey: MOPROXYTOKEN-ATLASSIAN
   googleAccessTokenKey: MOPROXYTOKEN-GOOGLE
   office365AccessTokenKey: MOPROXYTOKEN-OFFICE365
+  githubAccessTokenKey: MOPROXYTOKEN-GITHUB
   dropboxAccessTokenKey: MOPROXYTOKEN-DROPBOX
   serverOperationsId: server-operation
   serverOperationName: mitm-server

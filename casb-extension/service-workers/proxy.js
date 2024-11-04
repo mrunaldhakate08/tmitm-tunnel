@@ -2,7 +2,7 @@
 function FindProxyForURL(url, host) {
   proxyWildCards = "";
   if (shExpMatch(host, proxyWildCards))
-    return "PROXY localscap.miniorange.com:4433";
+    return "PROXY scap.miniorange.com:443";
   return "DIRECT";
 }
 

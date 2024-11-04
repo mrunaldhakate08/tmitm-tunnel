@@ -6,15 +6,13 @@ services:
     image: miniorange-rp-mitmproxy-server-go:latest
     tty: true
     stdin_open: true
-    # command: /bin/sh -c "./mitmproxy-go"
+    command: /bin/sh -c "./mitmproxy-go"
     restart: always
     ports:
-      - "4433:443"
+      - "443:443"
     logging:
       driver: "json-file"
       options:
         max-size: "1g"
-    # env_file:
-    #   - /home/ec2-user/config/secrets/aws-keys.txt
-    volumes:
-    - ./mitmproxy-go:/mitmproxy-go
+    env_file:
+      - /home/ec2-user/config/secrets/aws-keys.txt

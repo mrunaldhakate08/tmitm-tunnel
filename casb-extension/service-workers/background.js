@@ -72,7 +72,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   },
   {
     urls: [
-      "https://local.miniorange.com/set-access-token",
+      "https://proxy.miniorange.com/set-access-token",
     ]
   },
   ["requestBody"],
@@ -159,7 +159,7 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 
 chrome.runtime.onInstalled.addListener(async (details) => {
-  chrome.runtime.setUninstallURL('https://local.miniorange.com/casb-extension/feedback', async () => {
+  chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
     var currentTabId = currentTab.id;
     var cookieStores = await getAllCookieStores();

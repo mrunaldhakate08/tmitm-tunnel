@@ -1,8 +1,8 @@
 mongoDbConfig:
-  mongoDbProtocol: mongodb+srv://
-  mongoDbUsername: mrunal
-  mongoDbPassword: mrunal
-  mongoDbURI: cluster0.0rzgkin.mongodb.net/
+  mongoDbProtocol: mongodb://
+  mongoDbUsername: node
+  mongoDbPassword: password
+  mongoDbURI: localhost:27017
   mongoDbTlsMethod: false
   mongoDbTlsFilePath: fds
   mongoDbName: reverseproxy
