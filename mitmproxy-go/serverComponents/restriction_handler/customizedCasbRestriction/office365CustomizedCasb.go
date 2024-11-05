@@ -7,7 +7,7 @@ import (
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 )
 
-func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
+func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
 	resultRestriction := &restrictionStructures.CasbAppAccess{Access: true, AppFound: false}
 	var auditData *restrictionStructures.RestrictionAuditContext
 
@@ -56,6 +56,6 @@ func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jw
 	return resultRestriction, auditData
 }
 
-func customizedOffice365ResponseRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
+func customizedOffice365ResponseRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
 	return nil, nil
 }

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"time"
+
 )
 
 func GetWorkingDirectory() string {
@@ -45,7 +46,6 @@ func GetUuidValue(cookieString string, userId string) (string, bool) {
 	if cookieValue, exists := cookieMap["MOUUID"]; exists {
 		return cookieValue, false
 	} else {
-
 		return base64.StdEncoding.EncodeToString([]byte(userId)), true
 	}
 }
