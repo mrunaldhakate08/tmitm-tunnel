@@ -2,7 +2,7 @@ package cipher_suite
 
 import "fmt"
 
-func SplitSamlXmlIntoParts(xmlString string, partLength int) ([]string, error) {
+func SplitSamlXmlIntoParts(xmlString string, partLength int, uuid string, rcuid string) ([]string, error) {
 	if len(xmlString) < partLength*9 {
 		return nil, fmt.Errorf("XML string too short to be split into 9 parts of length %d", partLength)
 	}
@@ -21,7 +21,7 @@ func SplitSamlXmlIntoParts(xmlString string, partLength int) ([]string, error) {
 	return xmlParts, nil
 }
 
-func ShiftSamlResponsePartsForward(elements []string, shiftAmount int) ([]string, error) {
+func ShiftSamlResponsePartsForward(elements []string, shiftAmount int, uuid string, rcuid string) ([]string, error) {
 	if len(elements) != 10 {
 		return nil, fmt.Errorf("array must contain exactly 10 elements")
 	}
@@ -37,7 +37,7 @@ func ShiftSamlResponsePartsForward(elements []string, shiftAmount int) ([]string
 	return shiftedElements, nil
 }
 
-func ShiftSamlResponsePartsBackward(elements []string, shiftAmount int) ([]string, error) {
+func ShiftSamlResponsePartsBackward(elements []string, shiftAmount int, uuid string, rcuid string) ([]string, error) {
 	if len(elements) != 10 {
 		return nil, fmt.Errorf("array must contain exactly 10 elements")
 	}
