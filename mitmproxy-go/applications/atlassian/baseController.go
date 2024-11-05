@@ -35,9 +35,11 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 		uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
 		rcuid := server_log_recorder.GetRcuidValue(flow)
 
-		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-			"jwtToken": jwtToken,
-		}, "Atlassian CASB flow initiated.")
+		if envConfig.RetrieveLoggingConfig().ApplicationDebugLog.AtlassianDebugLog.CasbDebugLog {
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"jwtToken": jwtToken,
+			}, "Atlassian CASB flow initiated.")
+		}
 
 		switch webCycleType {
 		case "request":
@@ -55,29 +57,37 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
-	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-		"cycle": "request",
-	}, "Atlassian Request flow initiated.")
 
-	if flow.Request.URL.Host == "auth.atlassian.com" && strings.HasPrefix(flow.Request.URL.Path, "/login/callback") {
+	if envConfig.RetrieveLoggingConfig().ApplicationDebugLog.AtlassianDebugLog.RequestDebugLog {
 		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"cycle": "request",
-		}, "Atlassian SAML Request Modifier flow initiated.")
+		}, "Atlassian Request flow initiated.")
+	}
 
+	if flow.Request.URL.Host == "auth.atlassian.com" && strings.HasPrefix(flow.Request.URL.Path, "/login/callback") {
+		if envConfig.RetrieveLoggingConfig().ApplicationDebugLog.AtlassianDebugLog.SamlDebugLog && envConfig.RetrieveLoggingConfig().ApplicationDebugLog.AtlassianDebugLog.RequestDebugLog {
+			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"cycle": "request",
+			}, "Atlassian SAML Request Modifier flow initiated.")
+		}
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
-	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-		"cycle": "request",
-	}, "Atlassian CASB Request flow initiated.")
+	if envConfig.RetrieveLoggingConfig().ApplicationDebugLog.AtlassianDebugLog.CasbDebugLog && envConfig.RetrieveLoggingConfig().ApplicationDebugLog.AtlassianDebugLog.RequestDebugLog {
+		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"cycle": "request",
+		}, "Atlassian CASB Request flow initiated.")
+	}
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
-	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-		"cycle": "request",
-	}, "Atlassian CASB Response flow initiated.")
+	if envConfig.RetrieveLoggingConfig().ApplicationDebugLog.AtlassianDebugLog.CasbDebugLog && envConfig.RetrieveLoggingConfig().ApplicationDebugLog.AtlassianDebugLog.ResponseDebugLog {
+		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"cycle": "request",
+		}, "Atlassian CASB Response flow initiated.")
+	}
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 }
