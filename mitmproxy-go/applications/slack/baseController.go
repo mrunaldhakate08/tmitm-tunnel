@@ -1,24 +1,34 @@
 package slack
 
 import (
-	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services"
+	"mitmproxy-go/utility"
 	"net/http"
 	"net/url"
 	"strings"
 )
 
+var (
+	filePath    = utility.GetWorkingDirectory() + "/applications/slack"
+	packageName = "slack"
+	casbAppName = "slack"
+)
+
 func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
+	funcName := "BaseControllerSlack(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().SlackAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	if err != nil {
 		jwtToken = nil
-		fmt.Println("JWt error: ", err)
+		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"jwtToken": jwtToken,
+		}, err.Error(), "Invalid JWT Access token found in the request.")
 
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
@@ -52,13 +62,13 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		if redirectParam != "" {
 			decodedURL, err := url.QueryUnescape(redirectParam)
 			if err != nil {
-				return 
+				return
 			}
 
 			// Parse the decoded URL to extract the host
 			redirURL, err := url.Parse(decodedURL)
 			if err != nil || redirURL.Host == "" {
-				return 
+				return
 			}
 
 			// Build the redirect URL dynamically based on the extracted host

@@ -6,6 +6,7 @@ import (
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -25,20 +26,63 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 }
 
 func SamlRequestModifier(flow *proxy.Flow) {
+	funcName := "func SamlRequestModifier(flow *proxy.Flow)"
+
+	if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+		go server_log_recorder.WriteDebugLog(casbAppName, "", "", filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+			"request-body": string(flow.Request.Body),
+		}, "Initiating SAML decryption process.")
+	}
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse")
 	if exists {
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10)
 		if err != nil {
-
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteErrorLog(casbAppName, "", "", filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"samlResponse": samlResponse,
+				}, err.Error(), "Error occurred in partitioning SAML.")
+			}
 		}
 		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4)
 		if err != nil {
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteErrorLog(casbAppName, "", "", filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"samlResponse":      samlResponse,
+					"samlResponseParts": samlResponseParts,
+					"shiftAmount":       4,
+				}, err.Error(), "Error occurred in rotating SAML.")
+			} else {
+				go server_log_recorder.WriteDebugLog(casbAppName, "", "", filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"samlResponse": samlResponse,
+				}, "Error occurred in rotating SAML.")
+			}
+		}
 
+		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+			go server_log_recorder.WriteDebugLog(casbAppName, "", "", filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"oldSamlResponse":     samlResponse,
+				"samlResponseRotated": strings.Join(samlResponseRotated, ""),
+			}, "SAML Response is rotated successfully.")
 		}
 
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""))
 		if update {
+			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+				go server_log_recorder.WriteDebugLog(casbAppName, "", "", filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+					"oldSamlResponse":     samlResponse,
+					"samlResponseRotated": strings.Join(samlResponseRotated, ""),
+					"updatedValueOfQuery": updatedValue,
+				}, "Updated the SAML Response successfully.")
+			}
 			flow.Request.Body = []byte(updatedValue)
+		} else {
+			go server_log_recorder.WriteErrorLog(casbAppName, "", "", filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"oldSamlResponse":     samlResponse,
+				"samlResponseRotated": strings.Join(samlResponseRotated, ""),
+				"updatedValueOfQuery": updatedValue,
+				"updateSaml":          update,
+				"shiftAmount":         4,
+			}, err.Error(), "Error occurred in updating the SAML response in the body.")
 		}
 	}
 }
