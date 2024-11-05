@@ -48,8 +48,15 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	funcName := " requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken)"
-	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
-	rcuid := server_log_recorder.GetRcuidValue(flow)
+	uuid, updateUuid := server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
+	if updateUuid {
+		flow.Request.Header.Set("MOUUID", uuid)
+		flow.Request.Header.Set("MOUUID-Set-Value", "true")
+	}
+	rcuid, updateRcuid := server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	if updateRcuid {
+		flow.Request.Header.Set("MORCUID", rcuid)
+	}
 
 	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 		"cycle": "request",
@@ -87,8 +94,15 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 	funcName := "responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken)"
-	uuid := server_log_recorder.GetUuidValue(flow, jwtToken.Email)
-	rcuid := server_log_recorder.GetRcuidValue(flow)
+	uuid, updateUuid := server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
+	if updateUuid {
+		flow.Request.Header.Set("MOUUID", uuid)
+		flow.Request.Header.Set("MOUUID-Set-Value", "true")
+	}
+	rcuid, updateRcuid := server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	if updateRcuid {
+		flow.Request.Header.Set("MORCUID", rcuid)
+	}
 	go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 		"cycle": "response",
 	}, "Office365 Response flow initiated.")

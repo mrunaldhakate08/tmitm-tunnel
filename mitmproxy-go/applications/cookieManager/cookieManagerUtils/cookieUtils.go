@@ -1,0 +1,124 @@
+package cookieManagerUtils
+
+import (
+	"fmt"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/serverComponents/cipher_suite"
+	"strings"
+	"time"
+
+	"github.com/fizzywhizbang/gorot"
+)
+
+func customCookieEncryption(cookieName string, casbApp string) bool {
+	switch casbApp {
+
+	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
+		{
+			// In case of Google CASB other cookies are required in frontend so we can't encrypt all cookies instead we are encrypting the only required cookie to maintain session
+			if cookieName == "SID" {
+				return true
+			} else {
+				return false
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
+		{
+			// In case of Google CASB other cookies are required in frontend so we can't encrypt all cookies instead we are encrypting the only required cookie to maintain session
+			if cookieName == "OhpAuth" || cookieName == "ESTSAUTHPERSISTENT" {
+				return true
+			} else {
+				return false
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
+		{
+			if cookieName == "user_session" {
+				return true
+			} else {
+				return false
+			}
+		}
+	default:
+		{
+			// In case of other applications all cookies can be encrypted so we are just returning true.
+			return true
+		}
+	}
+}
+
+func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string {
+	cookieMap := make(map[string]string)
+
+	// Split the cookie string by "; " to get individual cookies
+	cookiePairs := strings.Split(cookieString, "; ")
+	for _, pair := range cookiePairs {
+		parts := strings.SplitN(pair, "=", 2)
+		if len(parts) == 2 {
+			cookieName := strings.TrimSpace(parts[0])
+			cookieMap[cookieName] = parts[1]
+		} else {
+			fmt.Println("Invalid cookie format:", pair)
+		}
+	}
+
+	return cookieMap
+}
+
+func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMechanism string) string {
+	var kvPairs []string
+	var err error
+
+	// Iterate over the map and concatenate each key and value
+	for key, value := range cookieMap {
+		if strings.Contains(value, "_moscap") && !strings.Contains(key, "MOPROXY") {
+			value = strings.ReplaceAll(value, "_moscap", "")
+			switch encryptionMechanism {
+			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13:
+				value = gorot.Decode(value)
+			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
+				{
+					value, err = cipher_suite.DecryptXOR(value)
+					if err != nil {
+						fmt.Println("Cookie Decrypting Error: ", err)
+					}
+				}
+			default:
+				{
+					value, err = cipher_suite.DecryptXOR(value)
+					if err != nil {
+						fmt.Println("Cookie Decrypting Error: ", err)
+					}
+				}
+			}
+		}
+		kvPairs = append(kvPairs, fmt.Sprintf("%s=%s", key, value))
+	}
+
+	// Join all the key-value pairs using "; " as separator
+	resultString := strings.Join(kvPairs, "; ")
+
+	return resultString
+}
+
+func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64) string {
+	if !strings.Contains(setCookieValue, "expires") {
+		t := time.Unix(expiryValue, 0)
+		setCookieValue += "; expires=" + t.UTC().Format("Mon, 02-Jan-2006 15:04:05 GMT")
+	}
+	splitCookieValue := strings.Split(setCookieValue, ";")
+	cookieValue := strings.Split(splitCookieValue[0], "=")
+	if !strings.Contains(cookieValue[0], "MOPROXY") && customCookieEncryption(cookieValue[0], casbApp) {
+		switch encryptionMechanism {
+		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13:
+			cookieValue[1] = gorot.Encode(string(cookieValue[1])) + "_moscap"
+		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
+			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+		default:
+			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+		}
+	}
+	splitCookieValue[0] = strings.Join(cookieValue, "=")
+
+	return strings.Join(splitCookieValue, "; ")
+}
