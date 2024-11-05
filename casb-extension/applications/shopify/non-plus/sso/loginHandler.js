@@ -80,7 +80,7 @@ window.onload = (event) => {
     if (isEnabled) {
       storage.get(["session_exists","moExtensionConfig"], function(conf){
 
-        if(conf.moExtensionConfig.shopify_non_plus.sso.enable ==true ){
+        if(conf.moExtensionConfig.shopify_non_plus.enable ==true ){
           
           //get moproxy token cookie value for shopify
           chrome.runtime.sendMessage({action: "getCookieValue", cookie_domain:app_constants.shopify.mo_proxy_cookie_domain, cookie_name:app_constants.shopify.mo_proxy_token_name}, function(cookies) {
@@ -91,7 +91,7 @@ window.onload = (event) => {
               if( conf.moExtensionConfig.shopify_non_plus.casb.enable ==true && conf.moExtensionConfig.shopify_plus.enable ==true){
                 chrome.runtime.sendMessage({action: "enableProxy", appname:"shopify"}, function(proxyres) {
                 });
-              }else if( conf.moExtensionConfig.shopify_non_plus.sso.enable ==true && conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
+              }else if( conf.moExtensionConfig.shopify_non_plus.enable ==true && conf.moExtensionConfig.shopify_non_plus.multi_staff.enable ==true){
                 //disable proxy in other cases
                 chrome.runtime.sendMessage({action: "disableProxy"}, function(proxyres) {
                 });
