@@ -44,5 +44,5 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
   }else{
       setCustomCookie(storeId.id,app_constants[applicationType].mo_proxy_token_name, app_constants[applicationType].mo_proxy_cookie_domain,accessToken)
       enableScapProxy(applicationType);
-  }  
+  }
 }

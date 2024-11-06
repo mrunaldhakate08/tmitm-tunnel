@@ -24,6 +24,27 @@ func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 	funcName := "BaseControllerSlack(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().SlackAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
+	var uuid string
+	var updateUuid bool
+
+	if jwtToken != nil {
+		uuid, updateUuid = server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
+	} else {
+		uuid, updateUuid = "", false
+	}
+
+	if updateUuid {
+		flow.Request.Header.Set("MOUUID", uuid)
+		flow.Request.Header.Set("MOUUID-Set-Value", "true")
+	}
+
+	var rcuid string
+	var updateRcuid bool
+
+	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	if updateRcuid {
+		flow.Request.Header.Set("MORCUID", rcuid)
+	}
 	if err != nil {
 		jwtToken = nil
 		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
@@ -38,23 +59,23 @@ func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 		}
 
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
-		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath)
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
 		switch webCycleType {
 		case "request":
 			{
-				requestHandler(flow, jwtToken)
+				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
-				responseHandler(flow, jwtToken)
+				responseHandler(flow, jwtToken, uuid, rcuid)
 			}
 		}
 	}
 
 }
 
-func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
+func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 
 	// Check if the request is to Slack's checkcookie endpoint
 	if flow.Request.URL.Host == "slack.com" && flow.Request.URL.Path == "/checkcookie" {
@@ -88,11 +109,11 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
 		}
 	}
 	if strings.HasPrefix(flow.Request.URL.Path, "/sso/saml") {
-		SamlRequestModifier(flow)
+		SamlRequestModifier(flow, uuid, rcuid)
 	}
-	HandleCASBRequest(flow, jwtToken)
+	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 }
 
-func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken) {
-	HandleCASBResponse(flow, jwtToken)
+func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 }
