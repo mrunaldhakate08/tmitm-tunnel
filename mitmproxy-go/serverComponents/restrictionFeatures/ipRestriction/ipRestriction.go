@@ -1,6 +1,6 @@
 package ipRestriction
 
-func IpRestrictionHandler(ipList []string, restrictIP bool, ip string) bool {
+func IpRestrictionHandler(ipList []string, restrictIP bool, ip string, uuid string, rcuid string) bool {
 	if restrictIP == true {
 		for _, str := range ipList {
 			if str == ip {

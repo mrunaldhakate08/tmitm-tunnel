@@ -8,7 +8,7 @@ import (
 	"mitmproxy-go/utility"
 )
 
-func checkApplicationInCustomRestrictedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) *restrictionStructures.CasbAppAccess {
+func checkApplicationInCustomRestrictedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string,uuid string,rcuid string) *restrictionStructures.CasbAppAccess {
 	var casbAccess bool
 	var restrictionTemplate *restrictionStructures.RestrictionTemplate
 	var auditContext *restrictionStructures.RestrictionAuditContext
@@ -19,7 +19,7 @@ func checkApplicationInCustomRestrictedList(flow *proxy.Flow, parsedToken *jwtOp
 		if applicationName == appName {
 			appFound = true
 			for j := 0; j < len(configurations.RestrictionPolicies); j++ {
-				casbAccess, restrictionTemplate, auditContext = EvaluateRestriction(flow, configurations.RestrictionPolicies[j], flowType, casbApp, restrictionTemplate)
+				casbAccess, restrictionTemplate, auditContext = EvaluateRestriction(flow, configurations.RestrictionPolicies[j], flowType, casbApp, restrictionTemplate,uuid,rcuid)
 				if !casbAccess {
 					if parsedToken.Auditing && auditContext != nil {
 						go grpcService.PrepareAudit(parsedToken, &grpcService.AuditingContext{
