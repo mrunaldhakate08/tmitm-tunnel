@@ -5,11 +5,11 @@ BASE_URL="http://localhost:8004"
 
 # Define applications and their configurations
 declare -A APPLICATIONS=(
-    ["ShopifyPlus"]="Enabled SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["ShopifyNonPlus"]="Enabled SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Google"]="Enabled SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Office365"]="Enabled SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Atlassian"]="Enabled SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
+    ["ShopifyPlus"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
+    ["ShopifyNonPlus"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
+    ["Google"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
+    ["Office365"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
+    ["Atlassian"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
 )
 
 function fetch_logging_config {
@@ -24,16 +24,20 @@ function fetch_logging_config {
 }
 
 function parse_json {
-    # Use Python to extract values from JSON
+    # Use Python to extract values from JSON and convert booleans to strings
     python3 -c "
 import json, sys
 data = json.load(sys.stdin)
-print(data$1)
+value = data$1
+if isinstance(value, bool):
+    print(str(value).lower())
+else:
+    print(value)
 " <<< "$loggingConfigJSON"
 }
 
 function enable_debug_log {
-    # Extract EnableDebugLog value using Python
+    # Extract EnableDebugLog value
     enable_debug_value=$(parse_json '["EnableDebugLog"]')
 
     if [[ "$enable_debug_value" == "null" ]]; then
@@ -41,11 +45,15 @@ function enable_debug_log {
         exit 1
     fi
 
-    if [[ "$enable_debug_value" != "true" ]]; then
+    if [[ "$enable_debug_value" != "true" && "$enable_debug_value" != "false" ]]; then
+        echo "Error: Invalid value for EnableDebugLog: $enable_debug_value"
+        exit 1
+    fi
+
+    if [[ "$enable_debug_value" == "false" ]]; then
         echo "EnableDebugLog is currently set to false. You must enable it before configuring application logs."
         read -p "Do you want to enable EnableDebugLog? (y/n): " enable_choice
         if [[ "$enable_choice" == "y" ]]; then
-            # Prepare JSON data to update EnableDebugLog
             json_data="{\"key\": \"EnableDebugLog\", \"value\": \"true\"}"
             response=$(curl -s -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data")
 
@@ -74,15 +82,12 @@ function select_application {
         fi
     done
 }
-
 function select_configuration {
     config_options=(${APPLICATIONS[$app]})
-
     fetch_logging_config
 
     echo "Current logging statuses for \"$app\":"
     for key in "${config_options[@]}"; do
-        # Fetch current status using Python
         current_status=$(parse_json "['ApplicationDebugLog']['${app}DebugLog']['$key']")
         echo "$key: $current_status"
     done
@@ -102,31 +107,64 @@ function select_configuration {
         fi
     done
 
-    if [[ " ${selected_keys[@]} " =~ " Enabled " ]]; then
-        read -p "Set Enabled to true or false? (default: false): " enabled_value
-        enabled_value="${enabled_value:-false}"
-        json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.Enabled\", \"value\": \"$enabled_value\"}"
-        curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
-        echo "Enabled has been set to $enabled_value."
+    # Check if EnableAll is selected and handle its logic
+    if [[ " ${selected_keys[@]} " =~ " EnableAll " ]]; then
+        enabled_status=$(parse_json "['ApplicationDebugLog']['${app}DebugLog']['Enabled']")
+        if [[ "$enabled_status" != "true" ]]; then
+            echo "To enable all debug flags, 'Enabled' must be set to true."
+            read -p "Set Enabled to true? (y/n): " enable_choice
+            if [[ "$enable_choice" =~ ^[Yy]$ ]]; then
+                json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.Enabled\", \"value\": \"true\"}"
+                curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
+                echo "Enabled has been set to true."
+            else
+                echo "Cannot enable all debug flags without setting 'Enabled' to true. Exiting."
+                exit 1
+            fi
+        fi
 
-        if [[ "$enabled_value" == "true" ]]; then
-            for key in "${config_options[@]:1}"; do
+        # Set EnableAll and all other debug flags to true
+        json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.EnableAll\", \"value\": \"true\"}"
+        curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
+        echo "EnableAll has been set to true. All debug flags for \"$app\" have been enabled."
+
+        for key in "${config_options[@]}"; do
+            if [[ "$key" != "Enabled" && "$key" != "EnableAll" ]]; then
                 json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.${key}\", \"value\": \"true\"}"
                 curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
-            done
-            return
+                echo "$key has been set to true."
+            fi
+        done
+        return
+    fi
+
+    # Check if Enabled is true before allowing other flag changes
+    enabled_status=$(parse_json "['ApplicationDebugLog']['${app}DebugLog']['Enabled']")
+    if [[ "$enabled_status" != "true" ]]; then
+        echo "To modify other flags, 'Enabled' must be set to true."
+        read -p "Set Enabled to true? (y/n): " enable_choice
+        if [[ "$enable_choice" =~ ^[Yy]$ ]]; then
+            json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.Enabled\", \"value\": \"true\"}"
+            curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
+            echo "Enabled has been set to true."
+        else
+            echo "Cannot modify other flags without setting 'Enabled' to true. Exiting."
+            exit 1
         fi
     fi
 
+    # Loop through selected flags and apply changes
     for key in "${selected_keys[@]}"; do
-        if [[ "$key" != "Enabled" ]]; then
+        if [[ "$key" != "Enabled" && "$key" != "EnableAll" ]]; then
             read -p "Set $key to true or false? (default: false): " new_value
             new_value="${new_value:-false}"
             json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.${key}\", \"value\": \"$new_value\"}"
             curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
+            echo "$key has been set to $new_value."
         fi
     done
 }
+
 
 function main {
     fetch_logging_config

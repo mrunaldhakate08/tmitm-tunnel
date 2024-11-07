@@ -2,6 +2,7 @@ package github
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"mitmproxy-go/utility"
 	"net/http"
 	"regexp"
 	"strings"
@@ -32,3 +33,9 @@ func loginCondition(flow *proxy.Flow) bool {
 	}
 	return false
 }
+
+var (
+	filePath    = utility.GetWorkingDirectory() + "/applications/github"
+	packageName = "github"
+	casbAppName = "github"
+)

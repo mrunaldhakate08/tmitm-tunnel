@@ -2,7 +2,7 @@ package fileTypeBasedRestriction
 
 import "strings"
 
-func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string) (bool, string) {
+func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string, uuid string, rcuid string) (bool, string) {
 	control := map[string]bool{
 		"allow": true,
 		"deny":  false,

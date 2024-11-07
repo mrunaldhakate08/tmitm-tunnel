@@ -25,11 +25,13 @@ type ApplicationDebugLogConfig struct {
 	GoogleDebugLog         AppDebugConfig `yaml:"googleDebugLog"`
 	Office365DebugLog      AppDebugConfig `yaml:"office365DebugLog"`
 	AtlassianDebugLog      AppDebugConfig `yaml:"atlassianDebugLog"`
+	GithubDebugLog         AppDebugConfig `yaml:"githubDebugLog"`
 }
 
 // AppDebugConfig represents the debug configuration for a specific application.
 type AppDebugConfig struct {
 	Enabled             bool `yaml:"enabled"`
+	EnableAll           bool `yaml:"enableAll"`
 	SamlDebugLog        bool `yaml:"samlDebugLog"`
 	CookieDebugLog      bool `yaml:"cookieDebugLog"`
 	RestrictionDebugLog bool `yaml:"restrictionDebugLog"`

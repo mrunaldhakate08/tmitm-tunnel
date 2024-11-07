@@ -8,7 +8,7 @@ import (
 	"mitmproxy-go/utility"
 )
 
-func checkApplicationInAllowedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, casbApp string) *restrictionStructures.CasbAppAccess {
+func checkApplicationInAllowedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
 	for i := 0; i < len(parsedToken.AppConfig.AppsAllowed); i++ {
 		if appName == parsedToken.AppConfig.AppsAllowed[i] {
 			if parsedToken.Auditing {
