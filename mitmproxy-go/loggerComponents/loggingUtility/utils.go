@@ -7,14 +7,14 @@ import (
 )
 
 // IsLoggingEnabledForAppAndFlow checks if debugging is enabled for both the application and flow type.
-func IsLoggingEnabledForAppAndFlow(appName, flowType string) bool {
-	return IsApplicationLoggingEnabled(appName) && IsFlowLoggingEnabled(appName, flowType)
+func IsLoggingEnabledForAppAndFlow(appNameForFlow string, flowType string) bool {
+	return IsApplicationLoggingEnabled(appNameForFlow) && IsFlowLoggingEnabled(appNameForFlow, flowType)
 }
 
 // IsApplicationLoggingEnabled checks if debugging is enabled for the specified application.
-func IsApplicationLoggingEnabled(appName string) bool {
+func IsApplicationLoggingEnabled(appNameForFlow string) bool {
 	config := envConfig.RetrieveLoggingConfig().ApplicationDebugLog
-	switch appName {
+	switch appNameForFlow {
 	case "atlassian":
 		return config.AtlassianDebugLog.Enabled
 	case "shopifyPlus":
@@ -33,12 +33,12 @@ func IsApplicationLoggingEnabled(appName string) bool {
 }
 
 // IsFlowLoggingEnabled checks if the flow-specific debug log is enabled for the application.
-func IsFlowLoggingEnabled(appName, flowType string) bool {
+func IsFlowLoggingEnabled(appNameForFlow string, flowType string) bool {
 	// Retrieve the logging configuration
 	config := envConfig.RetrieveLoggingConfig()
 
-	// Create the path in a format that matches the structure of the config (appName.DebugLog.flowType)
-	appConfigField := strings.ToUpper(string(appName[0])) + appName[1:] + "DebugLog"
+	// Create the path in a format that matches the structure of the config (appNameForFlow.DebugLog.flowType)
+	appConfigField := strings.ToUpper(string(appNameForFlow[0])) + appNameForFlow[1:] + "DebugLog"
 	flowField := flowType + "DebugLog"
 
 	// Traverse the config structure dynamically
