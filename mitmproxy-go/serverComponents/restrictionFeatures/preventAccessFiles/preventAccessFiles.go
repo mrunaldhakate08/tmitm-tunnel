@@ -30,7 +30,7 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 	},
 }
 
-func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string) bool {
+func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string, uuid string, rcuid string) bool {
 	if networkCycle == "request" {
 		if access, ok := casbApplicationExportData[casbApp]; ok {
 			// Call the function if the key exists
