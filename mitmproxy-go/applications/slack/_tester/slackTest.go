@@ -18,7 +18,7 @@ func slackpackageTester() unitTestUtility.TestResult {
 			var funcName string
 			funcPath := unitTestUtility.GetRelativeWorkingDirectory() + "/applications/slack/"
 			initialInput := testCase.testInput
-
+			initialTestName := testName
 			switch testName {
 			case "BaseControllerSlack":
 				{
@@ -26,6 +26,9 @@ func slackpackageTester() unitTestUtility.TestResult {
 					funcPath += "baseController.go"
 					testCase.testReceivedOutput.baseControllerReceived.flow = testCase.testInput.baseControllerInput.flow
 					slack.BaseControllerSlack(testCase.testReceivedOutput.baseControllerReceived.flow, testCase.testInput.baseControllerInput.webCycleType)
+					if i>0 {
+						testName = "RequestHandlerSlack"
+					}  
 				}
 			case "SamlRequestModifierSlack":
 				{
@@ -56,6 +59,7 @@ func slackpackageTester() unitTestUtility.TestResult {
 				unitTestUtility.DisplayTestCaseResult(false, i+1)
 				unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, testCase.description, PackageName, funcPath, funcName, initialInput, testCase.testExpectedOutput, testCase.testReceivedOutput)
 			}
+			testName = initialTestName
 		}
 	}
 	return unitTestUtility.TestResult{
@@ -68,10 +72,7 @@ func validateTestResults(resultExpected OutputExpectedStructure, resultReceived 
 	switch testName {
 	case "BaseControllerSlack":
 		{
-			if resultReceived.baseControllerReceived.flow.Request.Header.Get("MORCUID") != "" && resultReceived.baseControllerReceived.flow.Request.Header.Get("Mouuid-Set-Value") == "true" && resultReceived.baseControllerReceived.flow.Request.Header.Get("MOUUID") != "" {
-				return true
-			}
-			return false
+			return resultReceived.baseControllerReceived.flow.Request.Header.Get("MORCUID") != "" && resultReceived.baseControllerReceived.flow.Request.Header.Get("Mouuid-Set-Value") == "true" && resultReceived.baseControllerReceived.flow.Request.Header.Get("MOUUID") != ""
 		}
 	case "SamlRequestModifierSlack":
 		{
@@ -80,6 +81,10 @@ func validateTestResults(resultExpected OutputExpectedStructure, resultReceived 
 	case "ResponseCASBHandler":
 		{
 			return string(resultReceived.handleCasbResponse.flow.Response.Body) == string(resultExpected.handleCasbResponse.flow.Response.Body)
+		}
+	case "RequestHandlerSlack":
+		{
+			return resultReceived.baseControllerReceived.flow.Response.Header.Get("Location") == resultExpected.baseControllerExpected.flow.Response.Header.Get("Location")
 		}
 	}
 	return true

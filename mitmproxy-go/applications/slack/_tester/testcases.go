@@ -55,7 +55,7 @@ var testCases = map[string][]TestCasesStructure{
 					flow: &proxy.Flow{
 						Request: &proxy.Request{
 							Header: http.Header{
-								"Cookie": []string{`utm=%7B%7D; _li_dcdm_c=.slack.com; _lc2_fpi=e00b11ac9c9b--01jc58eg6b13ndmvyecae0ymp5; cjConsent=MHxOfDB8Tnww; cjUser=9ef4d73c-d87e-42e5-b85f-ac2a1c1a5ffd; _gcl_au=1.1.1876111576.1731048457; _gid=GA1.2.63447493.1731048457; __adroll_fpc=4c1110e849b1a26a6b874a0f6a6f5453-1731048457052; __qca=P0-1054701529-1731048458657; _cs_c=0; _cs_cvars=%7B%221%22%3A%5B%22Visitor%20ID%22%2C%221a275ab7a0ec6e6cc5cd5a1ccac61617%22%5D%2C%223%22%3A%5B%22URL%20Path%22%2C%22%2Fsignin%22%5D%2C%224%22%3A%5B%22Visitor%20Type%22%2C%22prospect%22%5D%7D; _cs_id=b5cd9f06-6401-af82-fda2-f6185a58eb0c.1731048459.1.1731048459.1731048459.1.1765212459154.1; __ar_v4=%7C4UHU5P4P3FESHLUMNBLWAU%3A20241108%3A1%7CQCM34G7NBZEHHATIFDIUBJ%3A20241108%3A1%7CK2HN2U4VSJGOVKC2WJLQNH%3A20241108%3A1; _ga=GA1.1.1872985445.1731048457; _ga_QTJQME5M5D=GS1.1.1731048455.1.1.1731048461.54.0.0; PageCount=3; OptanonConsent=isGpcEnabled=0&datestamp=Fri+Nov+08+2024+12%3A17%3A42+GMT%2B0530+(India+Standard+Time)&version=202402.1.0&browserGpcFlag=0&isIABGlobal=false&hosts=&consentId=1719bf50-9026-49dc-8475-f605f439e0f9&interactionCount=1&isAnonUser=1&landingPath=NotLandingPage&groups=1%3A1%2C3%3A1%2C2%3A1%2C4%3A1&AwaitingReconsent=false; _rdt_uuid=1731048456300.a9a32ec7-f8e4-4f75-a048-45ca88da60dd; MOPROXYTOKEN-SLACK=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJvcmdhbml6YXRpb24iOiJzbGFjay5jb20iLCJlbWFpbCI6ImRlbW91c2VyMUBjbGVtZW50aW5lc2VjdXJpdHkuY29tIiwiYXBwLWlkIjoiNjZlMmRmOWE4YzE0M2UzZDgxZjA1YTIxIiwiYXBwbGljYXRpb24tdHlwZSI6eyJuYW1lIjoic2xhY2sifSwiY2FzYi1hcHBsaWNhdGlvbiI6InNsYWNrIiwiZ3JvdXAtaWQiOiI2NmVhODQ5M2FhNDRhNDE3N2E3OTdmN2UiLCJ0ZW5hbnQtaWQiOiI2NmUyZDQ4YmQ1ZjkyNDIwMmMyN2I5ZmEiLCJhdWRpdGluZyI6ZmFsc2UsInJlc3RyaWN0aW9uLXBvbGljaWVzIjpbeyJ0eXBlIjoiTk9fUkVTVFJJQ1RJT05fVFlQRSIsImNvbmZpZyI6W10sImFjY2Vzcy1jb250cm9sIjoiYWxsb3cifV0sImFwcC1jb25maWciOnsiYXBwLXJlc3RyaWN0aW9uIjpbInNsYWNrIl0sImFwcC1ibG9ja2VkIjpbXSwiYXBwLWFsbG93ZWQiOltdLCJhcHAtY3VzdG9tLXJlc3RyaWN0aW9uIjp7fX0sImF1dGgta2V5IjoiNGM3M2M4YmUyOGY5MmFjNDJlNGYwYWY0YWM2OWZjZjM4MzQ4NGI1NyIsInVzZXIta2V5IjoiMTczMTA0ODUxNF9mY2NhY2VlNTA1YTMwN2E2ZmRlM2JkODYwNzg4YjIzMDBkZThjYTA1IiwiaWF0IjoxNzMxMDQ4NTE0LCJleHAiOjE3MzIzNDQ1MTR9.F3ByC-J5BTydfq-Sx3irhn-FNZGhjrPSNArUnqYyH1o; d=DBkyUEQVN30TAg5bDjsQZRAlCHokIxMYPBcWWiogFBNBIXxaLDUzCToJCCY0AnU3GUEldVwGNX4bKQtYIA10bQw8JFcOAzB6JB5DXQY/D2RDQXtDKkIuITU/VyEzOwQ/DCA4DQMDMHI7YlQtCRx0HQMsB3o7VXQINDczAyACJC0+IQZlXTJ+PToALwJhXQVgPBd5YC0KE3o5f1ceCAMWDAQ9fXcgFAE8ACRDXQJKcRInGhsFJDFwf0EEDiIDDnQxQR0wAy8bF29CA0NcAA==_moscap; lc=1731048570; d-s=1731048570; b=.1a275ab7a0ec6e6cc5cd5a1ccac61617; uc=xoxd-vUHnt4fzFU93pQVDa4M5nklBKPnuns7Gycnp0ThhHvzTTiClwQP5v9VY0FRN47PyQS%2Fqp0M%2BOvONyFKwblUuWPMLisqx3ibvwcSdpxFJRpFstMM2nr5srH4qOMcYgivWMJ7bEdjclvu1WeA6%2B7LYXzshyRR02o4dhan9Z48oXoE0SfIRWqHtCOneuNNIuA8gi5SiSTQ%3D`},
+								"Cookie": []string{`MOPROXYTOKEN-SLACK=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJvcmdhbml6YXRpb24iOiJzbGFjay5jb20iLCJlbWFpbCI6ImRlbW91c2VyMUBjbGVtZW50aW5lc2VjdXJpdHkuY29tIiwiYXBwLWlkIjoiNjZlMmRmOWE4YzE0M2UzZDgxZjA1YTIxIiwiYXBwbGljYXRpb24tdHlwZSI6eyJuYW1lIjoic2xhY2sifSwiY2FzYi1hcHBsaWNhdGlvbiI6InNsYWNrIiwiZ3JvdXAtaWQiOiI2NmVhODQ5M2FhNDRhNDE3N2E3OTdmN2UiLCJ0ZW5hbnQtaWQiOiI2NmUyZDQ4YmQ1ZjkyNDIwMmMyN2I5ZmEiLCJhdWRpdGluZyI6ZmFsc2UsInJlc3RyaWN0aW9uLXBvbGljaWVzIjpbeyJ0eXBlIjoiTk9fUkVTVFJJQ1RJT05fVFlQRSIsImNvbmZpZyI6W10sImFjY2Vzcy1jb250cm9sIjoiYWxsb3cifV0sImFwcC1jb25maWciOnsiYXBwLXJlc3RyaWN0aW9uIjpbInNsYWNrIl0sImFwcC1ibG9ja2VkIjpbXSwiYXBwLWFsbG93ZWQiOltdLCJhcHAtY3VzdG9tLXJlc3RyaWN0aW9uIjp7fX0sImF1dGgta2V5IjoiNGM3M2M4YmUyOGY5MmFjNDJlNGYwYWY0YWM2OWZjZjM4MzQ4NGI1NyIsInVzZXIta2V5IjoiMTczMTA0ODUxNF9mY2NhY2VlNTA1YTMwN2E2ZmRlM2JkODYwNzg4YjIzMDBkZThjYTA1IiwiaWF0IjoxNzMxMDQ4NTE0LCJleHAiOjE3MzIzNDQ1MTR9.F3ByC-J5BTydfq-Sx3irhn-FNZGhjrPSNArUnqYyH1o; d=DBkyUEQVN30TAg5bDjsQZRAlCHokIxMYPBcWWiogFBNBIXxaLDUzCToJCCY0AnU3GUEldVwGNX4bKQtYIA10bQw8JFcOAzB6JB5DXQY/D2RDQXtDKkIuITU/VyEzOwQ/DCA4DQMDMHI7YlQtCRx0HQMsB3o7VXQINDczAyACJC0+IQZlXTJ+PToALwJhXQVgPBd5YC0KE3o5f1ceCAMWDAQ9fXcgFAE8ACRDXQJKcRInGhsFJDFwf0EEDiIDDnQxQR0wAy8bF29CA0NcAA==_moscap;`},
 							},
 							URL: &url.URL{
 								Scheme:   "https",
@@ -70,7 +70,49 @@ var testCases = map[string][]TestCasesStructure{
 			},
 			testExpectedOutput: OutputExpectedStructure{
 				baseControllerExpected: BaseControllerSlack{
+					flow: &proxy.Flow{
+						Response: &proxy.Response{
+							Header: http.Header{
+								"Location": []string{"https://clementine-4k11469.slack.com"},
+							},
+						},
+					},
+				},
+			},
+			testReceivedOutput: OutputReceivedStructure{
+				baseControllerReceived: BaseControllerSlack{
 					flow: &proxy.Flow{},
+				},
+			},
+			description: "This is a test case from base controller with no uuid or rcuid in header and goes through the if condition in requesthandler",
+		},
+		{
+			testInput: InputCaseStructure{
+				baseControllerInput: BaseControllerSlack{
+					flow: &proxy.Flow{
+						Request: &proxy.Request{
+							Header: http.Header{
+								"Cookie": []string{`MOPROXYTOKEN-SLACK=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJvcmdhbml6YXRpb24iOiJzbGFjay5jb20iLCJlbWFpbCI6ImRlbW91c2VyMUBjbGVtZW50aW5lc2VjdXJpdHkuY29tIiwiYXBwLWlkIjoiNjZlMmRmOWE4YzE0M2UzZDgxZjA1YTIxIiwiYXBwbGljYXRpb24tdHlwZSI6eyJuYW1lIjoic2xhY2sifSwiY2FzYi1hcHBsaWNhdGlvbiI6InNsYWNrIiwiZ3JvdXAtaWQiOiI2NmVhODQ5M2FhNDRhNDE3N2E3OTdmN2UiLCJ0ZW5hbnQtaWQiOiI2NmUyZDQ4YmQ1ZjkyNDIwMmMyN2I5ZmEiLCJhdWRpdGluZyI6ZmFsc2UsInJlc3RyaWN0aW9uLXBvbGljaWVzIjpbeyJ0eXBlIjoiTk9fUkVTVFJJQ1RJT05fVFlQRSIsImNvbmZpZyI6W10sImFjY2Vzcy1jb250cm9sIjoiYWxsb3cifV0sImFwcC1jb25maWciOnsiYXBwLXJlc3RyaWN0aW9uIjpbInNsYWNrIl0sImFwcC1ibG9ja2VkIjpbXSwiYXBwLWFsbG93ZWQiOltdLCJhcHAtY3VzdG9tLXJlc3RyaWN0aW9uIjp7fX0sImF1dGgta2V5IjoiNGM3M2M4YmUyOGY5MmFjNDJlNGYwYWY0YWM2OWZjZjM4MzQ4NGI1NyIsInVzZXIta2V5IjoiMTczMTA0ODUxNF9mY2NhY2VlNTA1YTMwN2E2ZmRlM2JkODYwNzg4YjIzMDBkZThjYTA1IiwiaWF0IjoxNzMxMDQ4NTE0LCJleHAiOjE3MzIzNDQ1MTR9.F3ByC-J5BTydfq-Sx3irhn-FNZGhjrPSNArUnqYyH1o;`},
+							},
+							URL: &url.URL{
+								Scheme:   "https",
+								Host:     "slack.com",
+								Path:     "/check",
+							},
+						},
+					},
+					webCycleType: "request",
+				},
+			},
+			testExpectedOutput: OutputExpectedStructure{
+				baseControllerExpected: BaseControllerSlack{
+					flow: &proxy.Flow{
+						Response: &proxy.Response{
+							Header: http.Header{
+								"Location": []string{""},
+							},
+						},
+					},
 				},
 			},
 			testReceivedOutput: OutputReceivedStructure{
