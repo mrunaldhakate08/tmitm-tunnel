@@ -3,7 +3,7 @@ package office365
 import (
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
-	loggerUtility "mitmproxy-go/loggerComponents/loggingUtility"
+	loggerUtility "mitmproxy-go/loggerComponents/loggerUtility"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"

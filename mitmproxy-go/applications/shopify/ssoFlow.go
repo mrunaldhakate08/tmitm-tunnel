@@ -2,7 +2,7 @@ package shopify
 
 import (
 	"mitmproxy-go/envConfig"
-	loggerUtility "mitmproxy-go/loggerComponents/loggingUtility"
+	loggerUtility "mitmproxy-go/loggerComponents/loggerUtility"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"

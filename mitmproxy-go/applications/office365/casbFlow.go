@@ -5,7 +5,7 @@ import (
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
-	loggerUtility "mitmproxy-go/loggerComponents/loggingUtility"
+	loggerUtility "mitmproxy-go/loggerComponents/loggerUtility"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
@@ -146,7 +146,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 				"samlResponseParts": samlResponseParts,
 				"shiftAmount":       4,
 			}, err.Error(), "Error occurred in rotating SAML.")
-			
+
 			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
 				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 					"samlResponse": samlResponse,
