@@ -21,7 +21,7 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		return true
 	},
 	"office365": func(request *proxy.Request) bool {
-		if strings.Contains(request.URL.Path, "transform/zip?") || ((strings.Contains(request.URL.Host, "officeapps.live.com") || strings.Contains(request.URL.Host, ".sharepoint.com")) && (strings.Contains(request.URL.String(), "type=downloadpdfwithoutcomments") || strings.Contains(request.URL.String(), "type=downloadpdf") || strings.Contains(request.URL.String(), "download.aspx") ||
+		if strings.Contains(request.URL.Path, "transform/zip") || ((strings.Contains(request.URL.Host, "officeapps.live.com") || strings.Contains(request.URL.Host, ".sharepoint.com")) && (strings.Contains(request.URL.String(), "type=downloadpdfwithoutcomments") || strings.Contains(request.URL.String(), "type=downloadpdf") || strings.Contains(request.URL.String(), "download.aspx") ||
 		strings.Contains(request.URL.String(), "XlFileHandler.aspx")) || strings.Contains(request.URL.Path, "EwaInternalWebService.json/GetPrintSettings") || strings.Contains(request.URL.Path, "printhandler.ashx") || strings.Contains(request.URL.String(), "action=DownloadCopy") ||
 		strings.Contains(request.URL.String(), "pods/odpHandler.ashx") || strings.Contains(request.URL.String(), "pods/downloadAsImagesHandler.ashx") || strings.Contains(request.URL.String(), "WordViewer/request.odt?WOPIsrc") || strings.Contains(request.URL.Path, "request.pdf")) {
 			return false
