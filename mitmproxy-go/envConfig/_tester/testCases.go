@@ -10,9 +10,9 @@ var testCases = []testCasesStructure{
 	},
 	{
 		keyPath:            "ApplicationDebugLog.ShopifyPlusDebugLog.SamlDebugLog",
-		value:              "false",
+		value:              "true",
 		description:        "This is the test case for -> Enabling Shopify Plus Saml Debug Log",
-		testExpectedOutput: false,
+		testExpectedOutput: true,
 		testReceivedOutput: false,
 	},
 	{
@@ -24,9 +24,9 @@ var testCases = []testCasesStructure{
 	},
 	{
 		keyPath:            "ApplicationDebugLog.ShopifyPlusDebugLog.RestrictionDebugLog",
-		value:              "false",
+		value:              "true",
 		description:        "This is the test case for -> Enabling Shopify Plus Restriction Debug Log",
-		testExpectedOutput: false,
+		testExpectedOutput: true,
 		testReceivedOutput: false,
 	},
 	{
@@ -65,7 +65,7 @@ var testCases = []testCasesStructure{
 		testReceivedOutput: false,
 	},
 	{
-		keyPath:            "ApplicationDebugLog.ShopifyPlusDebugLog.EncrytionDebugLog",
+		keyPath:            "ApplicationDebugLog.ShopifyPlusDebugLog.EncryptionDebugLog",
 		value:              "true",
 		description:        "This is the test case for -> Enabling Shopify Plus Encryption Debug Log",
 		testExpectedOutput: true,
@@ -101,7 +101,7 @@ var testCases = []testCasesStructure{
 	},
 	{
 		keyPath:            "ApplicationDebugLog.ShopifyNonPlusDebugLog.SamlDebugLog",
-		value:              "Saml",
+		value:              "true",
 		description:        "This is the test case for -> Enabling Shopify Non-Plus Saml Debug Log",
 		testExpectedOutput: true,
 		testReceivedOutput: false,
@@ -198,7 +198,7 @@ var testCases = []testCasesStructure{
 		testReceivedOutput: false,
 	},
 	{
-		keyPath:            "ApplicationDebugLog.GoogleDebugLog.Cookie",
+		keyPath:            "ApplicationDebugLog.GoogleDebugLog.CookieDebugLog",
 		value:              "true",
 		description:        "This is the test case for -> Enabling Google Cookie Debug Log",
 		testExpectedOutput: true,
@@ -520,7 +520,7 @@ var testCases = []testCasesStructure{
 		testReceivedOutput: false,
 	},
 	{
-		keyPath:            "ApplicationDebugLog.GithubDebugLog.EncyptionDebugLog",
+		keyPath:            "ApplicationDebugLog.GithubDebugLog.EncryptionDebugLog",
 		value:              "true",
 		description:        "This is the test case for -> Enabling Github Encryption Debug Log",
 		testExpectedOutput: true,

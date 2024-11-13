@@ -2,8 +2,6 @@ package utility
 
 import (
 	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"log"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
@@ -12,6 +10,9 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func GetWorkingDirectory() string {
@@ -23,7 +24,7 @@ func GetWorkingDirectory() string {
 	return fmt.Sprintf(cwd)
 }
 
-func getUserEmail(request *http.Request) string {
+func GetUserEmail(request *http.Request) string {
 	email, _ := request.Cookie("MOPROXY-USER-EMAIL")
 	Email, _ := url.QueryUnescape(email.String())
 	if Email != "" {
@@ -35,7 +36,7 @@ func getUserEmail(request *http.Request) string {
 }
 
 func LogsOutput(request *http.Request, filepath string, funcName string, description string, parameters string, err any, uuid string, rcuid string) {
-	log.Println("\n > Time Stamp : ", time.Now().String(), " | ", getUserEmail(request), " | Site URL : ", request.URL, " | File Path : ", filepath, " | Function Name : ", funcName, " | Description : ", description, " | Parameters Passed : ", parameters, " | Error Message : ", err, " | UUID :", uuid, " | RCUID : ", rcuid, "\n\n")
+	log.Println("\n > Time Stamp : ", time.Now().String(), " | ", GetUserEmail(request), " | Site URL : ", request.URL, " | File Path : ", filepath, " | Function Name : ", funcName, " | Description : ", description, " | Parameters Passed : ", parameters, " | Error Message : ", err, " | UUID :", uuid, " | RCUID : ", rcuid, "\n\n")
 }
 
 func GetClientIp(flow *proxy.Flow) string {

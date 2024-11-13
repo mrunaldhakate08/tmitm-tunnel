@@ -8,11 +8,11 @@ import (
 
 // IsLoggingEnabledForAppAndFlow checks if debugging is enabled for both the application and flow type.
 func IsLoggingEnabledForAppAndFlow(appNameForFlow string, flowType string) bool {
-	return IsApplicationLoggingEnabled(appNameForFlow) && IsFlowLoggingEnabled(appNameForFlow, flowType)
+	return isApplicationLoggingEnabled(appNameForFlow) && isFlowLoggingEnabled(appNameForFlow, flowType)
 }
 
 // IsApplicationLoggingEnabled checks if debugging is enabled for the specified application.
-func IsApplicationLoggingEnabled(appNameForFlow string) bool {
+func isApplicationLoggingEnabled(appNameForFlow string) bool {
 	config := envConfig.RetrieveLoggingConfig().ApplicationDebugLog
 	switch appNameForFlow {
 	case "atlassian":
@@ -33,7 +33,7 @@ func IsApplicationLoggingEnabled(appNameForFlow string) bool {
 }
 
 // IsFlowLoggingEnabled checks if the flow-specific debug log is enabled for the application.
-func IsFlowLoggingEnabled(appNameForFlow string, flowType string) bool {
+func isFlowLoggingEnabled(appNameForFlow string, flowType string) bool {
 	// Retrieve the logging configuration
 	config := envConfig.RetrieveLoggingConfig()
 
