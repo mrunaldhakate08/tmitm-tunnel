@@ -503,7 +503,7 @@ a {
   height: 31px;
 }
 
-.mo-app-configuration-container{
+#mo-app-configuration-container{
   margin-top: 10px;
   overflow-y: scroll;
   overflow-x: hidden;

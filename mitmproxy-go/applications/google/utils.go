@@ -2,6 +2,7 @@ package google
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"mitmproxy-go/utility"
 	"regexp"
 	"strings"
 )
@@ -81,3 +82,9 @@ func (g GoogleApplicationSelector) SelectApplication(host string) string {
 	}
 	return "public"
 }
+
+var (
+	filePath    = utility.GetWorkingDirectory() + "/applications/google"
+	packageName = "google"
+	casbAppName = "google"
+)
