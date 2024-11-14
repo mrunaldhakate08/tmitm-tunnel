@@ -10,20 +10,18 @@ var (
 )
 
 var (
-	Name         = "Debug Logging | Test Case - "
+	Name         = "Http Utility | Test Case - "
 	Pass         = "Passed  ✔"
 	Fail         = "Failed  ✘"
-	FilePath     = unitTestUtility.GetRelativeWorkingDirectory() + "/envConfig/logging.go"
-	PackageName  = "envConfig"
+	FilePath     = unitTestUtility.GetRelativeWorkingDirectory() + "/utility/httpUtility/httpGetRequest.go"
+	PackageName  = "httpUtility"
 	FunctionName = "func UpdateLoggingConfig(keyPath string, value string)"
 )
 
 type testCasesStructure struct {
-	keyPath            string
-	value              string
+	input              any
+	testExpectedOutput any
 	description        string
-	testExpectedOutput bool
-	testReceivedOutput bool
 }
 
 func init() {

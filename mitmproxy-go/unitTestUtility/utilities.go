@@ -20,7 +20,7 @@ func DisplayCurrentTestCasePackageDetails(testCaseName string, testCaseFilePath 
 	fmt.Println(BlackBackground + BoldText + MagentoText + "[ " + UnderlineText + "Package:" + StopUnderline + " " + YellowText + packageName + MagentoText + " | " + UnderlineText + "Test Case:" + StopUnderline + " " + YellowText + testCaseName + MagentoText + " ] -> " + WhiteText + "(" + testCaseFilePath + ")" + ResetTextFormat)
 }
 
-func WriteFailedTestCasesOutput(Name string, Status string, Description string, PackageFile string, FilePath string, ExpectedOutput bool, ReceivedOutput bool) {
+func WriteFailedTestCasesOutput(Name string, Status string, Description string, PackageFile string, FilePath string, ExpectedOutput any, ReceivedOutput any) {
 	failureTestData := TestCaseOutputStructure{
 		Name:           Name,
 		Status:         Status,
@@ -54,7 +54,7 @@ func WriteFailedTestCasesOutput(Name string, Status string, Description string, 
 	}
 }
 
-func WriteSuccessTestCasesOutput(Name string, Status string, Description string, PackageFile string, FilePath string, ExpectedOutput bool, ReceivedOutput bool) {
+func WriteSuccessTestCasesOutput(Name string, Status string, Description string, PackageFile string, FilePath string, ExpectedOutput any, ReceivedOutput any) {
 	successTestData := TestCaseOutputStructure{
 		Name:           Name,
 		Status:         Status,

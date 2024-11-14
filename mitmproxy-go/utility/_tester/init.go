@@ -10,7 +10,7 @@ var (
 )
 
 var (
-	Name        = "Debug Logging | Test Case - "
+	Name        = "Utility | Test Case - "
 	Pass        = "Passed  ✔"
 	Fail        = "Failed  ✘"
 	FilePath    = unitTestUtility.GetRelativeWorkingDirectory() + "/utility/utility.go"
@@ -25,7 +25,7 @@ type testCasesStructure struct {
 
 func init() {
 
-	testResult := utilityTester()
+	testResult := responseUtilityTester()
 	CasesPassed += testResult.PassedScore
 	CasesFailed += testResult.FailedScore
 

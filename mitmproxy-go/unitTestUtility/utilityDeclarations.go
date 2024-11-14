@@ -47,6 +47,6 @@ type TestCaseOutputStructure struct {
 	FilePath       string `json:"File Path"`
 	PackageName    string `json:"Package Name"`
 	FunctionName   string `json:"Function Name"`
-	ExpectedOutput bool   `json:"Test Expected Output"`
-	ReceivedOutput bool   `json:"Test Received Output"`
+	ExpectedOutput any    `json:"Test Expected Output"`
+	ReceivedOutput any    `json:"Test Received Output"`
 }
