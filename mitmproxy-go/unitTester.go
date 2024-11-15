@@ -2,12 +2,9 @@ package main
 
 import (
 	"fmt"
-	// utilsTest "mitmproxy-go/loggerComponents/loggerUtility/_tester"
-	// loggingTest "mitmproxy-go/envConfig/_tester"
+	loggingTest "mitmproxy-go/envConfig/_tester"
+	utilsTest "mitmproxy-go/loggerComponents/loggerUtility/_tester"
 	"mitmproxy-go/unitTestUtility"
-	utilityTest "mitmproxy-go/utility/_tester"
-
-	// httpUtilityTest "mitmproxy-go/utility/httpUtility/_tester"
 	"os"
 )
 
@@ -16,7 +13,11 @@ func GenerateUnitTestResult() {
 	netPassCount := 0
 
 	testResults := map[string]unitTestUtility.TestResult{
-		`Dynamic Request Configurations`: {FailedScore: utilityTest.CasesFailed, PassedScore: utilityTest.CasesPassed},
+		`Dynamic Request Configurations`: {FailedScore: utilsTest.CasesFailed, PassedScore: utilsTest.CasesPassed},
+	}
+
+	testResults = map[string]unitTestUtility.TestResult{
+		`Dynamic Request Configurations`: {FailedScore: loggingTest.CasesFailed, PassedScore: loggingTest.CasesPassed},
 	}
 
 	for _, value := range testResults {
