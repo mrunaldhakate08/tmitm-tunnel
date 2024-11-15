@@ -12,7 +12,6 @@ import (
 )
 
 func main() {
-
 	// Initializing the Server Debug and Error Logs Streams
 	server_log_recorder.InitializeServerLogStream()
 
@@ -39,5 +38,4 @@ func main() {
 
 	// Launching the MITM service
 	serverConfig.LaunchMitmServer(config, certificateAuthority)
-
 }
