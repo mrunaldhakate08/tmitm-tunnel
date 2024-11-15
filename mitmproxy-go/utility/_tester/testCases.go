@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/base64"
+	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serviceModels"
 	"mitmproxy-go/storage/mongoDb/dbModels"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/brotli/go/cbrotli"
 	uuid "github.com/satori/go.uuid"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -861,7 +863,13 @@ var decodeResponseBodyTestCases = []struct {
 	{
 		flow: &proxy.Flow{
 			Response: &proxy.Response{
-				Body: []byte{0x8b, 0x08, 0x12, 0x61, 0x9d, 0x02, 0x4b, 0x13}, // Replace with valid Brotli data
+				Body: func() []byte {
+					var buf bytes.Buffer
+					writer := cbrotli.NewWriter(&buf, cbrotli.WriterOptions{Quality: 11})
+					writer.Write([]byte("test"))
+					writer.Close()
+					return buf.Bytes()
+				}(),
 				Header: map[string][]string{
 					"Content-Encoding": {"br"},
 				},
@@ -870,7 +878,7 @@ var decodeResponseBodyTestCases = []struct {
 		headerInfo: &serviceModels.HeaderInfo{
 			ContentEncoding: "br",
 		},
-		testExpectedOutput: base64Encode([]byte("test")), // Expected Base64-encoded output
+		testExpectedOutput: []byte("test"),
 		description:        "Test Brotli Encoding Decompression",
 		uuid:               uuid.NewV4().String(),
 		rcuid:              "test-rcuid",
@@ -916,6 +924,387 @@ var decodeResponseBodyTestCases = []struct {
 		description:        "Test No Compression",
 		uuid:               uuid.NewV4().String(),
 		rcuid:              "test-rcuid",
+	},
+}
+
+func gzipEncode(data []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	writer := gzip.NewWriter(&buf)
+	if _, err := writer.Write(data); err != nil {
+		return nil, err
+	}
+	if err := writer.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// Brotli encoding function
+func encodeBrotli(data []byte) []byte {
+	encodedBytes, _ := cbrotli.Encode(data, cbrotli.WriterOptions{})
+	return encodedBytes
+}
+
+// GZIP encoding function
+func encodeGzip(data []byte) []byte {
+	encodedBytes, _ := gzipEncode(data)
+	return encodedBytes
+}
+
+func mustEncode(input []byte) []byte {
+	encoded, err := cbrotli.Encode(input, cbrotli.WriterOptions{})
+	if err != nil {
+		panic(fmt.Sprintf("Encoding failed during test setup: %v", err))
+	}
+	return encoded
+}
+
+// Test cases
+var reEncodeResponseBodyTestCases = []struct {
+	description           string
+	flow                  *proxy.Flow
+	responseBytes         []byte
+	headerInfo            *serviceModels.HeaderInfo
+	uuid                  string
+	rcuid                 string
+	testExpectedOutput    []byte
+	expectedErrorOccurred bool
+}{
+	{
+		description:           "Valid Brotli Encoding",
+		flow:                  &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
+		responseBytes:         []byte("Hello, World!"),
+		headerInfo:            &serviceModels.HeaderInfo{ContentEncoding: "br", ContentLength: new(int64)},
+		uuid:                  "test-uuid-1",
+		rcuid:                 "test-rcuid-1",
+		testExpectedOutput:    mustEncode([]byte("Hello, World!")), // Mock Brotli output
+		expectedErrorOccurred: false,
+	},
+	{
+		description:           "Simulated Gzip Encoding Error",
+		flow:                  &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
+		responseBytes:         []byte("Invalid Data"),
+		headerInfo:            &serviceModels.HeaderInfo{ContentEncoding: "gzip", ContentLength: new(int64)},
+		uuid:                  "test-uuid-2", // Use UUID to trigger error simulation in the function
+		rcuid:                 "test-rcuid-2",
+		testExpectedOutput:    nil, // Simulated error should produce nil output
+		expectedErrorOccurred: true,
+	},
+	{
+		description:           "No Encoding Required",
+		flow:                  &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
+		responseBytes:         []byte("No Encoding"),
+		headerInfo:            &serviceModels.HeaderInfo{ContentEncoding: "", ContentLength: new(int64)},
+		uuid:                  "test-uuid-3",
+		rcuid:                 "test-rcuid-3",
+		testExpectedOutput:    []byte("No Encoding"), // No transformation
+		expectedErrorOccurred: false,
+	},
+}
+
+var TestCasesextractNonceFromCSP = []struct {
+	flow               *proxy.Flow
+	uuid               string
+	rcuid              string
+	testExpectedOutput string
+	description        string
+}{
+	{
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Security-Policy": []string{"default-src 'self'; script-src 'nonce-12345'"},
+				},
+			},
+		},
+		uuid:               "test-uuid-1",
+		rcuid:              "test-rcuid-1",
+		testExpectedOutput: "12345",
+		description:        "Valid nonce extracted from CSP header",
+	},
+	{
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Security-Policy": []string{"default-src 'self'; script-src 'nonce-67890'"},
+				},
+			},
+		},
+		uuid:               "test-uuid-2",
+		rcuid:              "test-rcuid-2",
+		testExpectedOutput: "67890",
+		description:        "Valid nonce extracted from CSP header with different value",
+	},
+	{
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Security-Policy": []string{"default-src 'self'; script-src 'sha256-xyz'"},
+				},
+			},
+		},
+		uuid:               "test-uuid-3",
+		rcuid:              "test-rcuid-3",
+		testExpectedOutput: "",
+		description:        "No nonce found in CSP header",
+	},
+	{
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{},
+			},
+		},
+		uuid:               "test-uuid-4",
+		rcuid:              "test-rcuid-4",
+		testExpectedOutput: "",
+		description:        "No Content-Security-Policy header present",
+	},
+	{
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Security-Policy": []string{"default-src 'self'; script-src 'nonce-abc123' 'nonce-xyz789'"},
+				},
+			},
+		},
+		uuid:               "test-uuid-5",
+		rcuid:              "test-rcuid-5",
+		testExpectedOutput: "abc123", // Test case assumes we take the first nonce
+		description:        "Multiple nonces in CSP header, first nonce extracted",
+	},
+}
+
+var GetApplicationNonceTestCases = []struct {
+	description        string
+	casbApp            string
+	flow               *proxy.Flow
+	testExpectedOutput string
+	uuid               string
+	rcuid              string
+}{
+	{
+		description: "office365 with valid SharePoint URL",
+		casbApp:     "office365",
+		flow: &proxy.Flow{
+			Request: &proxy.Request{
+				URL: &url.URL{
+					Host: "contoso.sharepoint.com",
+					Path: "/:p:/documents/123",
+				},
+			},
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Request-Id": []string{"sharepoint-nonce-123"},
+				},
+			},
+		},
+		testExpectedOutput: "sharepoint-nonce-123",
+		uuid:               "test-uuid-1",
+		rcuid:              "test-rcuid-1",
+	},
+	{
+		description: "office365 with valid CSP nonce extraction",
+		casbApp:     "office365",
+		flow: &proxy.Flow{
+			Request: &proxy.Request{
+				URL: &url.URL{
+					Host: "outlook.office.com",
+				},
+			},
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Security-Policy": []string{"default-src 'self'; script-src 'nonce-abc123'"},
+				},
+			},
+		},
+		testExpectedOutput: "abc123",
+		uuid:               "test-uuid-2",
+		rcuid:              "test-rcuid-2",
+	},
+	{
+		description: "google app with valid CSP nonce extraction",
+		casbApp:     "google",
+		flow: &proxy.Flow{
+			Request: &proxy.Request{
+				URL: &url.URL{
+					Host: "google.com",
+				},
+			},
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Security-Policy": []string{"default-src 'self'; script-src 'nonce-xyz456'"},
+				},
+			},
+		},
+		testExpectedOutput: "xyz456",
+		uuid:               "test-uuid-3",
+		rcuid:              "test-rcuid-3",
+	},
+	{
+		description: "atlassian app with valid CSP nonce extraction",
+		casbApp:     "atlassian",
+		flow: &proxy.Flow{
+			Request: &proxy.Request{
+				URL: &url.URL{
+					Host: "jira.atlassian.com",
+				},
+			},
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Security-Policy": []string{"default-src 'self'; script-src 'nonce-def789'"},
+				},
+			},
+		},
+		testExpectedOutput: "def789",
+		uuid:               "test-uuid-4",
+		rcuid:              "test-rcuid-4",
+	},
+	{
+		description: "unsupported casbApp should fallback to CSP extraction",
+		casbApp:     "otherApp",
+		flow: &proxy.Flow{
+			Request: &proxy.Request{
+				URL: &url.URL{
+					Host: "somehost.com",
+				},
+			},
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Security-Policy": []string{"default-src 'self'; script-src 'nonce-ghi012'"},
+				},
+			},
+		},
+		testExpectedOutput: "ghi012",
+		uuid:               "test-uuid-5",
+		rcuid:              "test-rcuid-5",
+	},
+}
+
+func int64Ptr(i int64) *int64 {
+	return &i
+}
+
+var UpdateContentLengthTestCases = []struct {
+	description        string
+	flow               *proxy.Flow
+	contentLength      *int64
+	testExpectedOutput string
+	uuid               string
+	rcuid              string
+}{
+	{
+		description: "contentLength is greater than 0",
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{},
+			},
+		},
+		contentLength:      int64Ptr(1234),
+		testExpectedOutput: "1234",
+		uuid:               "test-uuid-1",
+		rcuid:              "test-rcuid-1",
+	},
+	{
+		description: "contentLength is 0",
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{},
+			},
+		},
+		contentLength:      int64Ptr(0),
+		testExpectedOutput: "",
+		uuid:               "test-uuid-2",
+		rcuid:              "test-rcuid-2",
+	},
+	{
+		description: "contentLength is negative",
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{},
+			},
+		},
+		contentLength:      int64Ptr(-1),
+		testExpectedOutput: "",
+		uuid:               "test-uuid-3",
+		rcuid:              "test-rcuid-3",
+	},
+	{
+		description: "contentLength is set, but flow header already has a content-length",
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{
+					"Content-Length": []string{"5000"},
+				},
+			},
+		},
+		contentLength:      int64Ptr(1234),
+		testExpectedOutput: "1234", // It should overwrite the existing header value
+		uuid:               "test-uuid-4",
+		rcuid:              "test-rcuid-4",
+	},
+	{
+		description: "contentLength is set with an empty response header",
+		flow: &proxy.Flow{
+			Response: &proxy.Response{
+				Header: http.Header{}, // No Content-Length initially
+			},
+		},
+		contentLength:      int64Ptr(4321),
+		testExpectedOutput: "4321", // The Content-Length header should be set to the value
+		uuid:               "test-uuid-5",
+		rcuid:              "test-rcuid-5",
+	},
+}
+
+var UpdateResponseBodyTestCases = []struct {
+	description           string
+	flow                  *proxy.Flow
+	encodedBytes          []byte
+	contentLength         *int64
+	expectedBody          []byte
+	expectedContentLength int64
+	uuid                  string
+	rcuid                 string
+}{
+	{
+		description:           "Valid Content",
+		flow:                  &proxy.Flow{Response: &proxy.Response{}},
+		encodedBytes:          []byte("Hello, World!"),
+		contentLength:         new(int64),
+		expectedBody:          []byte("Hello, World!"),
+		expectedContentLength: 13,
+		uuid:                  "test-uuid-1",
+		rcuid:                 "test-rcuid-1",
+	},
+	{
+		description:           "Empty Content",
+		flow:                  &proxy.Flow{Response: &proxy.Response{}},
+		encodedBytes:          []byte(""),
+		contentLength:         new(int64),
+		expectedBody:          []byte(""),
+		expectedContentLength: 0,
+		uuid:                  "test-uuid-2",
+		rcuid:                 "test-rcuid-2",
+	},
+	{
+		description:           "Content with Special Characters",
+		flow:                  &proxy.Flow{Response: &proxy.Response{}},
+		encodedBytes:          []byte("\x00\x01\x02\x03"),
+		contentLength:         new(int64),
+		expectedBody:          []byte("\x00\x01\x02\x03"),
+		expectedContentLength: 4,
+		uuid:                  "test-uuid-3",
+		rcuid:                 "test-rcuid-3",
+	},
+	{
+		description:           "Large Content",
+		flow:                  &proxy.Flow{Response: &proxy.Response{}},
+		encodedBytes:          []byte(strings.Repeat("A", 1024)), // 1 KB of 'A'
+		contentLength:         new(int64),
+		expectedBody:          []byte(strings.Repeat("A", 1024)),
+		expectedContentLength: 1024,
+		uuid:                  "test-uuid-4",
+		rcuid:                 "test-rcuid-4",
 	},
 }
 
