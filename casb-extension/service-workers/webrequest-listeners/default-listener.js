@@ -66,7 +66,13 @@ async function handleApplicationRequest(reqDetails,appname){
         return;
 
     var proxyTokenHeaderValue = await reqHeaders ? reqHeaders.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-    await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, moCasbUris.appSpecificDomains[appname]);
+
+    var currMacAddrValue = await reqHeaders ? reqHeaders.find(header => header.name === 'macAddress') : undefined;
+    var currOsTypeValue = await reqHeaders ? reqHeaders.find(header => header.name === 'osType') : undefined;
+
+    var deviceMetadata = {"macAddress":currMacAddrValue, osType:currOsTypeValue}
+
+    await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, moCasbUris.appSpecificDomains[appname], deviceMetadata);
 
     if (appSessionCookieStatus == false && reqDetails?.url?.includes(app_constants[appname].app_login_endpoint) && reqDetails?.initiator?.includes('.miniorange.com')) {
         await enableScapProxy(appname);

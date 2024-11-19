@@ -76,3 +76,12 @@ chrome.runtime.onMessage.addListener(async function(request, sender,sendResponse
     }
     return true;
 })
+
+
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === 'refreshDeviceMacAddress') {
+        setDeviceMacAddress();
+    }
+});
+
