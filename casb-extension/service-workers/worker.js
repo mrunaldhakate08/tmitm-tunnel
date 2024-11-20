@@ -176,7 +176,6 @@ async function removeAllCookies(store_id,domain) {
     chrome.cookies.getAll({ domain: domain, storeId: store_id }, resolve);
   });
 
-
   // Remove each cookie asynchronously
   for (const cookie of cookies) {
     // console.log("cookie --> ",cookie)

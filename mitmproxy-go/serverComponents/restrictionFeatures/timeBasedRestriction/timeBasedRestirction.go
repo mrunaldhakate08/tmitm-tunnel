@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string) (bool, string) {
+func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string, uuid string, rcuid string) (bool, string) {
 	targetTimeZone, err := time.LoadLocation(timeZoneLocation)
 	if err != nil {
 		log.Println("Error occurred retrieving timezone. ", err)

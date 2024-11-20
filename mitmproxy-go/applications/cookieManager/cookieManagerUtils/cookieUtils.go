@@ -101,7 +101,7 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 	return resultString
 }
 
-func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64) string {
+func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64, uuid string, rcuid string) string {
 	if !strings.Contains(setCookieValue, "expires") {
 		t := time.Unix(expiryValue, 0)
 		setCookieValue += "; expires=" + t.UTC().Format("Mon, 02-Jan-2006 15:04:05 GMT")

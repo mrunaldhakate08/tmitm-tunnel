@@ -185,20 +185,11 @@ chrome.runtime.onInstalled.addListener(async (details) => {
         if(updatedConfig[app].enable){
             if(app =="shopify_non_plus" || app=="shopify_plus" )
                 app= "shopify"
-            console.log('deleting cookies',app, app_constants[app])
             await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
         }
       }
     });
     moCasbUris = createGlobalCasbUris();
     setCasbUris(moCasbUris);
-
-    // for (apps in app_constants) {
-    //   if (app_constants.hasOwnProperty(apps)) {
-    //     if (typeof app_constants[apps] == "object" && app_constants[apps]) {
-    //       await removeAllCookies(storeTabId.id, app_constants[apps].app_session_cookie_name);
-    //     }
-    //   }
-    // }
   });
 });
