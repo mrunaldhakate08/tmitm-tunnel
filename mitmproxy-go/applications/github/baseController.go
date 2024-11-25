@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
+	loggerUtility "mitmproxy-go/loggerComponents/loggerUtility"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -12,7 +13,7 @@ import (
 )
 
 func BaseControllerGithub(flow *proxy.Flow, webCycleType string) {
-
+	funcName := "func BaseControllerGithub(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().GithubAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	var uuid string
@@ -40,7 +41,9 @@ func BaseControllerGithub(flow *proxy.Flow, webCycleType string) {
 	if err != nil {
 		jwtToken = nil
 		fmt.Println("JWt error: ", err)
-
+		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"jwtToken": jwtToken,
+		}, err.Error(), "Invalid JWT Access token found in the request.")
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
 			"{ErrorMessage}": "Un-Authorized Access",
@@ -59,6 +62,10 @@ func BaseControllerGithub(flow *proxy.Flow, webCycleType string) {
 		case "response":
 			{
 				responseHandler(flow, jwtToken, uuid, rcuid)
+				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
+				if uuidCookieValue != "" {
+					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
+				}
 			}
 		}
 	}
@@ -66,12 +73,36 @@ func BaseControllerGithub(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	funcName := "func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	appName := envConfig.RetrieveStaticEnvConfig().GithubAppKey
+	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appName, "Request") {
+		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"cycle": "request",
+		}, "Github Request flow initiated.")
+	}
 	if loginCondition(flow) {
+		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appName, "Saml") {
+			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+				"cycle": "request",
+			}, "Github SAML Request Modifier flow initiated.")
+		}
 		SamlRequestModifier(flow, uuid, rcuid)
+	}
+	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appName, "Casb") {
+		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"cycle": "request",
+		}, "Github CASB Request flow initiated.")
 	}
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	funcName := "func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	appName := envConfig.RetrieveStaticEnvConfig().GithubAppKey
+	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appName, "Casb") {
+		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"cycle": "response",
+		}, "Github CASB Response flow initiated.")
+	}
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 }
