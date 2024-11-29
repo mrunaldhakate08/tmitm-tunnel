@@ -53,14 +53,18 @@ chrome.runtime.onMessage.addListener(async function(request){
         var currentTabId= currentTab.id;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-        
-        for(apps in app_constants){
-            if(app_constants.hasOwnProperty(apps)){ 
-                if(typeof app_constants[apps] == "object" && app_constants[apps]){
-                    await removeAllCookies(storeTabId.id,app_constants[apps].app_session_cookie_name);
+
+        storage.get(["moExtensionConfig"], async function (conf) {
+            for(app in conf.moExtensionConfig){
+                if(conf.moExtensionConfig[app].enable){
+                    if(app =="shopify_non_plus" || app=="shopify_plus" )
+                        app= "shopify"
+
+                    await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
                 }
             }
-        }
+        })
+        
     }
     return true;
 })
