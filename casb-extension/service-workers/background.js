@@ -165,7 +165,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     var cookieStores = await getAllCookieStores();
     var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-    storage.get("moExtensionConfig", function (conf) {
+    storage.get("moExtensionConfig", async function (conf) {
       
       var prevExtConfig;
       //get previously loaded configurations if migration is enabled
@@ -180,16 +180,16 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       storage.set({ moExtensionConfig: updatedConfig }, () => {
         console.log('Configuration updated.',updatedConfig);
       });
+
+      for(app in updatedConfig){
+        if(updatedConfig[app].enable){
+            if(app =="shopify_non_plus" || app=="shopify_plus" )
+                app= "shopify"
+            await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
+        }
+      }
     });
     moCasbUris = createGlobalCasbUris();
     setCasbUris(moCasbUris);
-
-    for (apps in app_constants) {
-      if (app_constants.hasOwnProperty(apps)) {
-        if (typeof app_constants[apps] == "object" && app_constants[apps]) {
-          await removeAllCookies(storeTabId.id, app_constants[apps].app_session_cookie_name);
-        }
-      }
-    }
   });
 });
