@@ -1,5 +1,5 @@
 server:
-  tcpPort: :443
+  tcpPort: :4433
   staticContentPort: :2529
   websocketPort: :9081
   healthCheckServicePort: :8004
