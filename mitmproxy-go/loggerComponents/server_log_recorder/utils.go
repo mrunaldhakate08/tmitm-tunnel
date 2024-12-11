@@ -4,10 +4,11 @@ import (
 	"encoding/base64"
 	"fmt"
 	"github.com/google/uuid"
-	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/utility"
+	"net/url"
 	"os"
+	"strings"
 	"time"
+
 )
 
 func GetWorkingDirectory() string {
@@ -19,35 +20,53 @@ func GetWorkingDirectory() string {
 	return fmt.Sprintf(cwd)
 }
 
-func GetUuidValue(flow *proxy.Flow, userId string) string {
-	cookieMap := utility.ParseCookieString(flow.Request.Header.Get("Cookie"))
+func ParseCookieString(cookieString string) map[string]string {
+	cookieMap := make(map[string]string)
+	cookies := strings.Split(cookieString, "; ")
+
+	if len(cookies) <= 1 {
+		return nil
+	}
+
+	for _, cookiePair := range cookies {
+		cookieParts := strings.SplitN(cookiePair, "=", 2)
+		key := cookieParts[0]
+		value, err := url.QueryUnescape(cookieParts[1])
+		if err != nil {
+			panic(err) // Handle errors appropriately
+		}
+		cookieMap[key] = value
+	}
+
+	return cookieMap
+}
+
+func GetUuidValue(cookieString string, userId string) (string, bool) {
+	cookieMap := ParseCookieString(cookieString)
 	if cookieValue, exists := cookieMap["MOUUID"]; exists {
-		return cookieValue
+		return cookieValue, false
 	} else {
-		flow.Request.Header.Set("MOUUID", base64.StdEncoding.EncodeToString([]byte(userId)))
-		flow.Request.Header.Set("MOUUID-Set-Value", "true")
-
-		return base64.StdEncoding.EncodeToString([]byte(userId))
+		return base64.StdEncoding.EncodeToString([]byte(userId)), true
 	}
 }
 
-func SetUuidValue(flow *proxy.Flow, userId string) {
-	if flow.Request.Header.Get("MOUUID-Set-Value") == "true" && flow.Request.Header.Get("MOUUID") != "" {
-		cookieValue := fmt.Sprintf("MOUUID=%s; Path=/; Domain=%s; Expires=%s", flow.Request.Header.Get("MOUUID"), flow.Request.URL.Host, time.Now().Add(7*24*time.Hour).UTC().Format(time.RFC1123))
-		flow.Response.Header.Add("Set-Cookie", cookieValue)
-	} else if flow.Request.Header.Get("MOUUID-Set-Value") == "true" {
-		cookieValue := fmt.Sprintf("MOUUID=%s; Path=/; Domain=%s; Expires=%s", base64.StdEncoding.EncodeToString([]byte(userId)), flow.Request.URL.Host, time.Now().Add(5*time.Hour).UTC().Format(time.RFC1123))
-		flow.Response.Header.Add("Set-Cookie", cookieValue)
+func SetUuidValue(userId string, host string, setMoUuidValue string, moUuidValue string) string {
+	if setMoUuidValue == "true" && moUuidValue != "" {
+		cookieValue := fmt.Sprintf("MOUUID=%s; Path=/; Domain=%s; Expires=%s", moUuidValue, host, time.Now().Add(7*24*time.Hour).UTC().Format(time.RFC1123))
+		return cookieValue
+	} else if setMoUuidValue == "true" {
+		cookieValue := fmt.Sprintf("MOUUID=%s; Path=/; Domain=%s; Expires=%s", base64.StdEncoding.EncodeToString([]byte(userId)), host, time.Now().Add(5*time.Hour).UTC().Format(time.RFC1123))
+		return cookieValue
 	}
+	return ""
 }
 
-func GetRcuidValue(flow *proxy.Flow) string {
-	rcuidReqValue := flow.Request.Header.Get("MORCUID")
+func GetRcuidValue(rcuidHeaderValue string) (string, bool) {
+	rcuidReqValue := rcuidHeaderValue
 	if rcuidReqValue == "" {
 		// UUID not found assigned a new UUID
 		rcuidReqValue = uuid.New().String()
-		flow.Request.Header.Set("MORCUID", rcuidReqValue)
-		return rcuidReqValue
+		return rcuidReqValue, true
 	}
-	return rcuidReqValue
+	return rcuidReqValue, false
 }

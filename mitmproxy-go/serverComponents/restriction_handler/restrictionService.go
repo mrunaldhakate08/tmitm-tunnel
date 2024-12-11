@@ -8,8 +8,7 @@ import (
 	"mitmproxy-go/utility"
 )
 
-func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) (bool, *restrictionStructures.RestrictionTemplate) {
-
+func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate) {
 	sessionAccess := validateCasbSession(parsedJwtToken)
 	if !sessionAccess {
 		errContextMap := map[string]string{
@@ -31,5 +30,5 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 		return false, &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.UnAuthorizedRestrictionCasbTemplate, RestrictionContext: errContextMap}
 	}
 
-	return getApplicationRestrictionAccess(flow, parsedJwtToken, appName, flowType, casbApp)
+	return getApplicationRestrictionAccess(flow, parsedJwtToken, appName, flowType, casbApp, uuid, rcuid)
 }

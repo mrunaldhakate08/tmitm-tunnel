@@ -106,6 +106,18 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("atlassiansessions", filter, bson.M{"users.$": 1})
 			return data != nil
 		}
+	case "slack":
+		{
+			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			return data != nil
+		}
+	case "github":
+		{
+			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			return data != nil
+		}
 	default:
 		return false
 	}

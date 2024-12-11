@@ -2,17 +2,20 @@ package applications
 
 import (
 	"mitmproxy-go/applications/atlassian"
+	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "mitmproxy-go/applications/default_application"
+	"mitmproxy-go/applications/github"
 	"mitmproxy-go/applications/google"
 	"mitmproxy-go/applications/office365"
 	"mitmproxy-go/applications/shopify"
+	"mitmproxy-go/applications/slack"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 )
 
 func ApplicationSelectorRequest(flow *proxy.Flow) {
 
-	applicationType := getApplicationType(flow.Request.URL.Host)
+	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
 		{
@@ -30,6 +33,14 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 		{
 			google.RequestModifier(flow)
 		}
+	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
+		{
+			slack.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
+		{
+			github.RequestModifier(flow)
+		}
 	default:
 		{
 			deafult_application.RequestModifier(flow)
@@ -39,7 +50,7 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 
 func ApplicationSelectorResponse(flow *proxy.Flow) {
 
-	applicationType := getApplicationType(flow.Request.URL.Host)
+	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
 
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
@@ -57,6 +68,14 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
+		{
+			slack.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
+		{
+			github.ResponseModifier(flow)
 		}
 	default:
 		{

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow) []byte {
+func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, uuid string, rcuid string) []byte {
 	scriptNonce, exists := flow.Response.CustomParameters["nonce"]
 	if !exists {
 		scriptNonce = ""

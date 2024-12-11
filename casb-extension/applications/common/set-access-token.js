@@ -41,18 +41,8 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain,accessToken )
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_scap_email_cookie_name, app_constants.shopify.mo_proxy_cookie_domain,moEmail)
         enableScapProxy("shopify");
+  }else{
+      setCustomCookie(storeId.id,app_constants[applicationType].mo_proxy_token_name, app_constants[applicationType].mo_proxy_cookie_domain,accessToken)
+      enableScapProxy(applicationType);
   }
-  else if(applicationType === "atlassian"){
-        setCustomCookie(storeId.id,app_constants.atlassian.mo_proxy_token_name, app_constants.atlassian.mo_proxy_cookie_domain,accessToken)
-        enableScapProxy("atlassian");
-  }
-  else if(applicationType === "google"){
-      setCustomCookie(storeId.id,app_constants.google.mo_proxy_token_name, app_constants.google.mo_proxy_cookie_domain,accessToken)
-      enableScapProxy("google");
-  }
-  else if(applicationType === "office365"){
-    setCustomCookie(storeId.id,app_constants.office365.mo_proxy_token_name, app_constants.office365.mo_proxy_cookie_domain,accessToken)
-    enableScapProxy("office365");
-  }
-  
 }

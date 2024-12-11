@@ -12,7 +12,6 @@ import (
 )
 
 func main() {
-
 	// Initializing the Server Debug and Error Logs Streams
 	server_log_recorder.InitializeServerLogStream()
 
@@ -36,8 +35,6 @@ func main() {
 
 	// Launch Healthcheck for the CASB Server
 	go serverHealthCheckHandlers.StartHealthCheckService()
-	
 	// Launching the MITM service
 	serverConfig.LaunchMitmServer(config, certificateAuthority)
-
 }

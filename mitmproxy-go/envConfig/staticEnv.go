@@ -15,13 +15,17 @@ type StaticEnv struct {
 	ShopifyAppKey            string `mapstructure:"shopifyAppKey"`
 	AtlassianAppKey          string `mapstructure:"atlassianAppKey"`
 	Office365AppKey          string `mapstructure:"office365AppKey"`
+	SlackAppKey              string `mapstructure:"slackAppKey"`
+	GithubAppKey             string `mapstructure:"githubAppKey"`
 	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
+	GithubAccessTokenKey     string `mapstructure:"githubAccessTokenKey"`
 	FeatureNameKeyCasb       string `mapstructure:"featureNameKeyCasb"`
 	FeatureNameKeyMultiStaff string `mapstructure:"featureNameKeyMultiStaff"`
 	FeatureNameKeySso        string `mapstructure:"featureNameKeySso"`
 	ShopifyAccessTokenKey    string `mapstructure:"shopifyAccessTokenKey"`
 	AtlassianAccessTokenKey  string `mapstructure:"atlassianAccessTokenKey"`
 	GoogleAccessTokenKey     string `mapstructure:"googleAccessTokenKey"`
+	SlackAccessTokenKey      string `mapstructure:"slackAccessTokenKey"`
 	ServerOperationsId       string `mapstructure:"serverOperationsId"`
 	ServerOperationName      string `mapstructure:"serverOperationName"`
 	InvalidTokenUuid         string `mapstructure:"invalidTokenUuid"`

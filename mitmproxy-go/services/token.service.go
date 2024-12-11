@@ -5,6 +5,10 @@ import (
 	"mitmproxy-go/utility"
 )
 
+/*
+	acsDomain and acsPathPrefix is used for the endpoint where the SAML will be received and we can extract token first time from there.
+*/
+
 func GetTokenValue(flow *proxy.Flow, cookieName string, authTokenHeaderName string) string {
 	var tokenValue string
 	cookieMap := utility.ParseCookieString(flow.Request.Header.Get("Cookie"))
