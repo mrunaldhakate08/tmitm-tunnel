@@ -8,9 +8,8 @@ import (
 )
 
 func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
-	var resultRestriction *restrictionStructures.CasbAppAccess
+	resultRestriction := &restrictionStructures.CasbAppAccess{Access: true, AppFound: false}
 	var auditData *restrictionStructures.RestrictionAuditContext
-	resultRestriction.Access = true
 
 	switch appName {
 	case "jira":
