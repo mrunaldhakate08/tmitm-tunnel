@@ -41,12 +41,11 @@ var (
 )
 
 type TestCaseOutputStructure struct {
-	Name           string `json:"Case Name"`
-	Status         string `json:"Test Status"`
-	Description    string `json:"Case Description"`
-	FilePath       string `json:"File Path"`
-	PackageName    string `json:"Package Name"`
-	FunctionName   string `json:"Function Name"`
-	ExpectedOutput any    `json:"Test Expected Output"`
-	ReceivedOutput any    `json:"Test Received Output"`
+	Name         string                 `json:"Case Name"`
+	Status       string                 `json:"Test Status"`
+	Description  string                 `json:"Case Description"`
+	FilePath     string                 `json:"File Path"`
+	PackageName  string                 `json:"Package Name"`
+	FunctionName string                 `json:"Function Name"`
+	TestDetails  map[string]interface{} `json:"Detailed Test Values"`
 }

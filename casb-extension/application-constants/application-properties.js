@@ -149,5 +149,29 @@ const app_constants = {
             }
         ]
     },
+    slack:{
+        app_name:"Slack",
+        mo_proxy_token_name :"MOPROXYTOKEN-SLACK",
+        mo_proxy_cookie_domain:"app.slack.com",
+        app_session_cookies:[
+            "d"
+        ],
+        app_session_cookie_domain:"app.slack.com",
+        mo_uuid_cookie_name:"MOUUID-SLACK",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/sso/saml",
+        app_logout_endpoint:"/api/auth.signout",
+        post_logout_redirect_url:"https://app.slack.com",
+        app_domainlist:"*slack.com|*slack-edge.com|*slackb.com|*slack-imgs.com|*slack-files.com|*.slack.com|*.slackb.com|slack.com|slackb.com",
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"slack",
+                label:"Slack",
+                type:"toggle",
+                image_file_name:"slack.png"
+            }
+        ]
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth"
 }
