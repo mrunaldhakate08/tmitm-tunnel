@@ -255,7 +255,7 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
     [app_constants.mo_custom_auth_header_name, tos_mo_custom_header_value],
   ]
   
-   if (session_key) {
+  if (session_key) {
     moHeaderSet.push(["X-Session-Key", session_key]);
   }
   if (mo_proxy_custom_header != tos_mo_custom_header_value || mo_proxy_custom_header == undefined) {

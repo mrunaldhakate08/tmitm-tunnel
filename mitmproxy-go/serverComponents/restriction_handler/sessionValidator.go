@@ -1,7 +1,6 @@
 package restrictionHandler
 
 import (
-	"fmt"
 	"mitmproxy-go/envConfig"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/storage/mongoDb/mongoDbQueries"
