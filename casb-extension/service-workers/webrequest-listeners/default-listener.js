@@ -14,7 +14,7 @@ function getAppName(url) {
 
 
 chrome.webRequest.onBeforeSendHeaders.addListener(
-    handleWebRequest,   
+    handleWebRequest,handleHeaderModify,
     {urls: moCasbUris.allAppDomains,
     types: ["main_frame",
             "sub_frame",
@@ -58,6 +58,8 @@ async function handleApplicationRequest(reqDetails,appname){
     var currentTabId = reqDetails.tabId;
     var cookieStores = await getAllCookieStores();
     var storeTabId = await cookieStores.find(store => store.tabIds.includes(currentTabId));
+    const session_key = await chrome.storage.local.get("session_key");
+    console.log("session_key: " ,session_key)
 
     var appSessionCookieStatus = storeTabId != undefined ? await checkIfCookieExists(storeTabId.id, app_constants[appname].app_session_cookie_domain, app_constants[appname].app_session_cookies) : false
     var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, app_constants[appname].mo_proxy_cookie_domain, app_constants[appname].mo_proxy_token_name);
@@ -66,9 +68,9 @@ async function handleApplicationRequest(reqDetails,appname){
         return;
 
     var proxyTokenHeaderValue = await reqHeaders ? reqHeaders.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-    await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, moCasbUris.appSpecificDomains[appname]);
+    await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, moCasbUris.appSpecificDomains[appname], session_key.session_key);
 
-    if (appSessionCookieStatus == false && reqDetails?.url?.includes(app_constants[appname].app_login_endpoint) && reqDetails?.initiator?.includes('.miniorange.com')) {
+    if (appSessionCookieStatus == false && reqDetails?.url?.includes(app_constants[appname].app_login_endpoint) && reqDetails?.initiator?.includes('.miniorange.net')) {
         await enableScapProxy(appname);
         return;
     }
@@ -91,4 +93,14 @@ async function handleApplicationRequest(reqDetails,appname){
     }
     
     await enableScapProxy(appname);
+}
+
+async function handleHeaderModify() {
+    var moHeaderSet = []
+      
+    if (session_key) {
+        moHeaderSet.push(["X-Session-Key", session_key]);
+    }
+    domainList = "testproxy.miniorange.net"
+    updateHeader(moHeaderSet, domainList)
 }

@@ -1,6 +1,7 @@
 package restrictionHandler
 
 import (
+	"fmt"
 	"mitmproxy-go/envConfig"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/storage/mongoDb/mongoDbQueries"
@@ -109,13 +110,31 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 	case "slack":
 		{
 			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			filter := bson.M{
+				"group_id": groupId,
+				"key":      parsedToken.AuthKey,
+				"users": bson.M{
+					"$elemMatch": bson.M{
+						"uuid_key": parsedToken.UserKey,
+					},
+				},
+			}
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", filter, bson.M{"users.$": 1})
 			return data != nil
 		}
 	case "github":
 		{
 			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			filter := bson.M{
+				"group_id": groupId,
+				"key":      parsedToken.AuthKey,
+				"users": bson.M{
+					"$elemMatch": bson.M{
+						"uuid_key": parsedToken.UserKey,
+					},
+				},
+			}
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", filter, bson.M{"users.$": 1})
 			return data != nil
 		}
 	default:
