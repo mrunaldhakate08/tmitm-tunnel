@@ -5,7 +5,7 @@ import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 )
 
-func ScriptInjections(flow *proxy.Flow, findbytes, bodyBytes []byte, replacementBodyByteArr [][]byte) []byte {
+func ScriptInjections(flow *proxy.Flow, findbytes, bodyBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string) []byte {
 	for replacement := range replacementBodyByteArr {
 		bodyBytes = bytes.Replace(bodyBytes, findbytes, replacementBodyByteArr[replacement], 1)
 	}

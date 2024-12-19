@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"os"
+	"sync"
 	"time"
 )
 
@@ -13,6 +14,7 @@ var (
 	ErrorLog     *JSONLogger
 	DebugLog     *JSONLogger
 	err          error
+	logMu        sync.Mutex
 )
 
 type JSONLogger struct {
@@ -37,6 +39,7 @@ func NewJSONLogger(out *os.File) *JSONLogger {
 		logger: log.New(out, "", 0),
 	}
 }
+
 func (jl *JSONLogger) Println(message LogMessage) {
 	// MarshalIndent formats the JSON data with indentation and line breaks
 	prettyJSON, err := json.MarshalIndent(message, "", "  ")
@@ -44,6 +47,11 @@ func (jl *JSONLogger) Println(message LogMessage) {
 		jl.logger.Println("Error marshaling JSON:", err)
 		return
 	}
+
+	// Use a mutex to ensure that writes to the log file are synchronized
+	logMu.Lock()
+	defer logMu.Unlock()
+
 	jl.logger.Println(string(prettyJSON))
 }
 
@@ -65,44 +73,45 @@ func InitializeServerLogStream() {
 
 	// Initialize a new logger for Debug Logs
 	DebugLog = NewJSONLogger(debugLogFile)
-
 }
 
-func WriteDebugLog(application string, uuid string, rcuid string, filepath string, packageName string, functionName string, parameters interface{}, logMessage string) {
+func WriteDebugLog(application, uuid, rcuid, filepath, packageName, functionName string, parameters interface{}, logMessage string) {
+	go func() {
+		// Debug log message
+		message := LogMessage{
+			Application: application,
+			Uuid:        uuid,
+			Rcuid:       rcuid,
+			FilePath:    filepath,
+			PackageName: packageName,
+			FuncName:    functionName,
+			Parameters:  parameters,
+			Message:     logMessage,
+			Timestamp:   time.Now().Format(time.RFC3339),
+		}
 
-	// Debug log message
-	message := LogMessage{
-		Application: application,
-		Uuid:        uuid,
-		Rcuid:       rcuid,
-		FilePath:    filepath,
-		PackageName: packageName,
-		FuncName:    functionName,
-		Parameters:  parameters,
-		Message:     logMessage,
-		Timestamp:   time.Now().String(),
-	}
-
-	// Log the message in debug log file
-	DebugLog.Println(message)
+		// Log the message in the debug log file
+		DebugLog.Println(message)
+	}()
 }
 
-func WriteErrorLog(application string, uuid string, rcuid string, filepath string, packageName string, functionName string, parameters interface{}, errMessage string, logMessage string) {
+func WriteErrorLog(application, uuid, rcuid, filepath, packageName, functionName string, parameters interface{}, errMessage, logMessage string) {
+	go func() {
+		// Error log message
+		message := LogMessage{
+			Application: application,
+			Uuid:        uuid,
+			Rcuid:       rcuid,
+			FilePath:    filepath,
+			PackageName: packageName,
+			FuncName:    functionName,
+			Parameters:  parameters,
+			Error:       errMessage,
+			Message:     logMessage,
+			Timestamp:   time.Now().Format(time.RFC3339),
+		}
 
-	// Error log message
-	message := LogMessage{
-		Application: application,
-		Uuid:        uuid,
-		Rcuid:       rcuid,
-		FilePath:    filepath,
-		PackageName: packageName,
-		FuncName:    functionName,
-		Parameters:  parameters,
-		Error:       errMessage,
-		Message:     logMessage,
-		Timestamp:   time.Now().String(),
-	}
-
-	// Log the message in error log file
-	ErrorLog.Println(message)
+		// Log the message in the error log file
+		ErrorLog.Println(message)
+	}()
 }
