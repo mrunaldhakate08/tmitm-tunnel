@@ -1,0 +1,87 @@
+package zoho
+
+import (
+	"mitmproxy-go/applications/applicationCustomResponseHandler"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
+	"mitmproxy-go/services"
+	"mitmproxy-go/utility"
+	"strings"
+)
+
+var (
+	filePath    = utility.GetWorkingDirectory() + "/applications/zoho"
+	packageName = "zoho"
+	casbAppName = "zoho"
+)
+
+func BaseControllerZoho(flow *proxy.Flow, webCycleType string) {
+	funcName := "BaseControllerSlack(flow *proxy.Flow, webCycleType string)"
+	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ZohoAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
+	var uuid string
+	var updateUuid bool
+
+	if jwtToken != nil {
+		uuid, updateUuid = server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
+	} else {
+		uuid, updateUuid = "", false
+	}
+
+	if updateUuid {
+		flow.Request.Header.Set("MOUUID", uuid)
+		flow.Request.Header.Set("MOUUID-Set-Value", "true")
+	}
+
+	var rcuid string
+	var updateRcuid bool
+
+	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	if updateRcuid {
+		flow.Request.Header.Set("MORCUID", rcuid)
+	}
+	if err != nil {
+		jwtToken = nil
+		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
+			"jwtToken": jwtToken,
+		}, err.Error(), "Invalid JWT Access token found in the request.")
+
+		errContextMap := map[string]string{
+			"{ErrorCode}":    "401",
+			"{ErrorMessage}": "Un-Authorized Access",
+			"{ErrorBody-1}":  "Access to this resource denied due to invalid session!",
+			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().ZohoAppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
+		}
+
+		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
+	} else {
+		switch webCycleType {
+		case "request":
+			{
+				requestHandler(flow, jwtToken, uuid, rcuid)
+			}
+		case "response":
+			{
+				responseHandler(flow, jwtToken, uuid, rcuid)
+			}
+		}
+	}
+
+}
+
+func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+
+	// Check if the request is to Slack's checkcookie endpoint
+	if strings.HasPrefix(flow.Request.URL.Path, "/signin/samlsp") {
+		SamlRequestModifier(flow, uuid, rcuid)
+	}
+	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
+}
+
+func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
+}

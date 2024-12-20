@@ -9,6 +9,7 @@ import (
 	"mitmproxy-go/applications/office365"
 	"mitmproxy-go/applications/shopify"
 	"mitmproxy-go/applications/slack"
+	"mitmproxy-go/applications/zoho"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 )
@@ -40,6 +41,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
 		{
 			github.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
+		{
+			zoho.RequestModifier(flow)
 		}
 	default:
 		{
@@ -76,6 +81,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
 		{
 			github.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
+		{
+			zoho.ResponseModifier(flow)
 		}
 	default:
 		{

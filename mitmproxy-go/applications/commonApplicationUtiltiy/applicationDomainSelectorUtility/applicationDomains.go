@@ -12,6 +12,7 @@ var (
 	MicrosoftDomainPattern = regexp.MustCompile(`[a-zA-Z0-9-]+\.microsoftonline\.com$|^[a-zA-Z0-9-]+\.office\.com$|^[a-zA-Z0-9-]+\.microsoft\.com$|^[a-zA-Z0-9-]+\.microsoft\.net$|^[a-zA-Z0-9-]+\.sharepoint\.com$|^[a-zA-Z0-9-]+\.sharepointonline\.com$|^[a-zA-Z0-9-]+\.microsoft365\.com$|^[a-zA-Z0-9-]+\.live\.com$|^[a-zA-Z0-9-]+\.msftauth\.net$|^[a-zA-Z0-9-]+\.msauth\.net$|^[a-zA-Z0-9-]+\.microsoftazuread-sso\.com$|^[a-zA-Z0-9-]+\.officeapps\.live\.com$|^[a-zA-Z0-9-]+\.svc\.ms$`)
 	GithubDomainPattern    = regexp.MustCompile(`[a-zA-Z0-9-]+\.github\.com$|github\.com$|^[a-zA-Z0-9-]+\.githubassets\.com$`)
 	SlackDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^(?:[a-zA-Z0-9-]+\.)?slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$`)
+	zohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|workdrive\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|writer\.zoho\.[a-z]{2,}|sheet\.zoho\.[a-z]{2,}|show\.zoho\.[a-z]{2,}|cliq\.zoho\.[a-z]{2,}|mail\.zoho\.[a-z]{2,}|connect\.zoho\.[a-z]{2,}|contacts\.zoho\.[a-z]{2,}|\.zohocdn\.[a-z]{2,}|\.zohostatic\.[a-z]{2,}|meeting\.zoho\.[a-z]{2,}|notebook\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.jsdelivr\.net|\.pagesense\.io|\.zohowebstatic\.[a-z]{2,})$`)
 )
 
 func GetApplicationType(host string) string {
@@ -28,6 +29,8 @@ func GetApplicationType(host string) string {
 		return envConfig.RetrieveStaticEnvConfig().SlackAppKey
 	case GithubDomainPattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().GithubAppKey
+	case zohoDomainPattern.MatchString(host):
+		return envConfig.RetrieveStaticEnvConfig().ZohoAppKey
 	default:
 		return "default_application"
 	}
