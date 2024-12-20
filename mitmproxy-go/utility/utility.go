@@ -203,3 +203,12 @@ func ReadFileAsString(filePath string) (string, error) {
 	// Convert the byte slice to a string and return
 	return string(data), nil
 }
+
+func StringContainsInArr(arr []string, str string) bool {
+	for _, v := range arr {
+		if v == str {
+			return true
+		}
+	}
+	return false
+}
