@@ -42,6 +42,14 @@ var applicationKeys = map[*regexp.Regexp]string{
 	regexp.MustCompile(`^dataprep\.zoho\.[a-z]{2,}$`):      "dataprep",
 	regexp.MustCompile(`^flow\.zoho\.[a-z]{2,}$`):          "flow",
 	regexp.MustCompile(`^crm\.zoho\.[a-z]{2,}$`):           "crm",
+	regexp.MustCompile(`^social\.zoho\.[a-z]{2,}$`):        "social",
+	regexp.MustCompile(`^survey\.zoho\.[a-z]{2,}$`):        "survey",
+	regexp.MustCompile(`^thrive\.zoho\.[a-z]{2,}$`):        "thrive",
+	regexp.MustCompile(`^learn\.zoho\.[a-z]{2,}$`):         "learn",
+	regexp.MustCompile(`^projects\.zoho\.[a-z]{2,}$`):      "projects",
+	regexp.MustCompile(`^sprints\.zoho\.[a-z]{2,}$`):       "sprints",
+	regexp.MustCompile(`^teaminbox\.zoho\.[a-z]{2,}$`):     "teaminbox",
+	regexp.MustCompile(`^vault\.zoho\.[a-z]{2,}$`):         "vault",
 }
 
 func getAppNameWithDomain(host string) string {
