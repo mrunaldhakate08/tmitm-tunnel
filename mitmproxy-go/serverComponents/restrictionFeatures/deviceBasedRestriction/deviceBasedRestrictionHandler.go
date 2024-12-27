@@ -21,7 +21,7 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			IsBodyInjection:         false,
 		}
 	}
-	if !(deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow))) || !(deviceRestrictionData.PoolWhitelisting && pooledMacValidation(deviceRestrictionData, macAddress)) {
+	if !((deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow))) || (deviceRestrictionData.PoolWhitelisting && pooledMacValidation(deviceRestrictionData, macAddress))) {
 		switch deviceRestrictionData.MacAddress[macAddress] {
 		case "approved":
 			{
