@@ -22,6 +22,7 @@ chrome.storage.local.get('formPostData', async function (data) {
         // Append hidden fields to the form
         form.appendChild(createHiddenField('SAMLResponse', data.formPostData.SAMLResponse));
         form.appendChild(createHiddenField('RelayState', data.formPostData.RelayState));
+        form.appendChild(createHiddenField('username', data.formPostData.Username)); 
         chrome.runtime.sendMessage({action: "deleteFormPostData"}, function() {});
         document.body.appendChild(form);
         form.submit();

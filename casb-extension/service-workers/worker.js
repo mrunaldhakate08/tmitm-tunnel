@@ -252,7 +252,6 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
 async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList, currDeviceMetadata) {
 
   storage.get("deviceMetadata", async function (conf) {
-    console.log("conf.deviceMetadata",conf.deviceMetadata)
 
     var shouldUpdateHeader = false
     var moHeaderSet = [
@@ -261,15 +260,23 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
       ["osType", conf.deviceMetadata.osType]
     ]
 
-    if(mo_proxy_custom_header == undefined || mo_proxy_custom_header == tos_mo_custom_header_value)
+
+    if (typeof domainList === 'string') {
+      domainList = [domainList]
+    }
+
+    if(currDeviceMetadata == undefined){
+      shouldUpdateHeader = true
+    }else{
+      if(mo_proxy_custom_header == undefined || mo_proxy_custom_header == tos_mo_custom_header_value)
       shouldUpdateHeader = true
 
-    if(currDeviceMetadata.macAddress == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.macAddress) 
-      shouldUpdateHeader = true
+      if(currDeviceMetadata.macAddress == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.macAddress) 
+        shouldUpdateHeader = true
 
-    if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.osType)
-      shouldUpdateHeader = true
-
+      if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.osType)
+        shouldUpdateHeader = true
+    }
     if(shouldUpdateHeader)
       updateHeader(moHeaderSet, domainList)
   })

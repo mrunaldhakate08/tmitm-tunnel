@@ -80,7 +80,6 @@ chrome.webRequest.onBeforeRequest.addListener(
   {
     urls: [
       "https://proxy.miniorange.com/set-access-token",
-      "https://proxy.miniorange.com/casb/device-verification",
     ]
   },
   ["requestBody"],

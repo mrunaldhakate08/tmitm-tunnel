@@ -33,6 +33,31 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     ["requestHeaders"]
 );
 
+chrome.webRequest.onBeforeSendHeaders.addListener(
+    handleMOProxyWebRequest,   
+    {urls: app_constants.mo_proxy_url_regex,
+    types: ["main_frame",
+            "sub_frame",
+            "stylesheet",
+            "script",
+            "image",
+            "object",
+            "xmlhttprequest",
+            "other",
+            "ping",
+            "websocket",
+            "media",
+            "font",
+            "csp_report"]
+    },
+    ["requestHeaders"]
+);
+
+
+async function handleMOProxyWebRequest(details){
+    await headerAssertionHandler(undefined, "default", app_constants.mo_proxy_base_domain_regex, undefined);
+}
+
 async function handleWebRequest(details){
     storage.get("moExtensionConfig", async function (conf) {
         if(!conf.moExtensionConfig.state.is_extension_enabled)
@@ -72,7 +97,9 @@ async function handleApplicationRequest(reqDetails,appname){
 
     var deviceMetadata = {"macAddress":currMacAddrValue, osType:currOsTypeValue}
 
-    await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, moCasbUris.appSpecificDomains[appname], deviceMetadata);
+    if(moProxyTokenCookieValue!="default"){
+        await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, moCasbUris.appSpecificDomains[appname], deviceMetadata);
+    }
 
     if (appSessionCookieStatus == false && reqDetails?.url?.includes(app_constants[appname].app_login_endpoint) && reqDetails?.initiator?.includes('.miniorange.com')) {
         await enableScapProxy(appname);

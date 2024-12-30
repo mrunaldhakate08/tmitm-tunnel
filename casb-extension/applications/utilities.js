@@ -1,9 +1,10 @@
-function saveFormPostData(samlResponse, relayState, actionUrl) {
+function saveFormPostData(samlResponse, relayState, actionUrl, userName) {
     let dataToSave = {
         formPostData: {
             SAMLResponse: samlResponse,
             RelayState: relayState,
-            actionUrl: actionUrl
+            actionUrl: actionUrl,
+            Username: userName
         }
     };
 
