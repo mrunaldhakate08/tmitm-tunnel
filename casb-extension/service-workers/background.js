@@ -72,7 +72,7 @@ chrome.webRequest.onBeforeRequest.addListener(
         }
 
         if(details.url.includes("/casb/device-verification")){
-          headerAssertionHandler("default","default","https://proxy.miniorange.com/*", deviceMetadata);
+          headerAssertionHandler("default","default",app_constants.mo_proxy_base_domain_regex, deviceMetadata);
         }
       }
     })
