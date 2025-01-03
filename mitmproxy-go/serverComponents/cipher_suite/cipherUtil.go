@@ -2,7 +2,6 @@ package cipher_suite
 
 import (
 	"bytes"
-	"mitmproxy-go/envConfig"
 )
 
 // pad adds padding to the plaintext
@@ -19,8 +18,7 @@ func unpad(src string) string {
 	return src[:(length - unpadding)]
 }
 
-func xor(data []byte) []byte {
-	key := envConfig.RetrieveAuthConfig().CookieEncryptionKey
+func xor(data []byte, key string) []byte {
 	keyLen := len(key)
 	output := make([]byte, len(data))
 

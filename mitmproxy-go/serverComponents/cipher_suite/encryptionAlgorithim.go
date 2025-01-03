@@ -21,7 +21,7 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 	return hex.EncodeToString(ciphertext), nil
 }
 
-func EncryptXOR(data string) string {
-	xorData := xor([]byte(data))
+func EncryptXOR(data string, encryptionKey string) string {
+	xorData := xor([]byte(data), encryptionKey)
 	return base64.StdEncoding.EncodeToString(xorData)
 }
