@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"mitmproxy-go/applications/slack/_tester"
+	"mitmproxy-go/applications/zoho/_tester"
 	"mitmproxy-go/unitTestUtility"
 	"os"
 )
@@ -12,7 +12,7 @@ func GenerateUnitTestResult() {
 	netPassCount := 0
 
 	testResults := map[string]unitTestUtility.TestResult{
-		`Slack`: {FailedScore: _tester.CasesFailed, PassedScore: _tester.CasesPassed},
+		`Zoho`: {FailedScore: _tester.CasesFailed, PassedScore: _tester.CasesPassed},
 	}
 
 	for _, value := range testResults {
