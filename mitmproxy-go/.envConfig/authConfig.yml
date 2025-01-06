@@ -4,7 +4,8 @@ auth:
   ipProApiKey: WXvCZ0r4l
   ipProApiQueryKey: 1204249
   cookieEncryptionKey: tvJ4ipFJqGfoDoCT # 16-byte Key
+  deviceRestrictionEncryptionKey: tvJ4ipFJqGfoDoCT
   aesEncryptionKey: oD4qGoCTtvJFipJf # 16-byte Key
   authTokenHeaderName: mo-access-auth
-  proxyAuthenticationUsername: admin
-  proxyAuthenticationPassword: qYjwSxQEGPtT
+  proxyAuthenticationUsername:
+  proxyAuthenticationPassword:
