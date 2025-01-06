@@ -26,6 +26,7 @@ type ApplicationDebugLogConfig struct {
 	Office365DebugLog      AppDebugConfig `yaml:"office365DebugLog"`
 	AtlassianDebugLog      AppDebugConfig `yaml:"atlassianDebugLog"`
 	GithubDebugLog         AppDebugConfig `yaml:"githubDebugLog"`
+	SlackDebugLog         AppDebugConfig `yaml:"slackDebugLog"`
 }
 
 // AppDebugConfig represents the debug configuration for a specific application.
