@@ -14,9 +14,6 @@ func GenerateUnitTestResult() {
 
 	testResults := map[string]unitTestUtility.TestResult{
 		`Slack`: {FailedScore: slackTester.CasesFailed, PassedScore: slackTester.CasesPassed},
-	}
-
-	testResults = map[string]unitTestUtility.TestResult{
 		`Zoho`: {FailedScore: zohoTester.CasesFailed, PassedScore: zohoTester.CasesPassed},
 	}
 
