@@ -36,7 +36,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
 chrome.webRequest.onBeforeSendHeaders.addListener(
     handleHeaderModify,
     {
-        urls: ["*://testproxy.miniorange.net/*"], 
+        urls: ["*://proxy.miniorange.com/*"], 
         types: [
             "main_frame",
             "sub_frame",
@@ -122,10 +122,10 @@ async function handleHeaderModify() {
     const session_key = await chrome.storage.local.get("session_key");
 
     if (session_key && session_key.session_key) {
-        moHeaderSet.push(["X-Session-Key", session_key.session_key]);
+        moHeaderSet.push(["mo-x-session-key", session_key.session_key]);
     }
 
-    const domainList = ["*://testproxy.miniorange.net*"];
+    const domainList = ["*://proxy.miniorange.com*"];
     
     updateHeader(moHeaderSet, domainList);
 }

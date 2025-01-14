@@ -35,6 +35,7 @@ func main() {
 
 	// Launch Healthcheck for the CASB Server
 	go serverHealthCheckHandlers.StartHealthCheckService()
+
 	// Launching the MITM service
 	serverConfig.LaunchMitmServer(config, certificateAuthority)
 }

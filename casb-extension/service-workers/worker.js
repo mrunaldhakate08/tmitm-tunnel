@@ -256,7 +256,7 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
   ]
   
   if (session_key) {
-    moHeaderSet.push(["X-Session-Key", session_key]);
+    moHeaderSet.push(["mo-x-session-key", session_key]);
   }
   if (mo_proxy_custom_header != tos_mo_custom_header_value || mo_proxy_custom_header == undefined) {
     updateHeader(moHeaderSet, domainList)
