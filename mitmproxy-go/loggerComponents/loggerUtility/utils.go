@@ -27,6 +27,8 @@ func isApplicationLoggingEnabled(appNameForFlow string) bool {
 		return config.Office365DebugLog.Enabled
 	case "github":
 		return config.GithubDebugLog.Enabled
+	case "slack":
+		return config.SlackDebugLog.Enabled
 	default:
 		return false
 	}
