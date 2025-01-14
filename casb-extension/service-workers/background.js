@@ -156,9 +156,10 @@ chrome.webRequest.onBeforeRequest.addListener(
 );
 
 
-
-
 chrome.runtime.onInstalled.addListener(async (details) => {
+  const sessionKey = crypto.randomUUID(); 
+  storage.set({ session_key: sessionKey });
+  
   chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
     var currentTabId = currentTab.id;
