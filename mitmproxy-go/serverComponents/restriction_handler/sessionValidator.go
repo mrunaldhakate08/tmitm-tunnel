@@ -16,13 +16,17 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 	}
 
 	groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-
 	filter := bson.M{
 		"group_id": groupId,
 		"key":      parsedToken.AuthKey,
 		"users": bson.M{
 			"$elemMatch": bson.M{
 				"uuid_key": parsedToken.UserKey,
+				"sessions": bson.M{
+					"$elemMatch": bson.M{
+						"session_key": parsedToken.SessionKey,
+					},
+				},
 			},
 		},
 	}
@@ -44,37 +48,37 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 				}
 
 			}
-			data, _ := mongoDbQueries.MongoFindOneWithProjection(shopifyColletionName, filter, bson.M{"users.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection(shopifyColletionName, filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "shopify_plus":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("shopifyplussessions", filter, bson.M{"users.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("shopifyplussessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "office365":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("office365sessions", filter, bson.M{"users.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("office365sessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "google":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("googlesessions", filter, bson.M{"users.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("googlesessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "atlassian":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("atlassiansessions", filter, bson.M{"users.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("atlassiansessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "slack":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", filter, bson.M{"users.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "github":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", filter, bson.M{"users.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	default:
