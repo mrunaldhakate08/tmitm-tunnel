@@ -29,7 +29,7 @@ const app_constants = {
         mo_proxy_cookie_domain:"shopify.com",
         app_session_cookies:[
             "_identity_session",
-            "logged_in",
+            "MOPROXYTOKEN-SHOPIFY-INLINE",
             "koa.sid"
         ],
         app_session_cookie_domain:"shopify.com",

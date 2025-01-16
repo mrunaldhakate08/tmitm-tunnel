@@ -87,6 +87,35 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 
 
+chrome.webRequest.onBeforeRequest.addListener(
+  function (details) {
+    storage.get(["moExtensionConfig",], async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
+        var currentTab = await getCurrentTab();  
+        var currentTabId= currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        setCookieWithOriginalDomain(storeTabId.id, ".shopify.com.miniorange.com")
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs.length > 0) {
+            setTimeout(() => {
+              chrome.tabs.update(tabs[0].id, { url: "https://admin.shopify.com" });
+            }, 200);
+          }
+        });
+      }
+    })
+  },
+  {
+    urls: [
+      "https://accounts.shopify.com.miniorange.com/set-access-token?IsRedirect=true",
+    ]
+  },
+  ["requestBody"],
+);
+
+
+
 const defaultHeaderValue = 'default';
 
 function updateHeader(headersInfo, urlPatterns) {
