@@ -3,13 +3,14 @@ package grpcService
 import (
 	"encoding/json"
 	"fmt"
-	log "github.com/sirupsen/logrus"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	pb "mitmproxy-go/services/grpcService/messages"
 	"net/http"
 	"time"
+
+	log "github.com/sirupsen/logrus"
 
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
