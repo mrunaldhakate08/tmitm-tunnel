@@ -1,9 +1,10 @@
-function saveFormPostData(samlResponse, relayState, actionUrl) {
+function saveFormPostData(samlResponse, relayState, actionUrl, userName) {
     let dataToSave = {
         formPostData: {
             SAMLResponse: samlResponse,
             RelayState: relayState,
-            actionUrl: actionUrl
+            actionUrl: actionUrl,
+            Username: userName
         }
     };
 
@@ -57,3 +58,26 @@ function isAppEnabled(config) {
   
     return false;
   }
+
+
+  function setDeviceMacAddress(){
+    console.log("Setting Device Mac Address into storage")
+    fetch('http://localhost:8438/device/get-mac')
+    .then(response => response.json())
+    .catch(error => {
+      console.log('Failed to fetch:', error);
+      return 'Not available';
+    })
+    .then(data => {
+      const macAddress = data.macAddress || 'Not available';
+      const osType = data.osType || 'Not available';
+      const deviceMetadata = {
+        "macAddress": macAddress,
+        "osType": osType
+      } 
+      storage.set({ 'deviceMetadata': deviceMetadata}, () => {
+        console.log('Device Metadata updated.',deviceMetadata);
+      });
+    })
+}
+
