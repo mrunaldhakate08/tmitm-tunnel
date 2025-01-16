@@ -139,6 +139,18 @@ function getMoProxyCookieValue(store_id, domain_name, cookie_name) {
   });
 }
 
+
+function setCookieWithOriginalDomain(store_id, domain_name) {
+  return new Promise((resolve) => {
+    chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function (cookies) {
+      for (var i = 0; i < cookies.length; i++) {
+        customDomain=  cookies[i].domain.replace(".miniorange.com", "");
+        setCustomCookie(store_id,cookies[i].name, customDomain, cookies[i].value )
+      }
+    });
+  });
+}
+
 //remove all cookies
 function removeCookies(store_id, custom_cookie_name, custom_cookie_domain) {
   return new Promise((resolve) => {

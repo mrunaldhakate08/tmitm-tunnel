@@ -25,6 +25,8 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
           var mo_proxy_token_value = storeTabId != undefined && storeTabId.id != undefined ? await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name) : "default";
 
+          var shopify_session_status=await checkIfCookieExists(storeTabId.id, app_constants.shopify.app_session_cookie_domain, app_constants.shopify.app_session_cookies);
+          UpdateSessionStatus(shopify_session_status);  
   
           //bypass cloudflare captchas
           var cf_clearance_cookie_value = await getMoProxyCookieValue(storeTabId?.id, conf.cf_cookie_attrs.cf_clearance_cookie_domain, conf.cf_cookie_attrs.cf_clearance_cookie_name);
@@ -45,7 +47,9 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           //handle logout
           if (details && details.url.includes(app_constants.shopify.app_logout_endpoint)) {
             disableScapProxy("shopify");
+            await removeAllCookies(storeTabId.id, app_constants.shopify.app_session_cookie_domain);
             updateCookie(storeTabId.id, app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain, "default");
+            chrome.tabs.update(details.tabId, { url: "https://www.shopify.com" });
           }
   
           /*
@@ -61,6 +65,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           if (details && details.url.includes('/lookup')) {
             if (isAppEnabled(conf.moExtensionConfig.shopify_non_plus)) {
               if (conf.session_exists !== true && mo_proxy_token_value == "default" && conf.moExtensionConfig.shopify_non_plus.sso_url) {
+                await removeAllCookies(storeTabId.id, app_constants.shopify.app_session_cookie_domain);
                 chrome.tabs.update(details.tabId, { url: conf.moExtensionConfig.shopify_non_plus.sso_url });
               }
             }
@@ -78,9 +83,6 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           }
   
 
-          // UpdateSessionStatus()
-          var shopify_session_status=await checkIfCookieExists(storeTabId.id, app_constants.shopify.app_session_cookie_domain, app_constants.shopify.app_session_cookies);
-          UpdateSessionStatus(shopify_session_status);
 
           var headers = details.requestHeaders;
           var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
