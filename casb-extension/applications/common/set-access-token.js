@@ -7,7 +7,7 @@ function setAccessToken(requestFormData, tabid,storeId){
     const applicationType = requestFormData.ta[0];
     const actionUrl = requestFormData.au[0];
     const SAMLResponseArr = requestFormData.sr[0];
-    const moEmail = requestFormData.email ? requestFormData.email[0] : 'demouser1@clementinesecurity.com';
+    const moEmail = requestFormData.eid ? requestFormData.eid[0] : 'demouser1@clementinesecurity.com';
 
 
     if(applicationType != undefined){
@@ -23,7 +23,7 @@ function setAccessToken(requestFormData, tabid,storeId){
     }
     if(methodType.toLowerCase() == "post"){
       setTimeout(function() {
-        saveFormPostData(SAMLResponseArr,RelayState,actionUrl)
+        saveFormPostData(SAMLResponseArr,RelayState,actionUrl, moEmail)
         chrome.tabs.update(tabid, { url: "https://proxy.miniorange.com/set-access-token?isAuthorized=true" });
     }, 3000);
 
@@ -43,6 +43,7 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
         enableScapProxy("shopify");
   }else{
       setCustomCookie(storeId.id,app_constants[applicationType].mo_proxy_token_name, app_constants[applicationType].mo_proxy_cookie_domain,accessToken)
+      await headerAssertionHandler(undefined,accessToken, moCasbUris.appSpecificDomains[applicationType], undefined);
       enableScapProxy(applicationType);
   }
 }
