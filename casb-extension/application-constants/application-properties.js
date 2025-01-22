@@ -29,7 +29,7 @@ const app_constants = {
         mo_proxy_cookie_domain:"shopify.com",
         app_session_cookies:[
             "_identity_session",
-            "logged_in",
+            "MOPROXYTOKEN-SHOPIFY-INLINE",
             "koa.sid"
         ],
         app_session_cookie_domain:"shopify.com",
@@ -173,30 +173,7 @@ const app_constants = {
             }
         ]
     },
-    zoho:{
-        app_name:"Zoho",
-        mo_proxy_token_name :"MOPROXYTOKEN-ZOHO",
-        mo_proxy_cookie_domain:"zoho.in",
-        app_session_cookies:[
-            "_iamadt",
-            "_iambdt"
-        ],
-        app_session_cookie_domain:"zoho.in",
-        mo_uuid_cookie_name:"MOUUID-ZOHO",
-        mo_uuid_header_name:"mo-user-uuid",
-        app_login_endpoint:"/signin/samlsp",
-        app_logout_endpoint:"one/logout.html",
-        post_logout_redirect_url:"https://accounts.zoho.in/signin",
-        app_domainlist:"*zoho.in|*one.zoho.in|*accounts.zoho.in|*zohocdn.com|*zoho.com|*zoho.eu|*jsdelivr.net|*zohostatic.in|*zohostatic.com|*pagesense.io|*zohowebstatic.com|*checkhq.com|*cloudfront.net|*zohosalesiq.com|*zohopublic.com|*gravatar.com|*zohostratus.in|*nimbuspop.com|*zohostorecontent.in|*zohopublic.com",
-        default_listener:true,
-        app_configurations_settings:[
-            {
-                id:"zoho",
-                label:"Zoho",
-                type:"toggle",
-                image_file_name:"zoho.png"
-            }
-        ]
-    },
-    mo_custom_auth_header_name:"Mo-Access-Auth"
+    mo_custom_auth_header_name:"Mo-Access-Auth",
+    mo_proxy_base_domain_regex:["*://proxy.miniorange.com/*"],
+    mo_proxy_url_regex:["*://proxy.miniorange.com/casb/*","*://proxy.miniorange.com/backend/*", "*://proxy.miniorange.com/saml/*"]
 }

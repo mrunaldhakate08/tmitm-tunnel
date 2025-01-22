@@ -139,6 +139,18 @@ function getMoProxyCookieValue(store_id, domain_name, cookie_name) {
   });
 }
 
+
+function setCookieWithOriginalDomain(store_id, domain_name) {
+  return new Promise((resolve) => {
+    chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function (cookies) {
+      for (var i = 0; i < cookies.length; i++) {
+        customDomain=  cookies[i].domain.replace(".miniorange.com", "");
+        setCustomCookie(store_id,cookies[i].name, customDomain, cookies[i].value )
+      }
+    });
+  });
+}
+
 //remove all cookies
 function removeCookies(store_id, custom_cookie_name, custom_cookie_domain) {
   return new Promise((resolve) => {
@@ -249,14 +261,39 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
   }
 }
 
-async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList) {
+async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList, currDeviceMetadata) {
 
-  var moHeaderSet = [
-    [app_constants.mo_custom_auth_header_name, tos_mo_custom_header_value],
-  ]
-  if (mo_proxy_custom_header != tos_mo_custom_header_value || mo_proxy_custom_header == undefined) {
-    updateHeader(moHeaderSet, domainList)
-  }
+  storage.get("deviceMetadata", async function (conf) {
+
+    var shouldUpdateHeader = false
+    var moHeaderSet = [
+      [app_constants.mo_custom_auth_header_name, tos_mo_custom_header_value],
+      ["macAddress", conf.deviceMetadata.macAddress],
+      ["osType", conf.deviceMetadata.osType]
+    ]
+
+
+    if (typeof domainList === 'string') {
+      domainList = [domainList]
+    }
+
+    if(currDeviceMetadata == undefined){
+      shouldUpdateHeader = true
+    }else{
+      if(mo_proxy_custom_header == undefined || mo_proxy_custom_header == tos_mo_custom_header_value)
+      shouldUpdateHeader = true
+
+      if(currDeviceMetadata.macAddress == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.macAddress) 
+        shouldUpdateHeader = true
+
+      if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.osType)
+        shouldUpdateHeader = true
+    }
+    if(shouldUpdateHeader)
+      updateHeader(moHeaderSet, domainList)
+  })
+
+  
 }
 
 function UpdateSessionStatus(sessionStat) {

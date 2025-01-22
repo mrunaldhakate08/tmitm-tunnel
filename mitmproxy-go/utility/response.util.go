@@ -78,7 +78,6 @@ func UpdateContentLength(flow *proxy.Flow, contentLength *int64, uuid string, rc
 }
 
 func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid string) string {
-	
 	nonce := ""
 	switch casbApp {
 	case "office365":

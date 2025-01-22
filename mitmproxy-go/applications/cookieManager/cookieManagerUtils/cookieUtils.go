@@ -94,14 +94,14 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 				value = gorot.Decode(value)
 			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
 				{
-					value, err = cipher_suite.DecryptXOR(value)
+					value, err = cipher_suite.DecryptXOR(value, envConfig.RetrieveAuthConfig().CookieEncryptionKey)
 					if err != nil {
 						fmt.Println("Cookie Decrypting Error: ", err)
 					}
 				}
 			default:
 				{
-					value, err = cipher_suite.DecryptXOR(value)
+					value, err = cipher_suite.DecryptXOR(value, envConfig.RetrieveAuthConfig().CookieEncryptionKey)
 					if err != nil {
 						fmt.Println("Cookie Decrypting Error: ", err)
 					}
@@ -129,9 +129,9 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechani
 		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13:
 			cookieValue[1] = gorot.Encode(string(cookieValue[1])) + "_moscap"
 		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
-			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
 		default:
-			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
 		}
 	}
 	splitCookieValue[0] = strings.Join(cookieValue, "=")
