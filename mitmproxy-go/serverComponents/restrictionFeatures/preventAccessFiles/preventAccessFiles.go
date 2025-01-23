@@ -86,7 +86,7 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, string) bool{
 	"zoho": func(flow *proxy.Flow, uuid, rcuid string) bool {
 		if strings.Contains(flow.Request.URL.String(), "show.zoho.in/show/open/") {
-			replacementBodyByteArr := `S8G2YIbeCrnmRTd6QJvm0xb0rzRtXwSRj7LVXNMeWYWHb8xkeY8XD8xFOG74kFNE`
+			replacementBodyByteArr := `5W0WZyRnoSvsuGssLvK5zstZj3vgSqk6piORmXKuTRRzBB6zsKHfYAppAz+gBrk5`
 			headerInfo := serviceModels.NewHeaderInfo(flow)
 			bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 			if err != nil {
