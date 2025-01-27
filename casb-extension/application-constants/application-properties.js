@@ -85,12 +85,12 @@ const app_constants = {
             "OhpAuth",
             "ESTSAUTHPERSISTENT"
         ],
-        app_session_cookie_domain:"www.office.com",
+        app_session_cookie_domain:"microsoft.com",
         mo_scap_email_cookie_name:"MO_EMAIL",
         app_login_endpoint:"/login.srf",
         app_logout_endpoint:"/logout",
-        post_logout_redirect_url:"https://office.com/login",
-        app_domainlist:"*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com",
+        post_logout_redirect_url:"https://www.office.com",
+        app_domainlist:"*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com|*office.net|*azure.com|*yammer.com|*powerapps.com|*powerplatform.com|*microsoftcloud.com|*powerautomate.com|*kaiza.la|*cloud.microsoft",
         default_listener:true,
         app_configurations_settings:[
             {

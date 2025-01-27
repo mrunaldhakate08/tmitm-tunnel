@@ -13,6 +13,7 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
 //Listener for disabling scap proxy even on incognito window
 chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
     if(request.action == "disableProxy" ){
+    await disableScapProxy();
     sendResponse({success : "true"})
     }
 });
@@ -61,6 +62,8 @@ chrome.runtime.onMessage.addListener(async function(request){
                         app= "shopify"
 
                     await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
+                    await removeSpecificCookie(storeTabId.id, app_constants[app].mo_proxy_token_name, "miniorange.com");
+                    await removeSpecificCookie(storeTabId.id, app_constants[app].mo_proxy_token_name, app_constants[app].mo_proxy_cookie_domain);
                 }
             }
         })
