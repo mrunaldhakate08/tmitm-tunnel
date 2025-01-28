@@ -29,7 +29,7 @@ const app_constants = {
         mo_proxy_cookie_domain:"shopify.com",
         app_session_cookies:[
             "_identity_session",
-            "logged_in",
+            "MOPROXYTOKEN-SHOPIFY-INLINE",
             "koa.sid"
         ],
         app_session_cookie_domain:"shopify.com",
@@ -173,5 +173,7 @@ const app_constants = {
             }
         ]
     },
-    mo_custom_auth_header_name:"Mo-Access-Auth"
+    mo_custom_auth_header_name:"Mo-Access-Auth",
+    mo_proxy_base_domain_regex:["*://proxy.miniorange.com/*"],
+    mo_proxy_url_regex:["*://proxy.miniorange.com/casb/*","*://proxy.miniorange.com/backend/*", "*://proxy.miniorange.com/saml/*"]
 }

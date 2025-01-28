@@ -56,6 +56,30 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     ["requestHeaders"]
 );
 
+chrome.webRequest.onBeforeSendHeaders.addListener(
+    handleMOProxyWebRequest,   
+    {urls: app_constants.mo_proxy_url_regex,
+    types: ["main_frame",
+            "sub_frame",
+            "stylesheet",
+            "script",
+            "image",
+            "object",
+            "xmlhttprequest",
+            "other",
+            "ping",
+            "websocket",
+            "media",
+            "font",
+            "csp_report"]
+    },
+    ["requestHeaders"]
+);
+
+async function handleMOProxyWebRequest(details){
+    await headerAssertionHandler(undefined, "default", app_constants.mo_proxy_base_domain_regex, undefined);
+}
+
 async function handleWebRequest(details){
     storage.get("moExtensionConfig", async function (conf) {
         if(!conf.moExtensionConfig.state.is_extension_enabled)
@@ -90,7 +114,15 @@ async function handleApplicationRequest(reqDetails,appname){
         return;
 
     var proxyTokenHeaderValue = await reqHeaders ? reqHeaders.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-    await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, moCasbUris.appSpecificDomains[appname], session_key.session_key);
+
+    var currMacAddrValue = await reqHeaders ? reqHeaders.find(header => header.name === 'macAddress') : undefined;
+    var currOsTypeValue = await reqHeaders ? reqHeaders.find(header => header.name === 'osType') : undefined;
+
+    var deviceMetadata = {"macAddress":currMacAddrValue, osType:currOsTypeValue}
+
+    if(moProxyTokenCookieValue!="default"){
+        await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, moCasbUris.appSpecificDomains[appname], deviceMetadata, session_key.session_key);
+    }
 
     if (appSessionCookieStatus == false && reqDetails?.url?.includes(app_constants[appname].app_login_endpoint) && reqDetails?.initiator?.includes('.miniorange.com')) {
         await enableScapProxy(appname);
