@@ -173,7 +173,9 @@ chrome.webRequest.onBeforeRequest.addListener(
     const cookieStores = await getAllCookieStores();
     const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-    await removeAllCookies(storeTabId.id, app_constants[casbApp].app_session_cookie_domain);
+    for (const app_cookie_details of app_constants[casbApp].app_session_cookies) {
+      await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+    }
     await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, "miniorange.com");
     await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants[casbApp].mo_proxy_cookie_domain);
     await disableScapProxy(casbApp);
@@ -220,7 +222,11 @@ chrome.runtime.onInstalled.addListener(async (details) => {
         if(updatedConfig[app].enable){
             if(app =="shopify_non_plus" || app=="shopify_plus" )
                 app= "shopify"
-            await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
+            
+            
+            for (const app_cookie_details of app_constants[app].app_session_cookies) {
+              await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+            }
         }
       }
     });

@@ -61,7 +61,9 @@ chrome.runtime.onMessage.addListener(async function(request){
                     if(app =="shopify_non_plus" || app=="shopify_plus" )
                         app= "shopify"
 
-                    await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
+                    for (const app_cookie_details of app_constants[app].app_session_cookies) {
+                        await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+                    }
                     await removeSpecificCookie(storeTabId.id, app_constants[app].mo_proxy_token_name, "miniorange.com");
                     await removeSpecificCookie(storeTabId.id, app_constants[app].mo_proxy_token_name, app_constants[app].mo_proxy_cookie_domain);
                 }
