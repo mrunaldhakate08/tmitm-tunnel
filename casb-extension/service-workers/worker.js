@@ -263,15 +263,15 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
 
 async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList, currDeviceMetadata) {
 
-  storage.get("deviceMetadata", async function (conf) {
+  storage.get(["deviceMetadata","session_key"], async function (conf) {
 
     var shouldUpdateHeader = false
     var moHeaderSet = [
       [app_constants.mo_custom_auth_header_name, tos_mo_custom_header_value],
       ["macAddress", conf.deviceMetadata.macAddress],
-      ["osType", conf.deviceMetadata.osType]
+      ["osType", conf.deviceMetadata.osType],
+      ["mo-x-session-key", conf.session_key]
     ]
-
 
     if (typeof domainList === 'string') {
       domainList = [domainList]
