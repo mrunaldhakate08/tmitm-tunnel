@@ -14,7 +14,7 @@ function getAppName(url) {
 
 
 chrome.webRequest.onBeforeSendHeaders.addListener(
-    handleWebRequest,   
+    handleWebRequest,
     {urls: moCasbUris.allAppDomains,
     types: ["main_frame",
             "sub_frame",
@@ -52,7 +52,6 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     },
     ["requestHeaders"]
 );
-
 
 async function handleMOProxyWebRequest(details){
     await headerAssertionHandler(undefined, "default", app_constants.mo_proxy_base_domain_regex, undefined);
