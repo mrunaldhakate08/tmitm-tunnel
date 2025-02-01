@@ -196,8 +196,6 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 
 chrome.runtime.onInstalled.addListener(async (details) => {
-  const sessionKey = crypto.randomUUID(); 
-  storage.set({ session_key: sessionKey });
   
   chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
@@ -205,8 +203,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     var cookieStores = await getAllCookieStores();
     var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
+    setSessionKeyInStorage();
     storage.get("moExtensionConfig", async function (conf) {
-      
       var prevExtConfig;
       //get previously loaded configurations if migration is enabled
       if(isMigrationRequired && conf.moExtensionConfig)
@@ -237,6 +235,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     setCasbUris(moCasbUris);
 
     chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 5 });
+    chrome.alarms.create('setSessionKey', { periodInMinutes: 5 });
     setDeviceMacAddress();
 
   });
