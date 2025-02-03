@@ -92,6 +92,10 @@ const app_constants = {
             {
                 domain:"microsoft.com",
                 cookies:"ESTSAUTHPERSISTENT"
+            },
+            {
+                domain:"sharepoint.com",
+                cookies:"FedAuth"
             }
         ],
         app_session_cookie_domain:"microsoft.com",
