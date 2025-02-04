@@ -75,6 +75,20 @@ async function handleWebRequest(details){
     });
 }
 
+async function checkCookieStatus(storeId, appCookieDetails) {
+    let cookieExists = true;
+
+    for (const app_cookie_details of appCookieDetails) {
+        cookieExists && await checkIfCookieExists(
+            storeId, 
+            app_cookie_details.domain, 
+            app_cookie_details.cookies
+        );
+    }
+
+    return cookieExists;
+}
+
 
 async function handleApplicationRequest(reqDetails,appname){
     
@@ -82,8 +96,7 @@ async function handleApplicationRequest(reqDetails,appname){
     var currentTabId = reqDetails.tabId;
     var cookieStores = await getAllCookieStores();
     var storeTabId = await cookieStores.find(store => store.tabIds.includes(currentTabId));
-
-    var appSessionCookieStatus = storeTabId != undefined ? await checkIfCookieExists(storeTabId.id, app_constants[appname].app_session_cookie_domain, app_constants[appname].app_session_cookies) : false
+    var appSessionCookieStatus = storeTabId != undefined ? await checkCookieStatus(storeTabId.id, app_constants[appname].app_session_cookies) : false
     var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, app_constants[appname].mo_proxy_cookie_domain, app_constants[appname].mo_proxy_token_name);
     
     if (moProxyTokenCookieValue == "default" && !storeTabId?.id)
@@ -110,7 +123,7 @@ async function handleApplicationRequest(reqDetails,appname){
         updateCookie(storeTabId.id, app_constants[appname].mo_proxy_token_name, app_constants[appname].mo_proxy_cookie_domain, "default");
         return;
     }
-
+    
     if (moProxyTokenCookieValue == "default" && reqDetails?.frameId >= 0 && storeTabId?.id) {
         // moProxyTokenCookieValue == "default"    --> token value is default but session persists 
         // details.frameId >= 0                     --> frameId -1 means you're in the main page, not an iframe and your req is raised by invalid or unknown tab.

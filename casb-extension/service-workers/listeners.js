@@ -13,6 +13,7 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
 //Listener for disabling scap proxy even on incognito window
 chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
     if(request.action == "disableProxy" ){
+    await disableScapProxy();
     sendResponse({success : "true"})
     }
 });
@@ -60,7 +61,11 @@ chrome.runtime.onMessage.addListener(async function(request){
                     if(app =="shopify_non_plus" || app=="shopify_plus" )
                         app= "shopify"
 
-                    await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
+                    for (const app_cookie_details of app_constants[app].app_session_cookies) {
+                        await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+                    }
+                    await removeSpecificCookie(storeTabId.id, app_constants[app].mo_proxy_token_name, "miniorange.net");
+                    await removeSpecificCookie(storeTabId.id, app_constants[app].mo_proxy_token_name, app_constants[app].mo_proxy_cookie_domain);
                 }
             }
         })
@@ -87,5 +92,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === 'refreshDeviceMacAddress') {
         setDeviceMacAddress();
     }
+    if (alarm.name === 'setSessionKey') {
+        setSessionKeyInStorage();
+    }
 });
-

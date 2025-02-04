@@ -81,3 +81,13 @@ function isAppEnabled(config) {
     })
 }
 
+
+function setSessionKeyInStorage(){
+  storage.get("session_key", async function (conf) {
+    if(conf.session_key== undefined){
+      const sessionKey = crypto.randomUUID(); 
+      storage.set({ session_key: sessionKey });
+      
+    }})
+}
+
