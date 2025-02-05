@@ -33,14 +33,18 @@ chrome.webRequest.onBeforeRequest.addListener(
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-        if(details.requestBody && app_constants[application_type]){
-          var headers = details.requestHeaders;
-          var casbAppTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants[application_type].mo_proxy_token_name); //application_type in req body should be same as key defined in app_constants
-          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-          
-          setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
+        var headers = details.requestHeaders;
+        var currMacAddrValue = await headers ? headers.find(header => header.name === 'macAddress') : undefined;
+        var currOsTypeValue = await headers ? headers.find(header => header.name === 'osType') : undefined;
 
-          headerAssertionHandler(proxyTokenHeader, casbAppTokenCookieValue, moCasbUris.appSpecificDomains[application_type]);
+        var deviceMetadata = {"macAddress":currMacAddrValue, "osType":currOsTypeValue}
+        
+
+        if(details.requestBody && app_constants[application_type]){
+          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
+          var casbAppTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants[application_type].mo_proxy_token_name); //application_type in req body should be same as key defined in app_constants  
+          setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
+          headerAssertionHandler(proxyTokenHeader, casbAppTokenCookieValue, moCasbUris.appSpecificDomains[application_type], deviceMetadata);
 
           await enableScapProxy(application_type);
         }
@@ -49,7 +53,7 @@ chrome.webRequest.onBeforeRequest.addListener(
         if (details.requestBody && application_type.includes('shopify')) {
           var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
           if (details.requestBody.formData.at[0] != undefined) {
-            headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0], moCasbUris.appSpecificDomains.shopify)
+            headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0], moCasbUris.appSpecificDomains.shopify,deviceMetadata)
           }
         }
 
@@ -67,12 +71,44 @@ chrome.webRequest.onBeforeRequest.addListener(
           setAccessToken(moFormData, currentTabId, storeTabId);
         }
 
+        if(details.url.includes("/casb/device-verification")){
+          headerAssertionHandler("default","default",app_constants.mo_proxy_base_domain_regex, deviceMetadata);
+        }
       }
     })
   },
   {
     urls: [
       "https://proxy.miniorange.com/set-access-token",
+    ]
+  },
+  ["requestBody"],
+);
+
+
+
+chrome.webRequest.onBeforeRequest.addListener(
+  function (details) {
+    storage.get(["moExtensionConfig",], async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
+        var currentTab = await getCurrentTab();  
+        var currentTabId= currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        setCookieWithOriginalDomain(storeTabId.id, ".shopify.com.miniorange.com")
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs.length > 0) {
+            setTimeout(() => {
+              chrome.tabs.update(tabs[0].id, { url: "https://admin.shopify.com" });
+            }, 200);
+          }
+        });
+      }
+    })
+  },
+  {
+    urls: [
+      "https://accounts.shopify.com.miniorange.com/set-access-token?IsRedirect=true",
     ]
   },
   ["requestBody"],
@@ -137,8 +173,11 @@ chrome.webRequest.onBeforeRequest.addListener(
     const cookieStores = await getAllCookieStores();
     const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-    await removeAllCookies(storeTabId.id, app_constants[casbApp].app_session_cookie_domain);
+    for (const app_cookie_details of app_constants[casbApp].app_session_cookies) {
+      await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+    }
     await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, "miniorange.com");
+    await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants[casbApp].mo_proxy_cookie_domain);
     await disableScapProxy(casbApp);
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -156,17 +195,16 @@ chrome.webRequest.onBeforeRequest.addListener(
 );
 
 
-
-
 chrome.runtime.onInstalled.addListener(async (details) => {
+  
   chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
     var currentTabId = currentTab.id;
     var cookieStores = await getAllCookieStores();
     var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
+    setSessionKeyInStorage();
     storage.get("moExtensionConfig", async function (conf) {
-      
       var prevExtConfig;
       //get previously loaded configurations if migration is enabled
       if(isMigrationRequired && conf.moExtensionConfig)
@@ -185,11 +223,20 @@ chrome.runtime.onInstalled.addListener(async (details) => {
         if(updatedConfig[app].enable){
             if(app =="shopify_non_plus" || app=="shopify_plus" )
                 app= "shopify"
-            await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
+            
+            
+            for (const app_cookie_details of app_constants[app].app_session_cookies) {
+              await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+            }
         }
       }
     });
     moCasbUris = createGlobalCasbUris();
     setCasbUris(moCasbUris);
+
+    chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 5 });
+    chrome.alarms.create('setSessionKey', { periodInMinutes: 5 });
+    setDeviceMacAddress();
+
   });
 });

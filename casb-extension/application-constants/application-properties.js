@@ -4,7 +4,10 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-ATLASSIAN",
         mo_proxy_cookie_domain:"atlassian.com",
         app_session_cookies:[
-            "cloud.session.token"
+            {
+                domain:"id.atlassian.com",
+                cookies:["cloud.session.token"]
+            }
         ],
         app_session_cookie_domain:"id.atlassian.com",
         mo_uuid_cookie_name:"MOUUID-ATLASSIAN",
@@ -29,7 +32,7 @@ const app_constants = {
         mo_proxy_cookie_domain:"shopify.com",
         app_session_cookies:[
             "_identity_session",
-            "logged_in",
+            "MOPROXYTOKEN-SHOPIFY-INLINE",
             "koa.sid"
         ],
         app_session_cookie_domain:"shopify.com",
@@ -82,15 +85,25 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-OFFICE365",
         mo_proxy_cookie_domain:"login.microsoftonline.com",
         app_session_cookies:[
-            "OhpAuth",
-            "ESTSAUTHPERSISTENT"
+            {
+                domain:"microsoft",
+                cookies:"OhpAuth"
+            },
+            {
+                domain:"microsoft.com",
+                cookies:"ESTSAUTHPERSISTENT"
+            },
+            {
+                domain:"sharepoint.com",
+                cookies:"FedAuth"
+            }
         ],
-        app_session_cookie_domain:"www.office.com",
+        app_session_cookie_domain:"microsoft.com",
         mo_scap_email_cookie_name:"MO_EMAIL",
         app_login_endpoint:"/login.srf",
         app_logout_endpoint:"/logout",
-        post_logout_redirect_url:"https://office.com/login",
-        app_domainlist:"*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com",
+        post_logout_redirect_url:"https://www.office.com",
+        app_domainlist:"*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com|*office.net|*azure.com|*yammer.com|*powerapps.com|*powerplatform.com|*microsoftcloud.com|*powerautomate.com|*kaiza.la|*cloud.microsoft",
         default_listener:true,
         app_configurations_settings:[
             {
@@ -106,7 +119,10 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-GOOGLE",
         mo_proxy_cookie_domain:"google.com",
         app_session_cookies:[
-            "SSID"
+            {
+                domain:"google.com",
+                cookies:["SSID"]
+            }
         ],
         app_session_cookie_domain:"google.com",
         mo_uuid_cookie_name:"MOUUID-GOOGLE",
@@ -130,7 +146,10 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-GITHUB",
         mo_proxy_cookie_domain:"github.com",
         app_session_cookies:[
-            "user_session"
+            {
+                domain:"github.com",
+                cookies:["user_session"]
+            }
         ],
         app_session_cookie_domain:"github.com",
         mo_uuid_cookie_name:"MOUUID-github",
@@ -154,7 +173,10 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-SLACK",
         mo_proxy_cookie_domain:"app.slack.com",
         app_session_cookies:[
-            "d"
+            {
+                domain:"app.slack.com",
+                cookies:["d"]
+            }
         ],
         app_session_cookie_domain:"app.slack.com",
         mo_uuid_cookie_name:"MOUUID-SLACK",
@@ -173,5 +195,7 @@ const app_constants = {
             }
         ]
     },
-    mo_custom_auth_header_name:"Mo-Access-Auth"
+    mo_custom_auth_header_name:"Mo-Access-Auth",
+    mo_proxy_base_domain_regex:["*://proxy.miniorange.com/*"],
+    mo_proxy_url_regex:["*://proxy.miniorange.com/casb/*","*://proxy.miniorange.com/backend/*", "*://proxy.miniorange.com/saml/*"]
 }
