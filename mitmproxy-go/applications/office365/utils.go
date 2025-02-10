@@ -50,7 +50,7 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp.Regexp]map[*regexp
 		regexp2.MustCompile(`^/people/(.*)?$`, 0):               "people",
 		regexp2.MustCompile(`^/host/(?!.*\/ToDoId).*$`, 0):      "onedrive",
 		regexp2.MustCompile(`^/host/(.*/ToDoId)`, 0):            "todo",
-		regexp2.MustCompile(`^/groups/(.*)?$`, 0):               "groups",
+		regexp2.MustCompile(`^/groups/(.*)?$`, 0):               "public", // Keeping it public for now
 		regexp2.MustCompile(`^(?!/bookings/|/calendar/).*$`, 0): "outlook",
 	},
 	regexp.MustCompile(`^www\.microsoft365\.com$`): {
