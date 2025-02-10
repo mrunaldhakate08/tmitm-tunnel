@@ -28,15 +28,18 @@ var applicationSelectionDomainBasedKeys = map[string]string{
 	"planner.cloud.microsoft":       "planner",
 	"learning.cloud.microsoft":      "learning",
 	"engage.cloud.microsoft":        "engage",
+	"web.yammer.com":                "engage",
 	"viva.cloud.microsoft":          "viva",
 	"forms.office.com":              "forms",
 	"insights.cloud.microsoft":      "insights",
 	"loop.cloud.microsoft":          "loop",
+	"loop.microsoft.com":            "loop",
 	"make.powerapps.com":            "powerapps",
 	"make.powerautomate.com":        "powerautomate",
 	"make.powerpages.microsoft.com": "powerpages",
 	"sway.cloud.microsoft":          "sway",
 	"whiteboard.office.com":         "whiteboard",
+	"to-do.office.com":              "todo",
 }
 
 var applicationSelectionDomainsAndPathBasedKeys = map[*regexp.Regexp]map[*regexp2.Regexp]string{
@@ -54,31 +57,37 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp.Regexp]map[*regexp
 		regexp2.MustCompile(`^/launch/Word(.*)?$`, 0):       "word",
 		regexp2.MustCompile(`^/launch/Excel(.*)?$`, 0):      "excel",
 		regexp2.MustCompile(`^/launch/PowerPoint(.*)?$`, 0): "powerpoint",
-		regexp2.MustCompile(`^/launch/OneNote(.*)?$`, 0):    "note",
+		regexp2.MustCompile(`^/launch/OneNote(.*)?$`, 0):    "onenote",
 		regexp2.MustCompile(`^/launch/Visio(.*)?$`, 0):      "viso",
 		regexp2.MustCompile(`^/launch/Stream(.*)?$`, 0):     "stream",
+		regexp2.MustCompile(`^/onedrive/(.*)?$`, 0):         "onedrive",
 	},
 	regexp.MustCompile(`^m365\.cloud\.microsoft$`): {
 		regexp2.MustCompile(`^/launch/Word(.*)?$`, 0):       "word",
 		regexp2.MustCompile(`^/launch/Excel(.*)?$`, 0):      "excel",
 		regexp2.MustCompile(`^/launch/PowerPoint(.*)?$`, 0): "powerpoint",
-		regexp2.MustCompile(`^/launch/OneNote(.*)?$`, 0):    "note",
+		regexp2.MustCompile(`^/launch/OneNote(.*)?$`, 0):    "onenote",
 		regexp2.MustCompile(`^/launch/Visio(.*)?$`, 0):      "viso",
 		regexp2.MustCompile(`^/launch/Stream(.*)?$`, 0):     "stream",
+		regexp2.MustCompile(`^/onedrive/(.*)?$`, 0):         "onedrive",
 	},
-	regexp.MustCompile(`^-my\.sharepoint\.com$`): {
+	regexp.MustCompile(`substrate\.office\.com$`): {
+		regexp2.MustCompile(`.*/api/.*&apps=Excel.*`, 0): "excel",
+	},
+	regexp.MustCompile(`.*-my\.sharepoint\.com$`): {
 		regexp2.MustCompile(`^/:w:/r/(.*)?$`, 0):                                             "word",
 		regexp2.MustCompile(`^/:x:/r/(.*)?$`, 0):                                             "excel",
 		regexp2.MustCompile(`^/:p:/r/(.*)?$`, 0):                                             "powerpoint",
 		regexp2.MustCompile(`^/personal/$`, 0):                                               "powerpoint",
-		regexp2.MustCompile(`^/:o:/r/$`, 0):                                                  "note",
+		regexp2.MustCompile(`^/personal/.*/_api/.*$`, 0):                                     "powerpoint",
+		regexp2.MustCompile(`^/:o:/r/$`, 0):                                                  "onenote",
 		regexp2.MustCompile(`^/:u:/r/$`, 0):                                                  "viso",
 		regexp2.MustCompile(`(.*/lists.aspx)|(.*/Lists/.*)`, 0):                              "lists",
 		regexp2.MustCompile(`(.*/stream.aspx)|(.*/Lists/.*)`, 0):                             "lists",
 		regexp2.MustCompile(`^(?!/:w:/r/|/:x:/r/|/:p:/r/|/:o:/r/|/:u:/r/|/personal/).*$`, 0): "onedrive",
 	},
-	regexp.MustCompile(`^\.sharepoint\.com`): {
-		regexp2.MustCompile(`^/vivahome(.*)$`, 0):   "connections",
+	regexp.MustCompile(`.*\.sharepoint\.com`): {
+		regexp2.MustCompile(`^/vivahome.aspx$`, 0):  "connections",
 		regexp2.MustCompile(`^(?!/vivahome).*$`, 0): "sharepoint",
 	},
 }

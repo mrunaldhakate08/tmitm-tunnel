@@ -1,6 +1,7 @@
 package office365
 
 import (
+	"log"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
@@ -20,9 +21,10 @@ import (
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	hostSelector := Office365ApplicationSelector{}
-	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.Path)
+	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.RequestURI())
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().Office365AppKey
 
+	log.Println("URL: ", flow.Request.URL.String(), "    AppName: ", appName)
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", "office365", uuid, rcuid)
 	if !access {
 		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Restriction") {
@@ -59,7 +61,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	hostSelector := Office365ApplicationSelector{}
-	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.Path)
+	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.RequestURI())
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().Office365AppKey
 
 	nonce := utility.GetApplicationNonce(flow, "office365", uuid, rcuid)
