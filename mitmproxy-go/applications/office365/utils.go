@@ -22,7 +22,6 @@ type Office365ApplicationSelector struct {
 }
 
 var applicationSelectionDomainBasedKeys = map[string]string{
-	"outlook.office.com":            "outlook",
 	"teams.microsoft.com":           "teams",
 	"project.microsoft.com":         "project",
 	"planner.cloud.microsoft":       "planner",
