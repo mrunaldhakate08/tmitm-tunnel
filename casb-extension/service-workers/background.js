@@ -233,10 +233,10 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     });
     moCasbUris = createGlobalCasbUris();
     setCasbUris(moCasbUris);
-
-    chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 5 });
-    chrome.alarms.create('setSessionKey', { periodInMinutes: 5 });
+    
     setDeviceMacAddress();
+    chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 1 });
+    chrome.alarms.create('setSessionKey', { periodInMinutes: 5 });
 
   });
 });

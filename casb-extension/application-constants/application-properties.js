@@ -96,6 +96,10 @@ const app_constants = {
             {
                 domain:"sharepoint.com",
                 cookies:"FedAuth"
+            },
+            {
+                domain:"office.com",
+                cookies:"OpenIdConnect.token.v1"
             }
         ],
         app_session_cookie_domain:"microsoft.com",
