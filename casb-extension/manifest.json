@@ -18,7 +18,8 @@
     "tabs",
     "webRequest",
     "webRequestAuthProvider",
-    "alarms"
+    "alarms",
+    "browsingData"
   ],
   "background": {
     "service_worker": "service-workers/background.js"
