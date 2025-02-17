@@ -14,18 +14,14 @@ import (
 	"mitmproxy-go/serviceModels"
 	"mitmproxy-go/utility"
 	"net/http"
-	"regexp"
 	"strings"
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
-	appName := ""
+	hostSelector := Office365ApplicationSelector{}
+	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.RequestURI())
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().Office365AppKey
-
-	if isOffice365Domain(flow.Request.URL.Host) {
-		appName = pathApplications(flow.Request.URL.Host)
-	}
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", "office365", uuid, rcuid)
 	if !access {
@@ -62,14 +58,9 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
-	appName := ""
+	hostSelector := Office365ApplicationSelector{}
+	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.RequestURI())
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().Office365AppKey
-	isOffice365TeamBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.microsoft\.com$`)
-	isOffice365SharepointBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.sharepoint\.com$`)
-	isOffice365OfficeLiveBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.officeapps\.live\.com$`)
-	if isOffice365TeamBaseDomain.MatchString(flow.Request.URL.Host) || isOffice365SharepointBaseDomain.MatchString(flow.Request.URL.Host) || isOffice365OfficeLiveBaseDomain.MatchString(flow.Request.URL.Host) {
-		appName = pathApplications(flow.Request.URL.Host)
-	}
 
 	nonce := utility.GetApplicationNonce(flow, "office365", uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
