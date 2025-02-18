@@ -76,7 +76,6 @@ function isAppEnabled(config) {
         "osType": osType
       } 
       storage.set({ 'deviceMetadata': deviceMetadata}, () => {
-        console.log('Device Metadata updated.',deviceMetadata);
         
         //set mac address header rule for all mo-proxy domains
         headerAssertionHandler(undefined, "default", app_constants.mo_proxy_base_domain_regex, undefined);

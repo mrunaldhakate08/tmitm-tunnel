@@ -89,9 +89,7 @@ function setIsEnabled(extensionstate) {
         origins: ["https://teams.microsoft.com"]
         }, {
         localStorage: true
-        }, () => {
-        console.log("local storage cleared")
-        });
+        }, () => {});
     storage.get("moExtensionConfig", async function (conf) {
         if (conf.moExtensionConfig) {
             conf.moExtensionConfig.state.is_extension_enabled = extensionstate;
