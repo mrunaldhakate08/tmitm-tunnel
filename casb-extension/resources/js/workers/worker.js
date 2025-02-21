@@ -85,7 +85,11 @@ function configurePolicy(policies) {
 
 //set extension power state in moextension
 function setIsEnabled(extensionstate) {
-
+    chrome.browsingData.remove({
+        origins: ["https://teams.microsoft.com"]
+        }, {
+        localStorage: true
+        }, () => {});
     storage.get("moExtensionConfig", async function (conf) {
         if (conf.moExtensionConfig) {
             conf.moExtensionConfig.state.is_extension_enabled = extensionstate;
