@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "miniOrange CASB",
-  "version": "2.7",
+  "version": "2.9",
   "description": "Real-time security for cloud-based SaaS applications, ensuring robust protection and swift response to threats and vulnerabilities.",
   "icons": {
     "128": "/resources/images/mo-icon.png"
@@ -18,7 +18,8 @@
     "tabs",
     "webRequest",
     "webRequestAuthProvider",
-    "alarms"
+    "alarms",
+    "browsingData"
   ],
   "background": {
     "service_worker": "service-workers/background.js"
