@@ -73,7 +73,7 @@ func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string 
 	return cookieMap
 }
 
-func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMechanism string) string {
+func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMechanism string, browserID string) string {
 	var kvPairs []string
 	var err error
 
@@ -90,6 +90,10 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 					if err != nil {
 						fmt.Println("Cookie Decrypting Error: ", err)
 					}
+				}
+			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismCustom:
+				{
+					value = cipher_suite.EncryptSessionCookie(value, browserID)
 				}
 			default:
 				{
@@ -109,7 +113,7 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 	return resultString
 }
 
-func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64, uuid string, rcuid string) string {
+func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64, uuid string, rcuid string, browserID string) string {
 	if !strings.Contains(setCookieValue, "expires") {
 		t := time.Unix(expiryValue, 0)
 		setCookieValue += "; expires=" + t.UTC().Format("Mon, 02-Jan-2006 15:04:05 GMT")
@@ -122,6 +126,8 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechani
 			cookieValue[1] = gorot.Encode(string(cookieValue[1])) + "_moscap"
 		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
+		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismCustom:
+			cookieValue[1] = cipher_suite.DecryptSessionCookie(cookieValue[1], browserID) + "_moscap"
 		default:
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
 		}

@@ -12,7 +12,7 @@ func UpdateCASBWebsocketRequestCookies(request *http.Request, encryptionMechanis
 	// Access Restriction Flow Needed to be added in it
 	if len(request.Header["Cookie"]) > 0 {
 		CookiesMap := cookieManagerUtils.ConvertRequestCookieStringToMapCASB(request.Header.Get("Cookie"))
-		finalCookieValue := cookieManagerUtils.DecryptRequestCookiesStringCASB(CookiesMap, encryptionMechanism)
+		finalCookieValue := cookieManagerUtils.DecryptRequestCookiesStringCASB(CookiesMap, encryptionMechanism, request.Header.Get("mo-x-session-key"))
 		request.Header.Del("Cookie")
 		request.Header.Add("Cookie", finalCookieValue)
 	}
@@ -26,7 +26,7 @@ func WebSocketRequestMiddlewareHandler(req *http.Request) bool {
 		casbApp := applicationDomainSelectorUtility.GetApplicationType(req.Host)
 		switch casbApp {
 		case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
-			encryptionMechanism = envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13
+			encryptionMechanism = envConfig.RetrieveStaticEnvConfig().EncryptionMechanismCustom
 			break
 		default:
 			encryptionMechanism = envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor

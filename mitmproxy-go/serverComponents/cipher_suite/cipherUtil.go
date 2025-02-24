@@ -2,6 +2,9 @@ package cipher_suite
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 )
 
 // pad adds padding to the plaintext
@@ -27,4 +30,21 @@ func xor(data []byte, key string) []byte {
 	}
 
 	return output
+}
+
+func deriveKey(browserID string) []int {
+	hash := sha256.Sum256([]byte(browserID))
+	hexHash := hex.EncodeToString(hash[:])
+	fmt.Println(hexHash)
+	key := make([]int, len(hexHash))
+
+	for i, ch := range hexHash {
+		if ch >= '0' && ch <= '9' {
+			key[i] = int(ch - '0')
+		} else {
+			key[i] = int(ch-'a') + 10
+		}
+	}
+	fmt.Println(key)
+	return key
 }

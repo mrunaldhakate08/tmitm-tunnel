@@ -56,7 +56,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 				"cycle": "request",
 			}, "Request cookie update flow initiated.")
 		}
-		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13, uuid, rcuid)
+		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismCustom, uuid, rcuid)
 	}
 }
 
@@ -118,7 +118,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 				"cycle": "response",
 			}, "Response cookie update flow initiated.")
 		}
-		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13, jwtToken.Expiry, uuid, rcuid)
+		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismCustom, jwtToken.Expiry, uuid, rcuid)
 	}
 }
 
