@@ -107,7 +107,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 
 		case "FILE_RESTRICT":
 			{
-				fmt.Println("FILE_RESTRICT")
 				allowed = preventAccessFiles.PreventExportAndDownload(flow, "request", casbApp, uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
@@ -141,7 +140,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		switch policy.Type {
 		case "FILE_RESTRICT":
 			{
-				fmt.Println("FILE_RESTRICT")
 				allowed = preventAccessFiles.PreventExportAndDownload(flow, "response", casbApp, uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
