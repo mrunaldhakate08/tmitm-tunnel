@@ -199,6 +199,33 @@ const app_constants = {
             }
         ]
     },
+    asana:{
+        app_name:"Asana",
+        mo_proxy_token_name :"MOPROXYTOKEN-ASANA",
+        mo_proxy_cookie_domain:"asana.com",
+        app_session_cookies:[
+            {
+                domain:"asana.com",
+                cookies:["auth_token"]
+            }
+        ],
+        app_session_cookie_domain:"asana.com",
+        mo_uuid_cookie_name:"MOUUID-ASANA",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/-/saml/consume",
+        app_logout_endpoint:"/app/asana/-/logout",
+        post_logout_redirect_url:"https://app.asana.com/-/login",
+        app_domainlist:"*asana.com|*.asana.com",
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"asana",
+                label:"Asana",
+                type:"toggle",
+                image_file_name:"asana.png"
+            }
+        ]
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth",
     mo_proxy_base_domain_regex:["*://proxy.miniorange.com/*"],
     mo_proxy_url_regex:["*://proxy.miniorange.com/casb/*","*://proxy.miniorange.com/backend/*", "*://proxy.miniorange.com/saml/*"]
