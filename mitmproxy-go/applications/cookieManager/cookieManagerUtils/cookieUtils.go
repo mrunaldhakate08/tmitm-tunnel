@@ -93,7 +93,7 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 				}
 			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismCustom:
 				{
-					value = cipher_suite.EncryptSessionCookie(value, browserID)
+					value = cipher_suite.DecryptSessionCookie(value, browserID)
 				}
 			default:
 				{
@@ -127,7 +127,7 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechani
 		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
 		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismCustom:
-			cookieValue[1] = cipher_suite.DecryptSessionCookie(cookieValue[1], browserID) + "_moscap"
+			cookieValue[1] = cipher_suite.EncryptSessionCookie(cookieValue[1], browserID) + "_moscap"
 		default:
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
 		}
