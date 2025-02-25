@@ -38,11 +38,14 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 	return string(xor(data, encryptionKey)), nil
 }
 
-func DecryptSessionCookie(encrypted, browserID string) string {
+func CustomDecryptCookie(encrypted, browserID string) (string, error) {
 
 	const allowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
-	key := deriveKey(browserID)
+	key, err := deriveKey(browserID)
+	if err != nil {
+		return "", err
+	}
 	decrypted := make([]byte, len(encrypted))
 
 	for i, ch := range encrypted {
@@ -51,9 +54,9 @@ func DecryptSessionCookie(encrypted, browserID string) string {
 			decrypted[i] = byte(ch)
 			continue
 		}
-		shift := key[i%len(key)]                                           
+		shift := key[i%len(key)]
 		newIndex := (index - shift + len(allowedChars)) % len(allowedChars)
-		decrypted[i] = allowedChars[newIndex]                               
+		decrypted[i] = allowedChars[newIndex]
 	}
-	return string(decrypted)
+	return string(decrypted), nil
 }

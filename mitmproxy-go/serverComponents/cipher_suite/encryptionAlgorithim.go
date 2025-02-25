@@ -27,11 +27,15 @@ func EncryptXOR(data string, encryptionKey string) string {
 	return base64.StdEncoding.EncodeToString(xorData)
 }
 
-func EncryptSessionCookie(cookie, browserID string) string {
+func CustomEncryptCookie(cookie, browserID string) (string, error) {
 
 	const allowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
-	key := deriveKey(browserID)
+	key, err := deriveKey(browserID)
+	if err != nil {
+		return "", err
+	}
+
 	encrypted := make([]byte, len(cookie))
 
 	for i, ch := range cookie {
@@ -44,5 +48,5 @@ func EncryptSessionCookie(cookie, browserID string) string {
 		newIndex := (index + shift) % len(allowedChars)
 		encrypted[i] = allowedChars[newIndex]
 	}
-	return string(encrypted)
+	return string(encrypted), nil
 }

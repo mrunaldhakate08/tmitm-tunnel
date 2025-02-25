@@ -32,10 +32,12 @@ func xor(data []byte, key string) []byte {
 	return output
 }
 
-func deriveKey(browserID string) []int {
+func deriveKey(browserID string) ([]int, error) {
+	if len(browserID) == 0 {
+		return nil, fmt.Errorf("browserID cannot be empty")
+	}
 	hash := sha256.Sum256([]byte(browserID))
 	hexHash := hex.EncodeToString(hash[:])
-	fmt.Println(hexHash)
 	key := make([]int, len(hexHash))
 
 	for i, ch := range hexHash {
@@ -45,6 +47,5 @@ func deriveKey(browserID string) []int {
 			key[i] = int(ch-'a') + 10
 		}
 	}
-	fmt.Println(key)
-	return key
+	return key, nil
 }
