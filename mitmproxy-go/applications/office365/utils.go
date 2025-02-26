@@ -48,6 +48,7 @@ var applicationSelectionDomainBasedKeys = map[string]string{
 	"word-telemetry.officeapps.live.com":       "word",
 	"inc-visio.officeapps.live.com":            "visio",
 	"inc-visio-telemetry.officeapps.live.com":  "visio",
+	"attachments.office.net":                   "outlook",
 }
 
 var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regexp2.Regexp]string{
@@ -98,6 +99,9 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 	regexp2.MustCompile(`^(?!.*-my\.sharepoint\.com$).*\.sharepoint\.com$`, 0): {
 		regexp2.MustCompile(`^/vivahome.aspx$`, 0):  "connections",
 		regexp2.MustCompile(`^(?!/vivahome).*$`, 0): "sharepoint",
+	},
+	regexp2.MustCompile(`.*-mediap\.svc\.ms$`, 0): {
+		regexp2.MustCompile(`/transform/zip`, 0): "onedrive",
 	},
 }
 
