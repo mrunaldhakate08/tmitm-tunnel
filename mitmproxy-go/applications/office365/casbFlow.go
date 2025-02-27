@@ -20,7 +20,7 @@ import (
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	hostSelector := Office365ApplicationSelector{}
-	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.RequestURI())
+	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.Path+flow.Request.URL.RawQuery)
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().Office365AppKey
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", "office365", uuid, rcuid)

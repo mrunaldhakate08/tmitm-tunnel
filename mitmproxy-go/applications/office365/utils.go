@@ -52,55 +52,59 @@ var applicationSelectionDomainBasedKeys = map[string]string{
 }
 
 var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regexp2.Regexp]string{
-	regexp2.MustCompile(`^outlook\.office\.com$`, 0): {
-		regexp2.MustCompile(`^/bookings/(.*)?$`, 0):             "bookings",
-		regexp2.MustCompile(`^/calendar/(.*)?$`, 0):             "calendar",
-		regexp2.MustCompile(`^/tasks/(.*)?$`, 0):                "todo",
-		regexp2.MustCompile(`^/people/(.*)?$`, 0):               "people",
-		regexp2.MustCompile(`^/host/(?!.*\/ToDoId).*$`, 0):      "onedrive",
-		regexp2.MustCompile(`^/host/(.*/ToDoId)`, 0):            "todo",
-		regexp2.MustCompile(`^/groups/(.*)?$`, 0):               "public", // Keeping it public for now
-		regexp2.MustCompile(`^(?!/bookings/|/calendar/).*$`, 0): "outlook",
+	regexp2.MustCompile(`^outlook\.office\.com`, 0): {
+		regexp2.MustCompile(`^/bookings/(.*)?`, 0):             "bookings",
+		regexp2.MustCompile(`^/calendar/(.*)?`, 0):             "calendar",
+		regexp2.MustCompile(`^/tasks/(.*)?`, 0):                "todo",
+		regexp2.MustCompile(`^/people/(.*)?`, 0):               "people",
+		regexp2.MustCompile(`^/host/(?!.*\/ToDoId).*`, 0):      "onedrive",
+		regexp2.MustCompile(`^/host/(.*/ToDoId)`, 0):           "todo",
+		regexp2.MustCompile(`^/groups/(.*)?`, 0):               "public", // Keeping it public for now
+		regexp2.MustCompile(`^(?!/bookings/|/calendar/).*`, 0): "outlook",
 	},
-	regexp2.MustCompile(`^www\.microsoft365\.com$`, 0): {
-		regexp2.MustCompile(`^/launch/Word(.*)?$`, 0):       "word",
-		regexp2.MustCompile(`^/launch/Excel(.*)?$`, 0):      "excel",
-		regexp2.MustCompile(`^/launch/PowerPoint(.*)?$`, 0): "powerpoint",
-		regexp2.MustCompile(`^/launch/OneNote(.*)?$`, 0):    "onenote",
-		regexp2.MustCompile(`^/launch/Visio(.*)?$`, 0):      "visio",
-		regexp2.MustCompile(`^/launch/Stream(.*)?$`, 0):     "stream",
-		regexp2.MustCompile(`^/onedrive/(.*)?$`, 0):         "onedrive",
+	regexp2.MustCompile(`^www\.microsoft365\.com`, 0): {
+		regexp2.MustCompile(`^/launch/Word(.*)?`, 0):       "word",
+		regexp2.MustCompile(`^/launch/Excel(.*)?`, 0):      "excel",
+		regexp2.MustCompile(`^/launch/PowerPoint(.*)?`, 0): "powerpoint",
+		regexp2.MustCompile(`^/launch/OneNote(.*)?`, 0):    "onenote",
+		regexp2.MustCompile(`^/launch/Visio(.*)?`, 0):      "visio",
+		regexp2.MustCompile(`^/launch/Stream(.*)?`, 0):     "stream",
+		regexp2.MustCompile(`^/onedrive/(.*)?`, 0):         "onedrive",
 	},
-	regexp2.MustCompile(`^m365\.cloud\.microsoft$`, 0): {
-		regexp2.MustCompile(`^/launch/Word(.*)?$`, 0):       "word",
-		regexp2.MustCompile(`^/launch/Excel(.*)?$`, 0):      "excel",
-		regexp2.MustCompile(`^/launch/PowerPoint(.*)?$`, 0): "powerpoint",
-		regexp2.MustCompile(`^/launch/OneNote(.*)?$`, 0):    "onenote",
-		regexp2.MustCompile(`^/launch/Visio(.*)?$`, 0):      "visio",
-		regexp2.MustCompile(`^/launch/Stream(.*)?$`, 0):     "stream",
-		regexp2.MustCompile(`^/onedrive/(.*)?$`, 0):         "onedrive",
+	regexp2.MustCompile(`^m365\.cloud\.microsoft`, 0): {
+		regexp2.MustCompile(`^/launch/Word(.*)?`, 0):       "word",
+		regexp2.MustCompile(`^/launch/Excel(.*)?`, 0):      "excel",
+		regexp2.MustCompile(`^/launch/PowerPoint(.*)?`, 0): "powerpoint",
+		regexp2.MustCompile(`^/launch/OneNote(.*)?`, 0):    "onenote",
+		regexp2.MustCompile(`^/launch/Visio(.*)?`, 0):      "visio",
+		regexp2.MustCompile(`^/launch/Stream(.*)?`, 0):     "stream",
+		regexp2.MustCompile(`^/onedrive/(.*)?`, 0):         "onedrive",
 	},
-	regexp2.MustCompile(`substrate\.office\.com$`, 0): {
+	regexp2.MustCompile(`substrate\.office\.com`, 0): {
 		regexp2.MustCompile(`.*/api/.*&apps=Excel.*`, 0): "excel",
 	},
-	regexp2.MustCompile(`.*-my\.sharepoint\.com$`, 0): {
-		regexp2.MustCompile(`^/:w:/r/(.*)?$`, 0):                      "word",
-		regexp2.MustCompile(`^/:x:/r/(.*)?$`, 0):                      "excel",
-		regexp2.MustCompile(`^/:p:/r/(.*)?$`, 0):                      "powerpoint",
-		regexp2.MustCompile(`^/personal/(?!.*/download.aspx$).*$`, 0): "powerpoint",
-		regexp2.MustCompile(`^\/personal\/+.*\/download.aspx$`, 0):    "word",
-		regexp2.MustCompile(`^/personal/.*/_api/.*$`, 0):              "powerpoint",
-		regexp2.MustCompile(`^/:o:/r/$`, 0):                           "onenote",
-		regexp2.MustCompile(`^/:u:/r/$`, 0):                           "visio",
-		regexp2.MustCompile(`(.*/lists.aspx)|(.*/Lists/.*)`, 0):       "lists",
-		regexp2.MustCompile(`(.*/stream.aspx)|(.*/Lists/.*)`, 0):      "lists",
-		regexp2.MustCompile(`^(?!/:w:/r/|/:x:/r/|/:p:/r/|/:o:/r/|/:u:/r/|^/personal/(?!.*/download.aspx$).*$|^\/personal\/+.*\/download.aspx$).*$`, 0): "onedrive",
+	regexp2.MustCompile(`.*-my\.sharepoint\.com`, 0): {
+		regexp2.MustCompile(`^/:w:/r/(.*)?`, 0):                                                "word",
+		regexp2.MustCompile(`^/:x:/r/(.*)?`, 0):                                                "excel",
+		regexp2.MustCompile(`^/:p:/r/(.*)?`, 0):                                                "powerpoint",
+		regexp2.MustCompile(`^/personal/(.*?!/download.aspx|.xlsx&|.docx&|.vsdx&).pptx&.*`, 0): "powerpoint",
+		regexp2.MustCompile(`^/personal/(.*?!/download.aspx|.xlsx&|.docx&|.pptx&).vsdx&.*`, 0): "visio",
+		regexp2.MustCompile(`^/personal/(.*?!/download.aspx|.xlsx&|.vsdx&|.pptx&).docx&.*`, 0): "word",
+		regexp2.MustCompile(`^/personal/(.*?!/download.aspx|.docx&|.vsdx&|.pptx&).xlsx.*`, 0):  "word",
+		regexp2.MustCompile(`^/personal/.*/_api/site/CreateCopyJobs`, 0):                       "onedrive",
+		regexp2.MustCompile(`^\/personal\/+.*\/download.aspx`, 0):                              "word",
+		regexp2.MustCompile(`^/personal/.*/_api/(?!/site/CreateCopyJobs).*`, 0):                "powerpoint",
+		regexp2.MustCompile(`^/:o:/r/`, 0):                                                     "onenote",
+		regexp2.MustCompile(`^/:u:/r/`, 0):                                                     "visio",
+		regexp2.MustCompile(`(.*/lists.aspx)|(.*/Lists/.*)`, 0):                                "lists",
+		regexp2.MustCompile(`(.*/stream.aspx)|(.*/Lists/.*)`, 0):                               "lists",
+		regexp2.MustCompile(`^(?!/:w:/r/|/:x:/r/|/:p:/r/|/:o:/r/|/:u:/r/|^/personal/(?!.*/download.aspx$).*$|^\/personal\/+.*\/download.aspx$).*`, 0): "onedrive",
 	},
-	regexp2.MustCompile(`^(?!.*-my\.sharepoint\.com$).*\.sharepoint\.com$`, 0): {
-		regexp2.MustCompile(`^/vivahome.aspx$`, 0):  "connections",
-		regexp2.MustCompile(`^(?!/vivahome).*$`, 0): "sharepoint",
+	regexp2.MustCompile(`^(?!.*-my\.sharepoint\.com$).*\.sharepoint\.com`, 0): {
+		regexp2.MustCompile(`^/vivahome.aspx`, 0):  "connections",
+		regexp2.MustCompile(`^(?!/vivahome).*`, 0): "sharepoint",
 	},
-	regexp2.MustCompile(`.*-mediap\.svc\.ms$`, 0): {
+	regexp2.MustCompile(`.*-mediap\.svc\.ms`, 0): {
 		regexp2.MustCompile(`/transform/zip`, 0): "onedrive",
 	},
 }
