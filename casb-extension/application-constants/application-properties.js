@@ -50,11 +50,6 @@ const app_constants = {
                 image_file_name:"shopify.png",
                 additional_app_configurations:[
                     {
-                        id:"multi_staff",
-                        label:"Multi Staff",
-                        type:"toggle"
-                    },
-                    {
                         id:"casb",
                         label:"CASB",
                         type:"toggle"
