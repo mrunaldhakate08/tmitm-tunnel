@@ -12,7 +12,7 @@ var (
 	MicrosoftDomainPattern = regexp.MustCompile(`[a-zA-Z0-9-]+\.microsoftonline\.com$|^[a-zA-Z0-9-]+\.office\.com$|^[a-zA-Z0-9-]+\.microsoft\.com$|^[a-zA-Z0-9-]+\.microsoft\.net$|^[a-zA-Z0-9-]+\.sharepoint\.com$|^[a-zA-Z0-9-]+\.sharepointonline\.com$|^[a-zA-Z0-9-]+\.microsoft365\.com$|^[a-zA-Z0-9-]+\.live\.com$|^[a-zA-Z0-9-]+\.msftauth\.net$|^[a-zA-Z0-9-]+\.msauth\.net$|^[a-zA-Z0-9-]+\.microsoftazuread-sso\.com$|^[a-zA-Z0-9-]+\.officeapps\.live\.com$|^[a-zA-Z0-9-]+\.svc\.ms$|^(.*\.)?(azure\.com|windowsazure\.com)$`)
 	GithubDomainPattern    = regexp.MustCompile(`[a-zA-Z0-9-]+\.github\.com$|github\.com$|^[a-zA-Z0-9-]+\.githubassets\.com$`)
 	SlackDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^(?:[a-zA-Z0-9-]+\.)?slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$`)
-	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$|asana-user-private-[a-zA-Z0-9-]+\.s3\.[a-zA-Z0-9-]+\.amazonaws\.com$`)
+	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
 )
 
 func GetApplicationType(host string) string {

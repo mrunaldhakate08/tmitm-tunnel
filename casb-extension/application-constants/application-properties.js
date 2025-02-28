@@ -215,7 +215,7 @@ const app_constants = {
         app_login_endpoint:"/-/saml/consume",
         app_logout_endpoint:"/app/asana/-/logout",
         post_logout_redirect_url:"https://app.asana.com/-/login",
-        app_domainlist:"asana.com|*asana.com|*us-east-1.amazonaws.com",
+        app_domainlist:"asana.com|*asana.com",
         default_listener:true,
         app_configurations_settings:[
             {
