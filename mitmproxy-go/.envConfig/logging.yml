@@ -120,3 +120,21 @@ logging:
       jwtDebugLog: false
       mongoDebugLog: false
       proxyDebugLog: false
+
+
+    asanaDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
