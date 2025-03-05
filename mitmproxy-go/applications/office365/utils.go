@@ -37,6 +37,8 @@ var applicationSelectionDomainBasedKeys = map[string]string{
 	"make.powerpages.microsoft.com":            "powerpages",
 	"sway.cloud.microsoft":                     "sway",
 	"whiteboard.office.com":                    "whiteboard",
+	"app.whiteboard.microsoft.com":             "whiteboard",
+	"whiteboard.cloud.microsoft":               "whiteboard",
 	"to-do.office.com":                         "todo",
 	"inc-excel.officeapps.live.com":            "excel",
 	"excel-telemetry.officeapps.live.com":      "excel",
@@ -49,18 +51,26 @@ var applicationSelectionDomainBasedKeys = map[string]string{
 	"inc-visio.officeapps.live.com":            "visio",
 	"inc-visio-telemetry.officeapps.live.com":  "visio",
 	"attachments.office.net":                   "outlook",
+	"outlook.cloud.microsoft":                  "outlook",
+	"outlook.office365.com":                    "outlook",
+	"word.cloud.microsoft":                     "word",
+	"excel.cloud.microsoft":                    "excel",
+	"powerpoint.cloud.microsoft":               "powerpoint",
+	"onenote.cloud.microsoft":                  "onenote",
+	"teams.cloud.microsoft":                    "teams",
 }
 
 var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regexp2.Regexp]string{
 	regexp2.MustCompile(`^outlook\.office\.com`, 0): {
-		regexp2.MustCompile(`^/bookings/(.*)?`, 0):             "bookings",
-		regexp2.MustCompile(`^/calendar/(.*)?`, 0):             "calendar",
-		regexp2.MustCompile(`^/tasks/(.*)?`, 0):                "todo",
-		regexp2.MustCompile(`^/people/(.*)?`, 0):               "people",
-		regexp2.MustCompile(`^/host/(?!.*\/ToDoId).*`, 0):      "onedrive",
-		regexp2.MustCompile(`^/host/(.*/ToDoId)`, 0):           "todo",
-		regexp2.MustCompile(`^/groups/(.*)?`, 0):               "public", // Keeping it public for now
-		regexp2.MustCompile(`^(?!/bookings/|/calendar/).*`, 0): "outlook",
+		regexp2.MustCompile(`^/bookings/(.*)?`, 0):        "bookings",
+		regexp2.MustCompile(`^/calendar/(.*)?`, 0):        "calendar",
+		regexp2.MustCompile(`^/tasks/(.*)?`, 0):           "todo",
+		regexp2.MustCompile(`^/people/(.*)?`, 0):          "people",
+		regexp2.MustCompile(`^.*&app=People(.*)?`, 0):     "people",
+		regexp2.MustCompile(`^/host/(?!.*\/ToDoId).*`, 0): "onedrive",
+		regexp2.MustCompile(`^/host/(.*/ToDoId)`, 0):      "todo",
+		regexp2.MustCompile(`^/groups/(.*)?`, 0):          "public", // Keeping it public for now
+		regexp2.MustCompile(`^(?!/bookings/|/calendar/|/tasks/(.*)?|/people/(.*)?|/host/(?!.*\/ToDoId)|/host/(.*/ToDoId)|/groups/(.*)?|.*&app=People(.*)?).*`, 0): "outlook",
 	},
 	regexp2.MustCompile(`^www\.microsoft365\.com`, 0): {
 		regexp2.MustCompile(`^/launch/Word(.*)?`, 0):       "word",
@@ -96,13 +106,13 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 		regexp2.MustCompile(`^/personal/.*/_api/(?!/site/CreateCopyJobs).*`, 0):                "powerpoint",
 		regexp2.MustCompile(`^/:o:/r/`, 0):                                                     "onenote",
 		regexp2.MustCompile(`^/:u:/r/`, 0):                                                     "visio",
-		regexp2.MustCompile(`(.*/lists.aspx)|(.*/Lists/.*)`, 0):                                "lists",
-		regexp2.MustCompile(`(.*/stream.aspx)|(.*/Lists/.*)`, 0):                               "lists",
+		regexp2.MustCompile(`(.*/lists.aspx)|(.*/Lists/.*)|(.*/Lists.aspx?)`, 0):               "lists",
+		regexp2.MustCompile(`.*/stream.aspx.*`, 0):                                             "stream",
 		regexp2.MustCompile(`^(?!/:w:/r/|/:x:/r/|/:p:/r/|/:o:/r/|/:u:/r/|^/personal/(?!.*/download.aspx$).*$|^\/personal\/+.*\/download.aspx$).*`, 0): "onedrive",
 	},
 	regexp2.MustCompile(`^(?!.*-my\.sharepoint\.com$).*\.sharepoint\.com`, 0): {
-		regexp2.MustCompile(`^/vivahome.aspx`, 0):  "connections",
-		regexp2.MustCompile(`^(?!/vivahome).*`, 0): "sharepoint",
+		regexp2.MustCompile(`(.*/vivahome.aspx|.*vivahomefeed.aspx)`, 0): "connections",
+		regexp2.MustCompile(`^(?!/vivahome).*`, 0):                       "sharepoint",
 	},
 	regexp2.MustCompile(`.*-mediap\.svc\.ms`, 0): {
 		regexp2.MustCompile(`/transform/zip`, 0): "onedrive",
