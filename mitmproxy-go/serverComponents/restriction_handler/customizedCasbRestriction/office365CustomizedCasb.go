@@ -12,44 +12,53 @@ func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jw
 	var auditData *restrictionStructures.RestrictionAuditContext
 
 	// restriction functions for OneDrive and SharePoint based on appName
-	restrictions := map[string]struct {
+	restrictions := make(map[string]struct {
+		DisableCopy, DisableDelete bool
+		CopyFunc, DeleteFunc       func(flow *proxy.Flow) bool
+	})
+
+	restrictions["onedrive"] = struct {
 		DisableCopy, DisableDelete bool
 		CopyFunc, DeleteFunc       func(flow *proxy.Flow) bool
 	}{
-		"onedrive": {
-			DisableCopy:   token.Office365CustomRestriction.Onedrive.DisableFileCopy,
-			DisableDelete: token.Office365CustomRestriction.Onedrive.DisableFileDelete,
-			CopyFunc:      office365CustomFeature.OnedriveFileCopyRestriction,
-			DeleteFunc:    office365CustomFeature.OnedriveFileDeleteRestriction,
-		},
-		"sharepoint": {
-			DisableCopy:   token.Office365CustomRestriction.Sharepoint.DisableFileCopy,
-			DisableDelete: token.Office365CustomRestriction.Sharepoint.DisableFileDelete,
-			CopyFunc:      office365CustomFeature.SharepointFileCopyRestriction,
-			DeleteFunc:    office365CustomFeature.SharepointFileDeleteRestriction,
-		},
+		DisableCopy:   token.Office365CustomRestriction.Onedrive.DisableFileCopy,
+		DisableDelete: token.Office365CustomRestriction.Onedrive.DisableFileDelete,
+		CopyFunc:      office365CustomFeature.OnedriveFileCopyRestriction,
+		DeleteFunc:    office365CustomFeature.OnedriveFileDeleteRestriction,
 	}
+
+	// Define a common restriction for SharePoint apps like excel, word and PowerPoint.
+	commonRestriction := struct {
+		DisableCopy, DisableDelete bool
+		CopyFunc, DeleteFunc       func(flow *proxy.Flow) bool
+	}{
+		DisableCopy:   token.Office365CustomRestriction.Sharepoint.DisableFileCopy,
+		DisableDelete: token.Office365CustomRestriction.Sharepoint.DisableFileDelete,
+		CopyFunc:      office365CustomFeature.SharepointAppsFileCopyRestriction,
+		DeleteFunc:    office365CustomFeature.SharepointAppsFileDeleteRestriction,
+	}
+
+	// using common restriction to sharepoints apps keys.
+	restrictions["powerpoint"] = commonRestriction
+	restrictions["excel"] = commonRestriction
+	restrictions["word"] = commonRestriction
 
 	// Apply restrictions if applicable
 	if restriction, ok := restrictions[appName]; ok {
 		switch {
 		case restriction.DisableCopy && !restriction.CopyFunc(flow):
-			{
-				resultRestriction.AppFound = true
-				resultRestriction.Access = false
-				auditData = &restrictionStructures.RestrictionAuditContext{
-					Details:         "Un-Authorized try to make copy of file in : " + appName,
-					RestrictionType: "OFFICE365_CUSTOM_COPY_FILE_RESTRICTION",
-				}
+			resultRestriction.AppFound = true
+			resultRestriction.Access = false
+			auditData = &restrictionStructures.RestrictionAuditContext{
+				Details:         "Un-Authorized try to make copy of file in : " + appName,
+				RestrictionType: "OFFICE365_CUSTOM_COPY_FILE_RESTRICTION",
 			}
 		case restriction.DisableDelete && !restriction.DeleteFunc(flow):
-			{
-				resultRestriction.AppFound = true
-				resultRestriction.Access = false
-				auditData = &restrictionStructures.RestrictionAuditContext{
-					Details:         "Un-Authorized try to make deletion of file in : " + appName,
-					RestrictionType: "OFFICE365_CUSTOM_DELETE_FILE_RESTRICTION",
-				}
+			resultRestriction.AppFound = true
+			resultRestriction.Access = false
+			auditData = &restrictionStructures.RestrictionAuditContext{
+				Details:         "Un-Authorized try to make deletion of file in : " + appName,
+				RestrictionType: "OFFICE365_CUSTOM_DELETE_FILE_RESTRICTION",
 			}
 		}
 	}

@@ -101,9 +101,9 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 		regexp2.MustCompile(`^/personal/(.*?!/download.aspx|.xlsx&|.docx&|.pptx&).vsdx&.*`, 0): "visio",
 		regexp2.MustCompile(`^/personal/(.*?!/download.aspx|.xlsx&|.vsdx&|.pptx&).docx&.*`, 0): "word",
 		regexp2.MustCompile(`^/personal/(.*?!/download.aspx|.docx&|.vsdx&|.pptx&).xlsx.*`, 0):  "word",
-		regexp2.MustCompile(`^/personal/.*/_api/site/CreateCopyJobs`, 0):                       "onedrive",
-		regexp2.MustCompile(`^\/personal\/+.*\/download.aspx`, 0):                              "word",
-		regexp2.MustCompile(`^/personal/.*/_api/(?!/site/CreateCopyJobs).*`, 0):                "powerpoint",
+		regexp2.MustCompile(`^/personal/.*/_api(?:/site/CreateCopyJobs|/\$batch)`, 0):			"onedrive",
+		regexp2.MustCompile(`^\/personal\/+.*\/download.aspx`, 0):								"word",
+		regexp2.MustCompile(`^/personal/.*/_api/(?!/site/CreateCopyJobs|\$batch).*`, 0):		"powerpoint",
 		regexp2.MustCompile(`^/:o:/r/`, 0):                                                     "onenote",
 		regexp2.MustCompile(`^/:u:/r/`, 0):                                                     "visio",
 		regexp2.MustCompile(`(.*/lists.aspx)|(.*/Lists/.*)|(.*/Lists.aspx?)`, 0):               "lists",
@@ -116,6 +116,9 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 	},
 	regexp2.MustCompile(`.*-mediap\.svc\.ms`, 0): {
 		regexp2.MustCompile(`/transform/zip`, 0): "onedrive",
+	},
+	regexp2.MustCompile(`^graph\.microsoft\.com`, 0): {
+		regexp2.MustCompile(`/me/drive/items/`, 0): "onedrive",
 	},
 }
 
