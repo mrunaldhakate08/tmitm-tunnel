@@ -233,10 +233,11 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     });
     moCasbUris = createGlobalCasbUris();
     setCasbUris(moCasbUris);
-    
+    await enableScapProxy();
     setDeviceMacAddress();
+    setDlpProxyEndpoint();
     chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 1 });
     chrome.alarms.create('setSessionKey', { periodInMinutes: 1 });
-
+    chrome.alarms.create('setDlpProxy', { periodInMinutes: 1 });
   });
 });

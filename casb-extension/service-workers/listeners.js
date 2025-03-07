@@ -95,4 +95,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === 'setSessionKey') {
         setSessionKeyInStorage();
     }
+    if (alarm.name === 'setDlpProxy') {
+        setDlpProxyEndpoint();
+    }
 });

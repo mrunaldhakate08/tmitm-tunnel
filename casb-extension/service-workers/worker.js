@@ -1,5 +1,5 @@
 //enable scap proxy
-function enableScapProxy(app_name) {
+function enableScapProxy(app_name = null) {
   return new Promise((resolve) => {
     getAppBasedPacScript(app_name).then((pacScriptData) => {
       const config = {
@@ -41,31 +41,38 @@ async function getAppBasedPacScript(appname) {
     var pacScript = FindProxyForURL.toString();
     var wildcardDomains = "";
 
-    storage.get("appWildcardDomains", function (conf) {
+    storage.get(["appWildcardDomains", "dlpProxyEndpoint"], function (conf) {
       var append_domains = false
       if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
         var append_domains = true
       }
 
-      const domainList = app_constants[appname]?.app_domainlist;
-      if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(domainList)) {
-        wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + domainList : domainList;
-      } else {
-        wildcardDomains = conf.appWildcardDomains;
+      if (appname){
+        const domainList = app_constants[appname]?.app_domainlist;
+        if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(domainList)) {
+          wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + domainList : domainList;
+        } else {
+          wildcardDomains = conf.appWildcardDomains;
+        }
+      }
+      
+      if(conf.dlpProxyEndpoint){
+        var pacScriptWithDlpEndpoint = pacScript.replace(/return "DIRECT";/, "return \"" + conf.dlpProxyEndpoint + "\";");
       }
 
       storage.set({ "appWildcardDomains": wildcardDomains })
-      var pacScriptWithDomains = pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
+      var pacScriptWithDomains = pacScriptWithDlpEndpoint ? pacScriptWithDlpEndpoint.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";") : pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
       resolve(pacScriptWithDomains);
     });
   })
 
 }
 
-function unsetPacScriptDomains(appname) {
+function unsetPacScriptDomains(appname = null) {
   return new Promise((resolve) => {
-    storage.get("appWildcardDomains", function (conf) {
+    storage.get(["appWildcardDomains","dlpProxyEndpoint"], function (conf) {
       var pacScript = disableProxyScript.toString();
+      var disablePacScript;
       if (appname) {
         if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
           var wildcardDomainsArray;
@@ -76,13 +83,20 @@ function unsetPacScriptDomains(appname) {
 
           wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !appWildcardDomainSet.has(domain));
           var wildcardDomains = wildcardDomainsArray.join('|');
-          pacScript = pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
+          var pacScriptWithDlpEndpoint = pacScript.replace(/return "DIRECT";/, "return \"" + conf.dlpProxyEndpoint + "\";");
+          disablePacScript = pacScriptWithDlpEndpoint.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
           storage.set({ "appWildcardDomains": wildcardDomains })
         }
       } else {
+        disablePacScript = pacScript;
         storage.remove('appWildcardDomains')
       }
-      resolve(pacScript);
+      if(conf.dlpProxyEndpoint){
+        disablePacScript = `function FindProxyForURL(url, host) {
+            return "${conf.dlpProxyEndpoint}";
+          }`;
+      }
+      resolve(disablePacScript);
     })
   })
 }

@@ -83,6 +83,26 @@ function isAppEnabled(config) {
     })
 }
 
+async function setDlpProxyEndpoint(){
+    fetch('https://endpointdefence.com/.well-known/dlp-configurations')
+    .then(response => response.json())
+    .then(data => {
+      if (data && data.moDlpKey && "pKFYLhJrZyqCmM42Kv8P" === data.moDlpKey ){
+        storage.get("dlpProxyEndpoint", function (conf) {
+          if(!conf.dlpProxyEndpoint){
+            storage.set({ "dlpProxyEndpoint": "PROXY localhost:11119" }, () => {
+              enableScapProxy();
+            });
+            }
+          })
+        }
+  })
+    .catch(error => {
+      console.log('Failed to fetch:', error);
+      storage.remove( "dlpProxyEndpoint");
+      enableScapProxy();
+    })
+}
 
 function setSessionKeyInStorage(){
   storage.get("session_key", async function (conf) {
