@@ -29,6 +29,12 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		}
 		return true
 	},
+	"asana": func(request *proxy.Request) bool {
+		if strings.Contains(request.URL.Path, "get_asset") && strings.Contains(request.URL.RawQuery, "asset_id") && strings.Contains(request.URL.RawQuery, "force_download") {
+			return false
+		}
+		return true
+	},
 }
 
 func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string, uuid string, rcuid string) bool {
