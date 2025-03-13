@@ -71,8 +71,7 @@ async function getAppBasedPacScript(appname) {
 function unsetPacScriptDomains(appname = null) {
   return new Promise((resolve) => {
     storage.get(["appWildcardDomains","dlpProxyEndpoint"], function (conf) {
-      var pacScript = disableProxyScript.toString();
-      var disablePacScript;
+      var pacScript,disablePacScript = disableProxyScript.toString();
       if (appname) {
         if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
           var wildcardDomainsArray;
@@ -88,7 +87,6 @@ function unsetPacScriptDomains(appname = null) {
           storage.set({ "appWildcardDomains": wildcardDomains })
         }
       } else {
-        disablePacScript = pacScript;
         storage.remove('appWildcardDomains')
       }
       if(conf.dlpProxyEndpoint){

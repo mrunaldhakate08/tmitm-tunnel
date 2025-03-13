@@ -97,11 +97,15 @@ async function setDlpProxyEndpoint(){
           })
         }
   })
-    .catch(error => {
-      console.log('Failed to fetch:', error);
-      storage.remove( "dlpProxyEndpoint");
-      enableScapProxy();
-    })
+  .catch(error => {
+    console.log('Failed to fetch:', error);
+    storage.get("dlpProxyEndpoint", function (conf) {
+      if(conf.dlpProxyEndpoint){
+        storage.remove( "dlpProxyEndpoint");
+        enableScapProxy();
+        }
+      })
+  })
 }
 
 function setSessionKeyInStorage(){
