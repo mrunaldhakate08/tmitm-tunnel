@@ -29,6 +29,9 @@ chrome.webRequest.onBeforeRequest.addListener(
     storage.get(["moExtensionConfig",], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
         var application_type = details.requestBody && details.requestBody.formData.ta[0];
+        if(!conf.moExtensionConfig[application_type].enable){
+          return;
+        }
         var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
