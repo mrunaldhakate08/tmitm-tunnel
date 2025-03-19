@@ -26,7 +26,7 @@ func WebSocketRequestMiddlewareHandler(req *http.Request) bool {
 		casbApp := applicationDomainSelectorUtility.GetApplicationType(req.Host)
 		switch casbApp {
 		case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
-			encryptionMechanism = envConfig.RetrieveStaticEnvConfig().EncryptionMechanismCustom
+			encryptionMechanism = envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt
 			break
 		default:
 			encryptionMechanism = envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor

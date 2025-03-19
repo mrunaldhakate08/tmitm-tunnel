@@ -34,7 +34,7 @@ func xor(data []byte, key string) []byte {
 
 func deriveKey(browserID string) ([]int, error) {
 	if len(browserID) == 0 {
-		return nil, fmt.Errorf("browserID cannot be empty")
+		return nil, fmt.Errorf("browserID is empty")
 	}
 	hash := sha256.Sum256([]byte(browserID))
 	hexHash := hex.EncodeToString(hash[:])
