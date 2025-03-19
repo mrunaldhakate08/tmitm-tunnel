@@ -13,6 +13,7 @@ var (
 	GithubDomainPattern    = regexp.MustCompile(`[a-zA-Z0-9-]+\.github\.com$|github\.com$|^[a-zA-Z0-9-]+\.githubassets\.com$`)
 	SlackDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^(?:[a-zA-Z0-9-]+\.)?slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$`)
 	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
+	FigmaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.figma\.com$|figma\.com$`)
 )
 
 func GetApplicationType(host string) string {
@@ -31,6 +32,8 @@ func GetApplicationType(host string) string {
 		return envConfig.RetrieveStaticEnvConfig().GithubAppKey
 	case AsanaDomainpattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().AsanaAppKey
+	case FigmaDomainpattern.MatchString(host):
+		return envConfig.RetrieveStaticEnvConfig().FigmaAppKey
 	default:
 		return "default_application"
 	}
