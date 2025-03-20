@@ -120,7 +120,7 @@ async function handleApplicationRequest(reqDetails,appname){
 
     if (reqDetails?.url?.includes(app_constants[appname].app_logout_endpoint)) {
         disableScapProxy(appname);
-        updateCookie(storeTabId.id, app_constants[appname].mo_proxy_token_name, app_constants[appname].mo_proxy_cookie_domain, "default");
+        updateCookie(storeTabId?.id, app_constants[appname].mo_proxy_token_name, app_constants[appname].mo_proxy_cookie_domain, "default");
         return;
     }
     

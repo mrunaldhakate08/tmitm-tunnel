@@ -25,7 +25,7 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
 		{
 			// In case of Google CASB other cookies are required in frontend so we can't encrypt all cookies instead we are encrypting the only required cookie to maintain session
-			if cookieName == "OhpAuth" || cookieName == "ESTSAUTHPERSISTENT" {
+			if cookieName == "OhpAuth" || cookieName == "ESTSAUTHPERSISTENT" || cookieName == "OpenIdConnect.token.v1" || cookieName == "ESTSAUTH" || cookieName == "FedAuth" {
 				return true
 			} else {
 				return false
@@ -42,6 +42,14 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
 		{
 			if cookieName == "d" {
+				return true
+			} else {
+				return false
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
+		{
+			if cookieName == "auth_token" {
 				return true
 			} else {
 				return false

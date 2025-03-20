@@ -1,6 +1,7 @@
 package applications
 
 import (
+	"mitmproxy-go/applications/asana"
 	"mitmproxy-go/applications/atlassian"
 	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "mitmproxy-go/applications/default_application"
@@ -41,6 +42,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 		{
 			github.RequestModifier(flow)
 		}
+	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
+		{
+			asana.RequestModifier(flow)
+		}
 	default:
 		{
 			deafult_application.RequestModifier(flow)
@@ -76,6 +81,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
 		{
 			github.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
+		{
+			asana.ResponseModifier(flow)
 		}
 	default:
 		{
