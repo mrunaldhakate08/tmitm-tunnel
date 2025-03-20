@@ -22,6 +22,7 @@ func checkCompleteApplicationRestriction(flow *proxy.Flow, parsedToken *jwtOpera
 					IP:          utility.GetClientIp(flow),
 					Path:        flow.Request.URL.Path,
 					AppAccessed: "",
+					PolicyId:    parsedToken.PolicyId,
 					CasbApp:     casbApp,
 				})
 			}

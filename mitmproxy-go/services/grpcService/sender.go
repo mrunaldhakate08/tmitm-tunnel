@@ -22,6 +22,7 @@ type SampleAuditSchema struct {
 	User        string                 `json:"user"`
 	GroupId     string                 `json:"groupId"`
 	TenantId    string                 `json:"tenantId"`
+	PolicyId    string                 `json:"policyId"`
 	IP          string                 `json:"IP"`
 	Path        string                 `json:"path"`
 	AppAccessed string                 `json:"appAccessed"`
@@ -41,6 +42,7 @@ type AuditingContext struct {
 	AppAccessed string
 	CasbApp     string
 	Policy      *jwtOperations.RestrictionPolicy
+	PolicyId    string
 }
 
 var auditingClient pb.AuditingServiceClient
@@ -97,6 +99,7 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 		Details:     details,
 		CasbApp:     auditData.CasbApp,
 		Policy:      auditData.Policy,
+		PolicyId:    auditData.PolicyId,
 	}
 	return auditingClient.Communicate(ctx, request)
 }
@@ -120,6 +123,7 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 		Details:     map[string]interface{}{"restriction-applied-on": auditingContext.Details},
 		CasbApp:     auditingContext.CasbApp,
 		Policy:      string(policy),
+		PolicyId:    auditingContext.PolicyId,
 	}
 	_, err = sendAudit(auditRequest)
 	if err != nil {
