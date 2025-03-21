@@ -29,13 +29,10 @@ func EncryptXOR(data string, encryptionKey string) string {
 
 func CustomEncryptCookie(cookie, browserID string) (string, error) {
 
-	const allowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-
 	key, err := deriveKey(browserID)
 	if err != nil {
 		return "", err
 	}
-
 	encrypted := make([]byte, len(cookie))
 
 	for i, ch := range cookie {

@@ -40,8 +40,6 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 
 func CustomDecryptCookie(encrypted, browserID string) (string, error) {
 
-	const allowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-
 	key, err := deriveKey(browserID)
 	if err != nil {
 		return "", err
