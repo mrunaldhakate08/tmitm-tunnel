@@ -4,7 +4,7 @@ import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/utility"
 	"net/http"
-	"strings"
+	"regexp"
 )
 
 var (
@@ -14,9 +14,11 @@ var (
 )
 
 func loginCondition(flow *proxy.Flow) bool {
+	regexPattern := regexp.MustCompile(`^.*\/saml\/\d+\/consume$`)
+
 	if flow.Request.URL.Host == "figma.com" &&
 		flow.Request.Method == http.MethodPost &&
-		strings.Contains(flow.Request.URL.String(), "/saml/consume") {
+		regexPattern.MatchString(flow.Request.URL.Path) {
 		return true
 	}
 	return false

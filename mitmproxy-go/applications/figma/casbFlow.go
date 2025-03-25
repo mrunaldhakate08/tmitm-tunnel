@@ -55,10 +55,10 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	appName := ""
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().FigmaAppKey
 
-	nonce := utility.GetApplicationNonce(flow, "figma", uuid, rcuid)
+	nonce := utility.GetApplicationNonce(flow, envConfig.RetrieveStaticEnvConfig().FigmaAppKey, uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 
-	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "figma", uuid, rcuid)
+	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().FigmaAppKey, uuid, rcuid)
 	if !access {
 		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Restriction") {
 			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{

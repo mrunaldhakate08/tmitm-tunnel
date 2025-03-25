@@ -5,7 +5,7 @@ import (
 	"mitmproxy-go/applications/atlassian"
 	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "mitmproxy-go/applications/default_application"
-	figma "mitmproxy-go/applications/figma"
+	"mitmproxy-go/applications/figma"
 	"mitmproxy-go/applications/github"
 	"mitmproxy-go/applications/google"
 	"mitmproxy-go/applications/office365"
@@ -49,7 +49,7 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 		}
 	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
 		{
-			figma.ResponseModifier(flow)
+			figma.RequestModifier(flow)
 		}
 	default:
 		{

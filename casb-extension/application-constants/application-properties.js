@@ -234,7 +234,7 @@ const app_constants = {
         app_session_cookie_domain:"figma.com",
         mo_uuid_cookie_name:"MOUUID-FIGMA",
         mo_uuid_header_name:"mo-user-uuid",
-        app_login_endpoint:"/saml/consume",
+        app_login_endpoint:"/login",
         app_logout_endpoint:"/api/session/logout",
         post_logout_redirect_url:"https://www.figma.com/login",
         app_domainlist:"figma.com|*figma.com",
