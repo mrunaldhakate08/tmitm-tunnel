@@ -69,7 +69,7 @@ func authMiddleware(username, password string, next http.Handler) http.Handler {
 
 func NewProxy(opts *Options) (*Proxy, error) {
 	if opts.StreamLargeBodies <= 0 {
-		opts.StreamLargeBodies = 1024 * 1024 * 5 // default_application: 5mb
+		opts.StreamLargeBodies = 1024 * 1024 * 100000 // default_application: 5mb
 	}
 
 	proxy := &Proxy{
