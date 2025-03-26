@@ -2,16 +2,17 @@
 package proxy
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/base64"
+	"fmt"
+	log "github.com/sirupsen/logrus"
 	"io"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 	"net"
 	"net/http"
 	"strings"
-
-	log "github.com/sirupsen/logrus"
-	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 )
 
 type Options struct {
@@ -268,11 +269,42 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if proxyRes.Close {
-		f.ConnContext.closeAfterResponse = true
-	}
+	if req.Header.Get("Accept") == "text/event-stream" {
+		for key, values := range proxyRes.Header {
+			for _, value := range values {
+				res.Header().Add(key, value)
+			}
+		}
 
-	defer proxyRes.Body.Close()
+		// Get the flusher
+		flusher, ok := res.(http.Flusher)
+		if !ok {
+			http.Error(res, "Streaming unsupported", http.StatusInternalServerError)
+			return
+		}
+
+		// Immediately flush headers
+		res.WriteHeader(200)
+		flusher.Flush()
+
+		// Close the connection when done
+		defer proxyRes.Body.Close()
+
+		// Create a scanner to read the response body line by line
+		scanner := bufio.NewScanner(proxyRes.Body)
+		for scanner.Scan() {
+			// Forward each line as SSE data
+			fmt.Fprintf(res, "%s\n", scanner.Text())
+			flusher.Flush()
+		}
+
+		// Store the response for logging
+		f.Response = &Response{
+			StatusCode: proxyRes.StatusCode,
+			Header:     proxyRes.Header,
+		}
+		return
+	}
 
 	f.Response = &Response{
 		StatusCode: proxyRes.StatusCode,
