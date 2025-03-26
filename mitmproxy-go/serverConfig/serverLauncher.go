@@ -18,7 +18,7 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
 	opts := &proxy.Options{
 		Debug:                       config.Debug,
 		Addr:                        config.Addr,
-		StreamLargeBodies:           1024 * 1024 * 5,
+		StreamLargeBodies:           1024 * 1024 * 100000,
 		InsecureSkipVerifyTLS:       config.Ssl_insecure,
 		CA:                          certificateAuthority,
 		ProxyAuthenticationUsername: envConfig.RetrieveAuthConfig().ProxyAuthenticationUsername,
@@ -28,7 +28,7 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
 	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/serverLauncher.go", packageName, funcName, map[string]interface{}{
 		"Debug-Mode":            config.Debug,
 		"Addr":                  config.Addr,
-		"StreamLargeBodies":     1024 * 1024 * 5,
+		"StreamLargeBodies":     1024 * 1024 * 100000,
 		"InsecureSkipVerifyTLS": config.Ssl_insecure,
 	}, "Certificate Authority loaded on mitm server successfuly.")
 
@@ -37,7 +37,7 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
 		server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/serverLauncher.go", packageName, funcName, map[string]interface{}{
 			"Debug-Mode":            config.Debug,
 			"Addr":                  config.Addr,
-			"StreamLargeBodies":     1024 * 1024 * 5,
+			"StreamLargeBodies":     1024 * 1024 * 100000,
 			"InsecureSkipVerifyTLS": config.Ssl_insecure,
 		}, err.Error(), "Error occurred in parsing the certificate authority.")
 		os.Exit(1)
