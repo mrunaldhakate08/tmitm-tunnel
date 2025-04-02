@@ -1,6 +1,7 @@
 package shopify
 
 import (
+	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
 	loggerUtility "mitmproxy-go/loggerComponents/loggerUtility"
@@ -50,7 +51,14 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		[+] CASB requires cookie encryption
 	*/
 
-	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	var tokenValue string
+	fmt.Println("flow.Token --> ", flow.Token)
+	if flow.Token != "" {
+		tokenValue = flow.Token
+	} else {
+		tokenValue = services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+		flow.Token = tokenValue
+	}
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 
