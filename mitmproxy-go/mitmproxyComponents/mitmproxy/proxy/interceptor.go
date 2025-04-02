@@ -115,7 +115,7 @@ func newMiddle(proxy *Proxy) (*middle, error) {
 					addon.TlsEstablishedServer(connCtx)
 				}
 
-				return m.ca.GetCert(clientHello.ServerName)
+				return m.ca.GetCert(clientHello.ServerName, connCtx.ServerConn.TLSState().PeerCertificates[0].DNSNames)
 			},
 		},
 	}
