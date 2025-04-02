@@ -7,7 +7,7 @@ import (
 	"os"
 )
 
-func LoadCertificateConfig(config *Config) *cert.CA {
+func LoadCertificateConfig(config *Config) *cert.CertStore {
 	funcName := "func LoadCertificateConfig(config *Config) *cert.CA"
 	l, err := cert.NewPathLoader(config.CertPath)
 	if err != nil {
@@ -16,7 +16,7 @@ func LoadCertificateConfig(config *Config) *cert.CA {
 		}, err.Error(), "Error occurred in loading the path of given certificate authority.")
 		os.Exit(1)
 	}
-	ca, err := cert.New(l)
+	ca, err := cert.NewCertStore(l)
 	if err != nil {
 		server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/initializeServerCert.go", packageName, funcName, map[string]interface{}{
 			"CertPath": config.CertPath,
