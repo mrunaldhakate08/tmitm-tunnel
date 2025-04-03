@@ -74,6 +74,10 @@ chrome.webRequest.onBeforeRequest.addListener(
           setAccessToken(moFormData, currentTabId, storeTabId);
         }
 
+        for(const mo_login_cookies of app_constants.mo_login_meta_cookies){
+          await removeSpecificCookie(storeTabId.id, mo_login_cookies, "proxy.miniorange.com");
+        }
+        
         if(details.url.includes("/casb/device-verification")){
           headerAssertionHandler("default","default",app_constants.mo_proxy_base_domain_regex, deviceMetadata);
         }
