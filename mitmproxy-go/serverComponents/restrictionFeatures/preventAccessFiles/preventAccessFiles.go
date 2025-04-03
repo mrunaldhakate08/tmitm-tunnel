@@ -35,6 +35,12 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		}
 		return true
 	},
+	"figma": func(request *proxy.Request) bool {
+		if (strings.Contains(request.Header.Get("Content-Type"), "application/octet-stream") && strings.Contains(request.URL.Host, "static.figma.com")) {
+			return false
+		}
+		return true
+	},
 }
 
 func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string, uuid string, rcuid string) bool {
@@ -58,7 +64,6 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 			}
 		}
 	}
-
 	return true
 }
 

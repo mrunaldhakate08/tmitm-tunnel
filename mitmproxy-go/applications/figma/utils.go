@@ -14,9 +14,9 @@ var (
 )
 
 func loginCondition(flow *proxy.Flow) bool {
-	regexPattern := regexp.MustCompile(`^.*\/saml\/\d+\/consume$`)
+	regexPattern := regexp.MustCompile(`^/saml/\d+/consume$`)
 
-	if flow.Request.URL.Host == "figma.com" &&
+	if flow.Request.URL.Host == "www.figma.com" &&
 		flow.Request.Method == http.MethodPost &&
 		regexPattern.MatchString(flow.Request.URL.Path) {
 		return true
