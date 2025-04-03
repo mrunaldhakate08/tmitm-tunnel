@@ -13,7 +13,7 @@ import (
 	"os"
 )
 
-func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
+func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 	funcName := "func LaunchMitmServer(config *Config, certificateAuthority *cert.CA)"
 	opts := &proxy.Options{
 		Debug:                       config.Debug,
