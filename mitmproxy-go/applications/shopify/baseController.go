@@ -1,7 +1,6 @@
 package shopify
 
 import (
-	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
 	loggerUtility "mitmproxy-go/loggerComponents/loggerUtility"
@@ -52,17 +51,19 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 	*/
 
 	var tokenValue, sessionKey string
-	fmt.Println("flow.Token --> ", flow.Request.CustomParameters["jwt-token"].(string))
-	if webCycleType == "response" {
-		tokenValue = flow.Request.CustomParameters["jwt-token"].(string)
-		sessionKey = flow.Request.CustomParameters["sessionKey"].(string)
-	} else {
-		tokenValue = services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
-		flow.Request.CustomParameters["jwt-token"] = tokenValue
 
+	if flow.Request.CustomParameters != nil {
+		sessionKey = flow.Request.CustomParameters["sessionKey"].(string)
+		tokenValue = flow.Request.CustomParameters["jwt-token"].(string)
+	} else {
+		flow.Request.CustomParameters = make(map[string]interface{})
 		sessionKey = flow.Request.Header.Get("mo-x-session-key")
 		flow.Request.CustomParameters["sessionKey"] = sessionKey
+
+		tokenValue = services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+		flow.Request.CustomParameters["jwt-token"] = tokenValue
 	}
+
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 
 	var uuid string
