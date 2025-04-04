@@ -88,7 +88,7 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 
 chrome.webRequest.onBeforeRequest.addListener(
-  async function (details) {
+  function (details) {
     const url = new URL(details.url);
     const pathname = url.pathname;
 

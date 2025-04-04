@@ -6,15 +6,6 @@ import (
 	"strings"
 )
 
-// func RequestModifier(flow *proxy.Flow) {
-// 	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
-// 	BaseControllerShopify(flow, "request")
-// 	cookieManager.RemoveAccessTokenFromRequest(flow)
-// 	//remove unnecessary cookies
-// 	cookies := flow.Request.Header.Get("Cookie")
-
-// }
-
 func RequestModifier(flow *proxy.Flow) {
 	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
 	BaseControllerShopify(flow, "request")
