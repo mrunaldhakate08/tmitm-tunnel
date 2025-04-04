@@ -35,13 +35,9 @@ func UpdateCASBResponseCookies(flow *proxy.Flow, casbApp, encryptionMechanism st
 
 func RemoveAccessTokenFromRequest(flow *proxy.Flow) {
 	pattern := `MOPROXYTOKEN[^;]*;`
-	pattern2 := `MOUUID*;`
 
 	re := regexp.MustCompile(pattern)
 	result := re.ReplaceAllString(flow.Request.Header.Get("Cookie"), "")
-
-	re2 := regexp.MustCompile(pattern2)
-	result = re2.ReplaceAllString(flow.Request.Header.Get("Cookie"), "")
 
 	flow.Request.Header.Del("Cookie")
 	flow.Request.Header.Set("Cookie", result)

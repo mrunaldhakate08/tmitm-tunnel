@@ -24,9 +24,8 @@ func RequestModifier(flow *proxy.Flow) {
 	cookies := flow.Request.Header.Get("Cookie")
 	var newCookies []string
 
-	// Split cookies and filter out "test", "test1", and "test2"
 	for _, cookie := range strings.Split(cookies, "; ") {
-		if !(strings.HasPrefix(cookie, "MOPROXYTOKEN-SHOPIFY=") || strings.HasPrefix(cookie, "MOUUID") || strings.HasPrefix(cookie, "MO_EMAIL=")) {
+		if !(strings.HasPrefix(cookie, "MOPROXY") || strings.HasPrefix(cookie, "MOUUID") || strings.HasPrefix(cookie, "MO_EMAIL=")) {
 			newCookies = append(newCookies, cookie)
 		}
 	}

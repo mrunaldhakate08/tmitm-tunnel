@@ -51,16 +51,19 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		[+] CASB requires cookie encryption
 	*/
 
-	var tokenValue string
-	fmt.Println("flow.Token --> ", flow.Token)
-	if flow.Token != "" {
-		tokenValue = flow.Token
+	var tokenValue, sessionKey string
+	fmt.Println("flow.Token --> ", flow.Request.CustomParameters["jwt-token"].(string))
+	if webCycleType == "response" {
+		tokenValue = flow.Request.CustomParameters["jwt-token"].(string)
+		sessionKey = flow.Request.CustomParameters["sessionKey"].(string)
 	} else {
 		tokenValue = services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
-		flow.Token = tokenValue
+		flow.Request.CustomParameters["jwt-token"] = tokenValue
+
+		sessionKey = flow.Request.Header.Get("mo-x-session-key")
+		flow.Request.CustomParameters["sessionKey"] = sessionKey
 	}
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
-	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 
 	var uuid string
 	var updateUuid bool
