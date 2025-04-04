@@ -41,6 +41,7 @@ const app_constants = {
         app_logout_endpoint:"/logout",
         post_logout_redirect_url:"https://accounts.shopify.com/login",
         app_domainlist:"*shopify.com|*shopifycloud.com|*shopifyapps.com|*shopifysvc.com|*admin.shopify.com/login*|*shopifyapps.com|*shopifysvc.com",
+        app_subdomains:[],
         default_listener:false,
         app_configurations_settings:[
             {
@@ -49,11 +50,6 @@ const app_constants = {
                 type:"toggle",
                 image_file_name:"shopify.png",
                 additional_app_configurations:[
-                    {
-                        id:"multi_staff",
-                        label:"Multi Staff",
-                        type:"toggle"
-                    },
                     {
                         id:"casb",
                         label:"CASB",
@@ -87,15 +83,19 @@ const app_constants = {
         app_session_cookies:[
             {
                 domain:"microsoft",
-                cookies:"OhpAuth"
+                cookies:["OhpAuth"]
             },
             {
                 domain:"microsoft.com",
-                cookies:"ESTSAUTHPERSISTENT"
+                cookies:["ESTSAUTHPERSISTENT"]
             },
             {
                 domain:"sharepoint.com",
-                cookies:"FedAuth"
+                cookies:["FedAuth"]
+            },
+            {
+                domain:"office.com",
+                cookies:["OpenIdConnect.token.v1"]
             }
         ],
         app_session_cookie_domain:"microsoft.com",
@@ -103,7 +103,50 @@ const app_constants = {
         app_login_endpoint:"/login.srf",
         app_logout_endpoint:"/logout",
         post_logout_redirect_url:"https://www.office.com",
-        app_domainlist:"*microsoftonline.com|*office.com|*microsoft.com|*microsoft.net|*sharepoint.com|*sharepointonline.com|*microsoft365.com|*live.com|*msftauth.net|*msauth.net|*microsoftazuread-sso.com|*office.net|*azure.com|*yammer.com|*powerapps.com|*powerplatform.com|*microsoftcloud.com|*powerautomate.com|*kaiza.la|*cloud.microsoft",
+        app_domainlist:"*outlookmobile.com|*acompli.net|*virtualearth.net|*microsoft.com|*msocdn.com|*onmicrosoft.com|*sharepointonline.com|*office365.com|*aadrm.com|*azurerms.com|*informationprotection.azure.com|*portal.cloudappsecurity.com|*aria.microsoft.com|*events.data.microsoft.com|*o365weve.com|*protection.office.com|*security.microsoft.com|*hip.live.com|*microsoftonline-p.com|*microsoftonline.com|*msauth.net|*msauthimages.net|*msecnd.net|*msftauth.net|*msftauthimages.net|*phonefactor.net|*auth.microsoft.com|*msftidentity.com|*msidentity.com|*svc.ms|*officeapps.live.com|*online.office.com|*office.net|*onenote.com|*microsoft.com|*cdn.onenote.net|*sharepointonline.com|*search.production.apac.trafficmanager.net|*search.production.emea.trafficmanager.net|*search.production.us.trafficmanager.net|*wns.windows.com|*sharepoint.com|*users.storage.live.com|*keydelivery.mediaservices.windows.net|*streaming.mediaservices.windows.net|*outlook.com|*protection.outlook.com|*mail.protection.outlook.com|*mx.microsoft|*lync.com|*teams.cloud.microsoft|*teams.microsoft.com|*appex-rf.msn.com|*appex.bing.com|*yammer.com|*yammerusercontent.com|*assets-yammer.com|*entrust.net|*geotrust.com|*omniroot.com|*public-trust.com|*symcb.com|*symcd.com|*verisign.com|*verisign.net|*skype.com|*office.com|*microsoftusercontent.com|*azure-apim.net|*flow.microsoft.com|*powerapps.com|*powerautomate.com|*activity.windows.com|*cortana.ai|*cloud.microsoft|*static.microsoft|*usercontent.microsoft|*live.comautodiscover.|*onmicrosoft.comaka.ms|*windows.comjoin.secure.skypeassets.com|*azureedge.net|*onedrive.com|*sfx.ms|*akamaihd.net|*aspnetcdn.com|*live.net|*activedirectory.windowsazure.com|*accesscontrol.windows.net|*microsoftazuread-sso.com|*login.microsoftonline.com|*microsoftonline-p.net|*windows.net|*microsoftonline-p.com|*oaspapps.com|*firstpartyapps.oaspapps.com.akadns.net|*firstpartyapps.oaspapps.com|*azure.net|*onestore.ms|*gfx.ms|*support.microsoft.com|*msocdn.com|*hosting.portal.azure.net|*services.visualstudio.comstaffhub.ms|*officeredir.microsoft.com|*office.microsoft.com|*sls.microsoft.com|*microsoft.com.edgesuite.net|*bing.net|*msedge.net|*mm.bing.net|*bing.com|*windows-ppe.net|*acompli.com|*docs.live.net|*getmicrosoftkey.com|*outlook.com|*microsoft365.com|*sway-cdn.com|*sway-extensions.com|sway.com|*sway.com|*identrust.com|*digicert.com|*globalsign.com|*msocsp.com|*globalsign.net|*microsoft.net|*azure.com|*windowsazure.com|*activedirectory.windowsazure.com|*trouter.teams.microsoft.com|1drv.ms|*powerplatform.com|*microsoftcloud.com|*kaiza.la|*onenote.net",
+        app_subdomains: [
+            "teams.microsoft.com",
+            "project.microsoft.com",
+            "planner.cloud.microsoft",
+            "learning.cloud.microsoft",
+            "engage.cloud.microsoft",
+            "web.yammer.com",
+            "viva.cloud.microsoft",
+            "forms.office.com",
+            "insights.cloud.microsoft",
+            "loop.cloud.microsoft",
+            "loop.microsoft.com",
+            "make.powerapps.com",
+            "make.powerautomate.com",
+            "make.powerpages.microsoft.com",
+            "sway.cloud.microsoft",
+            "whiteboard.office.com",
+            "app.whiteboard.microsoft.com",
+            "whiteboard.cloud.microsoft",
+            "to-do.office.com",
+            "inc-excel.officeapps.live.com",
+            "excel-telemetry.officeapps.live.com",
+            "inc-powerpoint.officeapps.live.com",
+            "powerpoint-telemetry.officeapps.live.com",
+            "inc-onenote.officeapps.live.com",
+            "onenote-telemetry.officeapps.live.com",
+            "inc-word-edit.officeapps.live.com",
+            "word-telemetry.officeapps.live.com",
+            "inc-visio.officeapps.live.com",
+            "inc-visio-telemetry.officeapps.live.com",
+            "attachments.office.net",
+            "outlook.cloud.microsoft",
+            "outlook.office365.com",
+            "word.cloud.microsoft",
+            "excel.cloud.microsoft",
+            "powerpoint.cloud.microsoft",
+            "onenote.cloud.microsoft",
+            "teams.cloud.microsoft",
+            "outlook.office.com",
+            "www.microsoft365.com",
+            "m365.cloud.microsoft",
+            "substrate.office.com",
+            "graph.microsoft.com"],
         default_listener:true,
         app_configurations_settings:[
             {
@@ -131,6 +174,7 @@ const app_constants = {
         app_logout_endpoint:"/Logout",
         post_logout_redirect_url:"https://accounts.google.com/login",
         app_domainlist:"*google.com|*.clients6.google.com|*clients6.google.com|*cloud.google.com |*docs.google.com |*google-analytics.com|*googletagmanager.com|*google.co.in|*googleusercontent.com|*google.co.uk|*google.ie|*usercontent.google.com|*accounts.youtube.com",
+        app_subdomains:[],
         default_listener:true,
         app_configurations_settings:[
             {
@@ -158,6 +202,7 @@ const app_constants = {
         app_logout_endpoint:"/logout",
         post_logout_redirect_url:"https://github.com",
         app_domainlist:"*github.com|github.com|*githubassets.com",
+        app_subdomains:[],
         default_listener:true,
         app_configurations_settings:[
             {
@@ -185,6 +230,7 @@ const app_constants = {
         app_logout_endpoint:"/api/auth.signout",
         post_logout_redirect_url:"https://app.slack.com",
         app_domainlist:"*slack.com|*slack-edge.com|*slackb.com|*slack-imgs.com|*slack-files.com|*.slack.com|*.slackb.com|slack.com|slackb.com",
+        app_subdomains:[],
         default_listener:true,
         app_configurations_settings:[
             {
@@ -192,6 +238,34 @@ const app_constants = {
                 label:"Slack",
                 type:"toggle",
                 image_file_name:"slack.png"
+            }
+        ]
+    },
+    asana:{
+        app_name:"Asana",
+        mo_proxy_token_name :"MOPROXYTOKEN-ASANA",
+        mo_proxy_cookie_domain:"asana.com",
+        app_session_cookies:[
+            {
+                domain:"asana.com",
+                cookies:["auth_token"]
+            }
+        ],
+        app_session_cookie_domain:"asana.com",
+        mo_uuid_cookie_name:"MOUUID-ASANA",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/-/saml/consume",
+        app_logout_endpoint:"/app/asana/-/logout",
+        post_logout_redirect_url:"https://app.asana.com/-/login",
+        app_domainlist:"asana.com|*asana.com",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"asana",
+                label:"Asana",
+                type:"toggle",
+                image_file_name:"asana.png"
             }
         ]
     },
