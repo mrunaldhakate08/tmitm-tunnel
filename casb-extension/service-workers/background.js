@@ -94,6 +94,29 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 
 
+chrome.webRequest.onCompleted.addListener(
+  function (details) {
+    storage.get(["moExtensionConfig",], async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
+        var currentTab = await getCurrentTab();  
+        var currentTabId= currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        for(const mo_login_cookies of app_constants.mo_login_meta_cookies){
+          await removeSpecificCookie(storeTabId.id, mo_login_cookies, "proxy.miniorange.com");
+        }
+      }
+    })
+  },
+  {
+    urls: [
+      "https://proxy.miniorange.com/*/acs",
+      "https://proxy.miniorange.com/casb/device-verification-pending"
+    ]
+  },
+  ["responseHeaders"],
+);
+
 chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
     storage.get(["moExtensionConfig",], async function (conf) {

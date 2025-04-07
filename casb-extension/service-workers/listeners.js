@@ -65,7 +65,7 @@ chrome.runtime.onMessage.addListener(async function(request){
                         await removeAllCookies(storeTabId.id,app_cookie_details.domain);
                     }
 
-                    appSubDomains=app_constants[app].app_subdomains
+                    appSubDomains=app_constants[app]?.app_subdomains
                     appSubDomains.forEach(domain => {
                         let formattedDomain = domain.replace('*', '');
                         chrome.browsingData.remove({
