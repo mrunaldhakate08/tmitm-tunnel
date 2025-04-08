@@ -141,7 +141,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   },
   {
     urls: [
-      "https://accounts.shopify.com.miniorange.com/set-access-token-*"
+      "https://accounts.shopify.com.miniorange.com/set-access-token*"
     ]
   },
   ["requestBody"]
