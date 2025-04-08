@@ -199,7 +199,7 @@ func getProxyConn(proxyUrl *url.URL, address string) (net.Conn, error) {
 		URL:    &url.URL{Opaque: address},
 		Host:   address,
 	}
-	connectCtx, cancel := context.WithTimeout(context.Background(), 1*time.Minute)
+	connectCtx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
 	defer cancel()
 	didReadResponse := make(chan struct{}) // closed after CONNECT write+read is done or fails
 	var resp *http.Response
