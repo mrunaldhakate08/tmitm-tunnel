@@ -29,6 +29,9 @@ chrome.webRequest.onBeforeRequest.addListener(
     storage.get(["moExtensionConfig",], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
         var application_type = details.requestBody && details.requestBody.formData.ta[0];
+        if(!conf.moExtensionConfig[application_type].enable){
+          return;
+        }
         var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
@@ -71,6 +74,10 @@ chrome.webRequest.onBeforeRequest.addListener(
           setAccessToken(moFormData, currentTabId, storeTabId);
         }
 
+        for(const mo_login_cookies of app_constants.mo_login_meta_cookies){
+          await removeSpecificCookie(storeTabId.id, mo_login_cookies, "proxy.miniorange.com");
+        }
+        
         if(details.url.includes("/casb/device-verification")){
           headerAssertionHandler("default","default",app_constants.mo_proxy_base_domain_regex, deviceMetadata);
         }
@@ -86,6 +93,29 @@ chrome.webRequest.onBeforeRequest.addListener(
 );
 
 
+
+chrome.webRequest.onCompleted.addListener(
+  function (details) {
+    storage.get(["moExtensionConfig",], async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
+        var currentTab = await getCurrentTab();  
+        var currentTabId= currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        for(const mo_login_cookies of app_constants.mo_login_meta_cookies){
+          await removeSpecificCookie(storeTabId.id, mo_login_cookies, "proxy.miniorange.com");
+        }
+      }
+    })
+  },
+  {
+    urls: [
+      "https://proxy.miniorange.com/*/acs",
+      "https://proxy.miniorange.com/casb/device-verification-pending"
+    ]
+  },
+  ["responseHeaders"],
+);
 
 chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
