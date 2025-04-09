@@ -107,11 +107,11 @@ type Response struct {
 		ConnContext *ConnContext
 		Request     *Request
 		Response    *Response
-	
+
 		// https://docs.mitmproxy.org/stable/overview-features/#streaming
 		// 如果为 true，则不缓冲 Request.Body 和 Response.Body，且不进入之后的 Addon.Request 和 Addon.Response
 		Stream bool
-	
+
 		done chan struct{}
 	}
 

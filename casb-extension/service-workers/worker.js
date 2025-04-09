@@ -190,11 +190,7 @@ function setShopifyCookieWithOriginalDomain(store_id, domain_name){
         };
 
         let miniorangeUrl = "https://miniorange.com";
-        chrome.cookies.remove({ url: miniorangeUrl, name: cookie.name }, function(deletedCookie) {
-            if (deletedCookie) {
-                console.log("Deleted duplicate cookie from .miniorange.com:", deletedCookie);
-            }
-        });
+        chrome.cookies.remove({ url: miniorangeUrl, name: cookie.name });
         
         if (cookie.name === "_shopify_y" || cookie.name === "_shopify_s" || cookie.name === "master_device_id") {
           cookieParams.domain = cleanDomain;
