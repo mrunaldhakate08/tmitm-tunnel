@@ -163,6 +163,54 @@ function setCookieWithOriginalDomain(store_id, domain_name) {
   });
 }
 
+function setShopifyCookieWithOriginalDomain(store_id, domain_name){
+  return new Promise((resolve) => {
+    chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function(cookies) {
+      cookies.forEach(function(cookie) {
+  
+        // Replace "shopify.com" with "shopify.com.miniorange.com"
+        let modifiedDomain = cookie.domain.replace("shopify.com", "shopify.com.miniorange.com");
+        // Remove any leading dot for URL construction
+        let cleanDomain = modifiedDomain.replace(/^\./, '');
+        
+        // Construct the URL using the clean domain
+        let newUrl = "https://" + cleanDomain;
+        
+        // Prepare common cookie properties
+        let cookieParams = {
+          url: newUrl,
+          name: cookie.name,
+          value: cookie.value,
+          // Force path to '/' for __Host- cookies.
+          path: cookie.name.startsWith("__Host-") ? "/" : cookie.path,
+          secure: cookie.secure || cookie.name.startsWith("__Host-") ? true : false,
+          httpOnly: cookie.httpOnly,
+          sameSite: cookie.sameSite,
+          expirationDate: cookie.expirationDate
+        };
+
+        let miniorangeUrl = "https://miniorange.com";
+        chrome.cookies.remove({ url: miniorangeUrl, name: cookie.name });
+        
+        if (cookie.name === "_shopify_y" || cookie.name === "_shopify_s" || cookie.name === "master_device_id") {
+          cookieParams.domain = cleanDomain;
+          chrome.cookies.set(cookieParams, function(newCookie) {
+            if (chrome.runtime.lastError) {
+              console.error("Error setting cookie (" + cookie.name + "):", chrome.runtime.lastError);
+            }
+          });
+        } else{
+          chrome.cookies.set(cookieParams, function(newCookie) {
+            if (chrome.runtime.lastError) {
+              console.error("Error setting cookie (" + cookie.name + "):", chrome.runtime.lastError);
+            }
+          });
+        }
+      });
+    });
+  });
+}
+
 //remove all cookies
 function removeCookies(store_id, custom_cookie_name, custom_cookie_domain) {
   return new Promise((resolve) => {

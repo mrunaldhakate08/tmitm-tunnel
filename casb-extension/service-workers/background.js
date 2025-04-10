@@ -89,29 +89,62 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
-    storage.get(["moExtensionConfig",], async function (conf) {
-      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
-        var currentTab = await getCurrentTab();  
-        var currentTabId= currentTab.id;
-        var cookieStores = await getAllCookieStores();
-        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-        setCookieWithOriginalDomain(storeTabId.id, ".shopify.com.miniorange.com")
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-          if (tabs.length > 0) {
-            setTimeout(() => {
-              chrome.tabs.update(tabs[0].id, { url: "https://admin.shopify.com" });
-            }, 200);
+    const url = new URL(details.url);
+    const pathname = url.pathname;
+
+    // Get extension configuration
+    storage.get(["moExtensionConfig"], async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled === true && isAppEnabled(conf.moExtensionConfig)) {
+        const currentTab = await getCurrentTab();
+        const currentTabId = currentTab.id;
+        const cookieStores = await getAllCookieStores();
+        const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+
+        setCookieWithOriginalDomain(storeTabId.id, ".shopify.com.miniorange.com");
+
+        if (pathname === "/set-access-token") {
+
+          chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+            if (tabs.length > 0) {
+              setTimeout(() => {
+                chrome.tabs.update(tabs[0].id, { url: "https://admin.shopify.com" });
+              }, 200);
+            }
+          });
+
+        } else if (pathname === "/set-access-token-shopify-plus") {
+          let storePath = "";
+          if (
+            details.requestBody &&
+            details.requestBody.formData &&
+            details.requestBody.formData.storePath
+          ) {
+            storePath = details.requestBody.formData.storePath[0];
           }
-        });
+
+          chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+            if (tabs.length > 0) {
+              setTimeout(() => {
+                let newUrl = "https://admin.shopify.com";
+                if (storePath) {
+                  newUrl += storePath;
+                }
+                chrome.tabs.update(tabs[0].id, { url: newUrl });
+              }, 200);
+            }
+          });
+
+          enableScapProxy("shopify");
+        }
       }
-    })
+    });
   },
   {
     urls: [
-      "https://accounts.shopify.com.miniorange.com/set-access-token?IsRedirect=true",
+      "https://accounts.shopify.com.miniorange.com/set-access-token*"
     ]
   },
-  ["requestBody"],
+  ["requestBody"]
 );
 
 

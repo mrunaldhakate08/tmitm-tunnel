@@ -50,18 +50,44 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		[+] CASB requires cookie encryption
 	*/
 
-	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
-	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
-	sessionKey := flow.Request.Header.Get("mo-x-session-key")
-
-	var uuid string
+	var tokenValue, sessionKey, uuid string
 	var updateUuid bool
+	var err error
+	var jwtToken *jwtOperations.ProxyToken
 
-	if jwtToken != nil {
-		jwtToken.SessionKey = sessionKey
-		uuid, updateUuid = server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
+	if flow.Request.CustomParameters != nil {
+		sessionKey = flow.Request.CustomParameters["sessionKey"].(string)
+		tokenValue = flow.Request.CustomParameters["jwt-token"].(string)
+		flow.Request.Header.Set("Macaddress", flow.Request.CustomParameters["Macaddress"].(string))
+		flow.Request.Header.Set("Ostype", flow.Request.CustomParameters["Ostype"].(string))
+		jwtToken, err = jwtOperations.ParseJWTToken(tokenValue)
+		if jwtToken != nil {
+			jwtToken.SessionKey = sessionKey
+			uuid, updateUuid = flow.Request.CustomParameters["uuid"].(string), flow.Request.CustomParameters["updateUuid"].(bool)
+		} else {
+			uuid, updateUuid = "", false
+		}
 	} else {
-		uuid, updateUuid = "", false
+		flow.Request.CustomParameters = make(map[string]interface{})
+		sessionKey = flow.Request.Header.Get("mo-x-session-key")
+		flow.Request.CustomParameters["sessionKey"] = sessionKey
+
+		tokenValue = services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+		flow.Request.CustomParameters["jwt-token"] = tokenValue
+
+		flow.Request.CustomParameters["Macaddress"] = flow.Request.Header.Get("Macaddress")
+		flow.Request.CustomParameters["Ostype"] = flow.Request.Header.Get("Ostype")
+
+		jwtToken, err = jwtOperations.ParseJWTToken(tokenValue)
+
+		if jwtToken != nil {
+			jwtToken.SessionKey = sessionKey
+			uuid, updateUuid = server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
+		} else {
+			uuid, updateUuid = "", false
+		}
+		flow.Request.CustomParameters["uuid"] = uuid
+		flow.Request.CustomParameters["updateUuid"] = updateUuid
 	}
 
 	if updateUuid {
