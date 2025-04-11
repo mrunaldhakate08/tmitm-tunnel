@@ -6,6 +6,7 @@ import (
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/loggerUtility"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
@@ -17,19 +18,31 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	appNameForFlow := envConfig.RetrieveStaticEnvConfig().SlackAppKey
 	appName := ""
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().SlackAppKey, uuid, rcuid)
 	if !access {
+		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Restriction") {
+			go server_log_recorder.WriteDebugLogForFlow(appName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"jwtToken": jwtToken,
+				"appName":  appName,
+			}, "Access is restricted for the application.")
+		}
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
+	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Cookie") {
+		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "CASB Request Cookie handling flow completed.")
+	}
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	funcName := "func SamlRequestModifier(flow *proxy.Flow)"
+	funcName := "func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string)"
+	appNameForFlow := envConfig.RetrieveStaticEnvConfig().SlackAppKey
 
-	if envConfig.RetrieveServerConfig().EnableDebuggingMode {
-		go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
+		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 			"request-body": string(flow.Request.Body),
 		}, "Initiating SAML decryption process.")
 	}
@@ -37,7 +50,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	if exists {
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
-			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
 				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 					"samlResponse": samlResponse,
 				}, err.Error(), "Error occurred in partitioning SAML.")
@@ -45,21 +58,21 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		}
 		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4, uuid, rcuid)
 		if err != nil {
-			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
+			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
 				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 					"samlResponse":      samlResponse,
 					"samlResponseParts": samlResponseParts,
 					"shiftAmount":       4,
 				}, err.Error(), "Error occurred in rotating SAML.")
 			} else {
-				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 					"samlResponse": samlResponse,
 				}, "Error occurred in rotating SAML.")
 			}
 		}
 
-		if envConfig.RetrieveServerConfig().EnableDebuggingMode {
-			go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
+			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 				"oldSamlResponse":     samlResponse,
 				"samlResponseRotated": strings.Join(samlResponseRotated, ""),
 			}, "SAML Response is rotated successfully.")
@@ -67,8 +80,8 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
-			if envConfig.RetrieveServerConfig().EnableDebuggingMode {
-				go server_log_recorder.WriteDebugLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
+				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
 					"oldSamlResponse":     samlResponse,
 					"samlResponseRotated": strings.Join(samlResponseRotated, ""),
 					"updatedValueOfQuery": updatedValue,
@@ -88,6 +101,9 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	appNameForFlow := envConfig.RetrieveStaticEnvConfig().SlackAppKey
+
 	appName := ""
 
 	nonce := utility.GetApplicationNonce(flow, "slack", uuid, rcuid)
@@ -95,10 +111,22 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().SlackAppKey, uuid, rcuid)
 	if !access {
+		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Restriction") {
+			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"host":  flow.Request.URL.Host,
+				"cycle": "response",
+			}, "Access is restricted for the application.")
+		}
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	headerInfo := serviceModels.NewHeaderInfo(flow)
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
+		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Response") {
+			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"host":  flow.Request.URL.Host,
+				"cycle": "response",
+			}, "Response body substitution flow initiated.")
+		}
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
@@ -106,10 +134,18 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 		}
 	}
+	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Cookie") {
+		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+			"host":  flow.Request.URL.Host,
+			"cycle": "response",
+		}, "Response cookie update flow initiated.")
+	}
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().SlackAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
+	funcName := "func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte,uuid string,rcuid string)"
+	appNameForFlow := envConfig.RetrieveStaticEnvConfig().SlackAppKey
 	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
@@ -118,6 +154,9 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		}
 		if len(bodyBytes) > 0 {
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
+			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Response") {
+				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "Body substitution done successfully.")
+			}
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 		}
 	}

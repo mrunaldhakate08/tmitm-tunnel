@@ -29,6 +29,9 @@ chrome.webRequest.onBeforeRequest.addListener(
     storage.get(["moExtensionConfig",], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
         var application_type = details.requestBody && details.requestBody.formData.ta[0];
+        if(!conf.moExtensionConfig[application_type].enable){
+          return;
+        }
         var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
@@ -71,6 +74,10 @@ chrome.webRequest.onBeforeRequest.addListener(
           setAccessToken(moFormData, currentTabId, storeTabId);
         }
 
+        for(const mo_login_cookies of app_constants.mo_login_meta_cookies){
+          await removeSpecificCookie(storeTabId.id, mo_login_cookies, "proxy.miniorange.com");
+        }
+        
         if(details.url.includes("/casb/device-verification")){
           headerAssertionHandler("default","default",app_constants.mo_proxy_base_domain_regex, deviceMetadata);
         }
@@ -86,6 +93,29 @@ chrome.webRequest.onBeforeRequest.addListener(
 );
 
 
+
+chrome.webRequest.onCompleted.addListener(
+  function (details) {
+    storage.get(["moExtensionConfig",], async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
+        var currentTab = await getCurrentTab();  
+        var currentTabId= currentTab.id;
+        var cookieStores = await getAllCookieStores();
+        var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+        for(const mo_login_cookies of app_constants.mo_login_meta_cookies){
+          await removeSpecificCookie(storeTabId.id, mo_login_cookies, "proxy.miniorange.com");
+        }
+      }
+    })
+  },
+  {
+    urls: [
+      "https://proxy.miniorange.com/*/acs",
+      "https://proxy.miniorange.com/casb/device-verification-pending"
+    ]
+  },
+  ["responseHeaders"],
+);
 
 chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
@@ -173,8 +203,11 @@ chrome.webRequest.onBeforeRequest.addListener(
     const cookieStores = await getAllCookieStores();
     const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-    await removeAllCookies(storeTabId.id, app_constants[casbApp].app_session_cookie_domain);
+    for (const app_cookie_details of app_constants[casbApp].app_session_cookies) {
+      await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+    }
     await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, "miniorange.com");
+    await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants[casbApp].mo_proxy_cookie_domain);
     await disableScapProxy(casbApp);
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -193,14 +226,15 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 
 chrome.runtime.onInstalled.addListener(async (details) => {
+  
   chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
     var currentTabId = currentTab.id;
     var cookieStores = await getAllCookieStores();
     var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
+    setSessionKeyInStorage();
     storage.get("moExtensionConfig", async function (conf) {
-      
       var prevExtConfig;
       //get previously loaded configurations if migration is enabled
       if(isMigrationRequired && conf.moExtensionConfig)
@@ -219,15 +253,21 @@ chrome.runtime.onInstalled.addListener(async (details) => {
         if(updatedConfig[app].enable){
             if(app =="shopify_non_plus" || app=="shopify_plus" )
                 app= "shopify"
-            await removeAllCookies(storeTabId.id,app_constants[app].app_session_cookie_domain);
+            
+            
+            for (const app_cookie_details of app_constants[app].app_session_cookies) {
+              await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+            }
         }
       }
     });
     moCasbUris = createGlobalCasbUris();
     setCasbUris(moCasbUris);
-
-    chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 5 });
+    await enableScapProxy();
     setDeviceMacAddress();
-
+    setDlpProxyEndpoint();
+    chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 1 });
+    chrome.alarms.create('setSessionKey', { periodInMinutes: 1 });
+    chrome.alarms.create('setDlpProxy', { periodInMinutes: 1 });
   });
 });

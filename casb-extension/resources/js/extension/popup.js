@@ -2,7 +2,7 @@ const warning_msg="Please either select Shopify plus or Shopify Non-plus";
 const configuration_saved_msg="Configuration saved successfully";
 const configuration_msg="Please select your application Configuration";
 const windows_msi_binary_url="https://reverse-proxy-resources.s3.us-east-1.amazonaws.com/authorities/miniorange-secure-trust-agent-v2.msi";
-const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniOrange+Secure+Trust+Certificate.tar";
+const unix_binary_url="https://reverse-proxy-resources.s3.us-east-1.amazonaws.com/authorities/miniorange-secure-trust-installer-v2.tar";
 
 (function () {
 
@@ -207,13 +207,9 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
                 }
                 
                 if(attr.includes('shopify_non_plus')){
-                    if(attr.includes('sso')){
-                        if(document.getElementById('shopify_non_plus.multi_staff').checked == true){
-                                document.getElementById('shopify_non_plus.multi_staff').checked = false;
-                        }
-                    }
+                    
                     if(attr.includes('casb') && toggle.checked ==true){
-                        if(document.getElementById('shopify_non_plus').checked != true && document.getElementById('shopify_non_plus.multi_staff').checked != true){
+                        if(document.getElementById('shopify_non_plus').checked != true ){
                             document.getElementById('shopify_non_plus').checked = true
                         }
                     }
@@ -342,7 +338,7 @@ function setPolicyConfig(){
 function disableShopifyNonPlusFeatures(){
     // document.getElementById('shopify_non_plus.sso').checked=false
     document.getElementById('shopify_non_plus.casb').checked=false
-    document.getElementById('shopify_non_plus.multi_staff').checked=false
+    
 }
 
 //Show warning text

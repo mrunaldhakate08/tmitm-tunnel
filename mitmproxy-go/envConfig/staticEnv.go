@@ -17,6 +17,7 @@ type StaticEnv struct {
 	Office365AppKey          string `mapstructure:"office365AppKey"`
 	SlackAppKey              string `mapstructure:"slackAppKey"`
 	GithubAppKey             string `mapstructure:"githubAppKey"`
+	AsanaAppKey              string `mapstructure:"asanaAppKey"`
 	ZohoAppKey               string `mapstructure:"zohoAppKey"`
 	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
 	GithubAccessTokenKey     string `mapstructure:"githubAccessTokenKey"`
@@ -27,6 +28,7 @@ type StaticEnv struct {
 	AtlassianAccessTokenKey  string `mapstructure:"atlassianAccessTokenKey"`
 	GoogleAccessTokenKey     string `mapstructure:"googleAccessTokenKey"`
 	SlackAccessTokenKey      string `mapstructure:"slackAccessTokenKey"`
+	AsanaAccessTokenKey      string `mapstructure:"asanaAccessTokenKey"`
 	ZohoAccessTokenKey       string `mapstructure:"zohoAccessTokenKey"`
 	ServerOperationsId       string `mapstructure:"serverOperationsId"`
 	ServerOperationName      string `mapstructure:"serverOperationName"`
