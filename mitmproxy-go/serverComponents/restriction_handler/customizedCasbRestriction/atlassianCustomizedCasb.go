@@ -7,17 +7,16 @@ import (
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 )
 
-func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
-	var resultRestriction *restrictionStructures.CasbAppAccess
+func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
+	resultRestriction := &restrictionStructures.CasbAppAccess{Access: true, AppFound: false}
 	var auditData *restrictionStructures.RestrictionAuditContext
-	resultRestriction.Access = true
 
 	switch appName {
 	case "jira":
 		{
 			if len(token.AtlassianCustomRestriction.Jira.ProjectAccess.Boards) > 0 {
 				var jiraBoardName string
-				resultRestriction.Access, jiraBoardName = atlassianCustomFeature.JiraBoardAccessHandler(flow.Request.URL.Path, token.AtlassianCustomRestriction.Jira.ProjectAccess)
+				resultRestriction.Access, jiraBoardName = atlassianCustomFeature.JiraBoardAccessHandler(flow.Request.URL.Path, token.AtlassianCustomRestriction.Jira.ProjectAccess, uuid, rcuid)
 				if !resultRestriction.Access {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -39,7 +38,7 @@ func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jw
 		{
 			if len(token.AtlassianCustomRestriction.Confluence.SpaceAccess.List) > 0 {
 				var confluenceSpaceName string
-				resultRestriction.Access, confluenceSpaceName = atlassianCustomFeature.ConfluenceSpaceAccessHandler(flow.Request.URL.Path, token.AtlassianCustomRestriction.Confluence.SpaceAccess)
+				resultRestriction.Access, confluenceSpaceName = atlassianCustomFeature.ConfluenceSpaceAccessHandler(flow.Request.URL.Path, token.AtlassianCustomRestriction.Confluence.SpaceAccess, uuid, rcuid)
 				if !resultRestriction.Access {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -61,6 +60,6 @@ func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jw
 	return resultRestriction, auditData
 }
 
-func customizedAtlassianResponseRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
+func customizedAtlassianResponseRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
 	return nil, nil
 }

@@ -34,6 +34,8 @@ const (
 
 var ForbiddenRestrictionCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/error-template-403.html"
 var UnAuthorizedRestrictionCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/error-template-401.html"
+var DeviceRestrictionDeniedCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/device-verification-denied-template.html"
+var DeviceRestrictionPendingCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/device-verification-pending-template.html"
 
 func GetAuditingStatus(key string) string {
 	switch key {

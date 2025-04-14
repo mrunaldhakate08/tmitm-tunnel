@@ -8,24 +8,24 @@ import (
 	"mitmproxy-go/utility"
 )
 
-func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string) *restrictionStructures.CasbAppAccess {
+func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
 	var auditContext *restrictionStructures.RestrictionAuditContext
 	var casbAccess *restrictionStructures.CasbAppAccess
 	switch casbApp {
 	case "atlassian":
 		{
 			if flowType == "request" {
-				casbAccess, auditContext = customizedAtlassianRequestRestrictionController(flow, parsedToken, appName)
+				casbAccess, auditContext = customizedAtlassianRequestRestrictionController(flow, parsedToken, appName,uuid,rcuid)
 			} else if flowType == "response" {
-				casbAccess, auditContext = customizedAtlassianResponseRestrictionController(flow, parsedToken, appName)
+				casbAccess, auditContext = customizedAtlassianResponseRestrictionController(flow, parsedToken, appName,uuid,rcuid)
 			}
 		}
 	case "office365":
 		{
 			if flowType == "request" {
-				casbAccess, auditContext = customizedOffice365RequestRestrictionController(flow, parsedToken, appName)
+				casbAccess, auditContext = customizedOffice365RequestRestrictionController(flow, parsedToken, appName,uuid,rcuid)
 			} else if flowType == "response" {
-				casbAccess, auditContext = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName)
+				casbAccess, auditContext = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName,uuid,rcuid)
 			}
 		}
 	default:
