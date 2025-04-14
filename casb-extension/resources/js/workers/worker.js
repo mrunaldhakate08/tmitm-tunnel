@@ -85,7 +85,6 @@ function configurePolicy(policies) {
 
 //set extension power state in moextension
 function setIsEnabled(extensionstate) {
-
     storage.get("moExtensionConfig", async function (conf) {
         if (conf.moExtensionConfig) {
             conf.moExtensionConfig.state.is_extension_enabled = extensionstate;
