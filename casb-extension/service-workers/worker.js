@@ -157,10 +157,6 @@ function setCookieWithOriginalDomain(store_id, domain_name) {
     chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function (cookies) {
       for (var i = 0; i < cookies.length; i++) {
         customDomain=  cookies[i].domain.replace(".miniorange.com", "");
-        // Ensure no leading dot
-        if (customDomain.startsWith(".")) {
-          customDomain = customDomain.substring(1);
-        }
         setCustomCookie(store_id,cookies[i].name, customDomain, cookies[i].value )
       }
     });
@@ -196,7 +192,7 @@ function setShopifyCookieWithOriginalDomain(store_id, domain_name){
         let miniorangeUrl = "https://miniorange.com";
         chrome.cookies.remove({ url: miniorangeUrl, name: cookie.name });
         
-        if (cookie.name === "_shopify_y" || cookie.name === "_shopify_s" || cookie.name === "master_device_id") {
+        if (cookie.name === "_shopify_y" || cookie.name === "_shopify_s" || cookie.name === "master_device_id" || cookie.name === "_merchant_essential"	) {
           cookieParams.domain = cleanDomain;
           chrome.cookies.set(cookieParams, function(newCookie) {
             if (chrome.runtime.lastError) {
@@ -300,9 +296,12 @@ function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom
 }
 
 function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, cookie_value) {
+  var cookieurl = custom_cookie_domain;
+  if (custom_cookie_domain.startsWith(".")) {
+    cookieurl = custom_cookie_domain.substring(1);
+  }
   try {
     var cookieToSet = {
-      domain: custom_cookie_domain,
       httpOnly: true,
       name: custom_cookie_name,
       secure: true,
@@ -310,7 +309,10 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
       value: cookie_value,
       storeId: store_id,
       expirationDate: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
-      url: `https://${custom_cookie_domain}`
+      url: `https://${cookieurl}`
+    }
+    if (!(custom_cookie_name.includes("__Host") || custom_cookie_name.includes("_identity_session"))){
+      cookieToSet.domain = custom_cookie_domain;
     }
     chrome.cookies.set(cookieToSet, function (updatedCookie) {
       if (chrome.runtime.lastError) {
