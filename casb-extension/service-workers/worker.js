@@ -157,6 +157,10 @@ function setCookieWithOriginalDomain(store_id, domain_name) {
     chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function (cookies) {
       for (var i = 0; i < cookies.length; i++) {
         customDomain=  cookies[i].domain.replace(".miniorange.com", "");
+        // Ensure no leading dot
+        if (customDomain.startsWith(".")) {
+          customDomain = customDomain.substring(1);
+        }
         setCustomCookie(store_id,cookies[i].name, customDomain, cookies[i].value )
       }
     });
