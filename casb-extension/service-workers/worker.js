@@ -308,6 +308,9 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
       if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.osType)
         shouldUpdateHeader = true
     }
+    if (!domainList.includes(app_constants.mo_proxy_base_domain_regex)) {
+      domainList.push(app_constants.mo_proxy_base_domain_regex);
+    }
     if(shouldUpdateHeader)
       updateHeader(moHeaderSet, domainList)
   })
