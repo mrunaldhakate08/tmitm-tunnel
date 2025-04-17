@@ -16,7 +16,7 @@ func responseUtilityTester() unitTestUtility.TestResult {
 
 	unitTestUtility.DisplayCurrentTestCasePackageDetails("Response Utility", FilePath, PackageName)
 
-	for i := 0; i < len(readFileAsStringTestCases); i++ {
+	for i := 0; i < len(decodeResponseBodyTestCases); i++ {
 
 		testReceivedOutput, err := utility.DecodeResponseBody(decodeResponseBodyTestCases[i].flow, decodeResponseBodyTestCases[i].headerInfo, decodeResponseBodyTestCases[i].uuid, decodeResponseBodyTestCases[i].rcuid)
 
