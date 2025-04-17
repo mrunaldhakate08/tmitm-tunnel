@@ -37,11 +37,11 @@ func samlResponseModifierTester() unitTestUtility.TestResult {
 		if fmt.Sprintf("%v", expectedOutput) == fmt.Sprintf("%v", receivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Pass, SplitSamlXmlIntoPartsTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameSplitSamlXmlIntoParts, expectedOutput, receivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Pass, SplitSamlXmlIntoPartsTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameSplitSamlXmlIntoParts, SplitSamlXmlIntoPartsTestCases[i].testInput, expectedOutput, receivedOutput)
 		} else {
 			failedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Fail, SplitSamlXmlIntoPartsTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameSplitSamlXmlIntoParts, expectedOutput, receivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Fail, SplitSamlXmlIntoPartsTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameSplitSamlXmlIntoParts, SplitSamlXmlIntoPartsTestCases[i].testInput, expectedOutput, receivedOutput)
 		}
 	}
 
@@ -67,11 +67,11 @@ func samlResponseModifierTester() unitTestUtility.TestResult {
 		if fmt.Sprintf("%v", expectedOutput) == fmt.Sprintf("%v", receivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Pass, ShiftSamlResponsePartsForwardTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameShiftSamlResponsePartsForward, expectedOutput, receivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Pass, ShiftSamlResponsePartsForwardTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameShiftSamlResponsePartsForward, ShiftSamlResponsePartsBackwardTestCases[i].testInput, expectedOutput, receivedOutput)
 		} else {
 			failedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Fail, ShiftSamlResponsePartsForwardTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameShiftSamlResponsePartsForward, expectedOutput, receivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Fail, ShiftSamlResponsePartsForwardTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameShiftSamlResponsePartsForward, ShiftSamlResponsePartsForwardTestCases[i].testInput, expectedOutput, receivedOutput)
 		}
 	}
 
@@ -97,11 +97,11 @@ func samlResponseModifierTester() unitTestUtility.TestResult {
 		if fmt.Sprintf("%v", expectedOutput) == fmt.Sprintf("%v", receivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Pass, ShiftSamlResponsePartsBackwardTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameShiftSamlResponsePartsBackward, expectedOutput, receivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Pass, ShiftSamlResponsePartsBackwardTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameShiftSamlResponsePartsBackward, ShiftSamlResponsePartsBackwardTestCases[i].testInput, expectedOutput, receivedOutput)
 		} else {
 			failedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Fail, ShiftSamlResponsePartsBackwardTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameShiftSamlResponsePartsBackward, expectedOutput, receivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameSamlResponseModifier+fmt.Sprintf("%d", i+1), Fail, ShiftSamlResponsePartsBackwardTestCases[i].description, PackageName, FilePathSamlResponse, FunctionNameShiftSamlResponsePartsBackward, ShiftSamlResponsePartsBackwardTestCases[i].testInput, expectedOutput, receivedOutput)
 		}
 	}
 

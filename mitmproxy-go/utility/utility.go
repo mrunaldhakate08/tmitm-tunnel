@@ -2,8 +2,6 @@ package utility
 
 import (
 	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"log"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
@@ -12,6 +10,9 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func GetWorkingDirectory() string {
@@ -41,11 +42,11 @@ func LogsOutput(request *http.Request, filepath string, funcName string, descrip
 func GetClientIp(flow *proxy.Flow) string {
 	if flow.Request.Header.Get("X-Forwarded-For") != "" {
 		if strings.Contains(flow.Request.Header.Get("X-Forwarded-For"), ",") {
-			return flow.ConnContext.ClientConn.Conn.LocalAddr().String()
+			return strings.Split(flow.ConnContext.ClientConn.Conn.RemoteAddr().String(), ":")[0]
 		}
-		return flow.Request.Header.Get("X-Forwarded-For")
+		return strings.Split(flow.Request.Header.Get("X-Forwarded-For"), ":")[0]
 	} else {
-		return flow.ConnContext.ClientConn.Conn.LocalAddr().String()
+		return strings.Split(flow.ConnContext.ClientConn.Conn.RemoteAddr().String(), ":")[0]
 	}
 }
 
@@ -202,4 +203,13 @@ func ReadFileAsString(filePath string) (string, error) {
 
 	// Convert the byte slice to a string and return
 	return string(data), nil
+}
+
+func StringContainsInArr(arr []string, str string) bool {
+	for _, v := range arr {
+		if v == str {
+			return true
+		}
+	}
+	return false
 }

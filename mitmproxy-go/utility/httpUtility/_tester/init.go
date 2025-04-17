@@ -25,6 +25,18 @@ type testCasesStructure struct {
 	description        string
 }
 
+type GetRequestInputCaseStructure struct{
+	url                string
+	query              map[interface{}]interface{}
+	headers            map[interface{}]interface{}
+}
+
+type PostRequestInputCaseStructure struct{
+	url                string
+	payload            []byte
+	headers            map[interface{}]interface{}
+}
+
 func init() {
 	testResult := httpUtilityTester()
 	CasesPassed += testResult.PassedScore

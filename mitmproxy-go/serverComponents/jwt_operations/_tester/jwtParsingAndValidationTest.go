@@ -37,6 +37,7 @@ func jwtParsingAndValidationTester() unitTestUtility.TestResult {
 				PackageName,
 				FilePathJwtGeneration,
 				FunctionNameParseJWTToken,
+				testCase.token,
 				expectedOutput,
 				receivedOutput,
 			)
@@ -50,6 +51,7 @@ func jwtParsingAndValidationTester() unitTestUtility.TestResult {
 				PackageName,
 				FilePathJwtGeneration,
 				FunctionNameParseJWTToken,
+				testCase.token,
 				expectedOutput,
 				receivedOutput,
 			)

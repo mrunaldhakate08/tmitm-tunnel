@@ -18,22 +18,22 @@ func httpUtilityTester() unitTestUtility.TestResult {
 
 	for i := 0; i < len(getRequestTestCases); i++ {
 
-		testReceivedOutput := httpUtility.GetRequest(getRequestTestCases[i].url, getRequestTestCases[i].query, getRequestTestCases[i].headers)
+		testReceivedOutput, _ := httpUtility.GetRequest(getRequestTestCases[i].url, getRequestTestCases[i].query, getRequestTestCases[i].headers)
 
 		// Validate the test result
 		if getRequestTestCases[i].url == "" {
 			passedCaseCount++
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, getRequestTestCases[i].description, PackageName, FilePath, FunctionNameGetRequest, nil, nil)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, getRequestTestCases[i].description, PackageName, FilePath, FunctionNameGetRequest, getRequestTestCases[i].testInput, nil, nil)
 			continue
 		}
 		if validateTestResults(getRequestTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount++
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, getRequestTestCases[i].description, PackageName, FilePath, FunctionNameGetRequest, getRequestTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, getRequestTestCases[i].description, PackageName, FilePath, FunctionNameGetRequest, getRequestTestCases[i].testInput, getRequestTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, getRequestTestCases[i].description, PackageName, FilePath, FunctionNameGetRequest, getRequestTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, getRequestTestCases[i].description, PackageName, FilePath, FunctionNameGetRequest, getRequestTestCases[i].testInput, getRequestTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount++
 		}
 	}
@@ -45,10 +45,10 @@ func httpUtilityTester() unitTestUtility.TestResult {
 		if validateTestResults(postRequestTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount++
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, postRequestTestCases[i].description, PackageName, FilePath, FunctionNamePostRequest, postRequestTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, postRequestTestCases[i].description, PackageName, FilePath, FunctionNamePostRequest, postRequestTestCases[i].testInput, postRequestTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, postRequestTestCases[i].description, PackageName, FilePath, FunctionNamePostRequest, postRequestTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, postRequestTestCases[i].description, PackageName, FilePath, FunctionNamePostRequest, postRequestTestCases[i].testInput, postRequestTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount++
 		}
 	}

@@ -25,10 +25,10 @@ func FileTypeBasedRestrictionTester() unitTestUtility.TestResult {
 		if result == DownloadFileTypeRestrictionHandlerTestCases[i].expectedResult && fileType == DownloadFileTypeRestrictionHandlerTestCases[i].expectedFileType {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameFileTypeBasedRestriction+fmt.Sprintf("%d", i+1), Pass, DownloadFileTypeRestrictionHandlerTestCases[i].description, PackageNameFileTypeBasedRestriction, FilePathFileTypeBasedRestriction, FunctionNameDownloadFileTypeRestrictionHandler, testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameFileTypeBasedRestriction+fmt.Sprintf("%d", i+1), Pass, DownloadFileTypeRestrictionHandlerTestCases[i].description, PackageNameFileTypeBasedRestriction, FilePathFileTypeBasedRestriction, FunctionNameDownloadFileTypeRestrictionHandler, DownloadFileTypeRestrictionHandlerTestCases[i].testInput, testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameFileTypeBasedRestriction+fmt.Sprintf("%d", i+1), Fail, DownloadFileTypeRestrictionHandlerTestCases[i].description, PackageNameFileTypeBasedRestriction, FilePathFileTypeBasedRestriction, FunctionNameDownloadFileTypeRestrictionHandler, testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameFileTypeBasedRestriction+fmt.Sprintf("%d", i+1), Fail, DownloadFileTypeRestrictionHandlerTestCases[i].description, PackageNameFileTypeBasedRestriction, FilePathFileTypeBasedRestriction, FunctionNameDownloadFileTypeRestrictionHandler, DownloadFileTypeRestrictionHandlerTestCases[i].testInput, testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}

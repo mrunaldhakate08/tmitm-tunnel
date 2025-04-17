@@ -7,6 +7,7 @@ import (
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/clipboardRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/countryBasedRestriction"
+	"mitmproxy-go/serverComponents/restrictionFeatures/deviceBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/fileTypeBasedRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/ipRestriction"
 	"mitmproxy-go/serverComponents/restrictionFeatures/preventAccessFiles"
@@ -106,7 +107,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 
 		case "FILE_RESTRICT":
 			{
-				fmt.Println("FILE_RESTRICT")
 				allowed = preventAccessFiles.PreventExportAndDownload(flow, "request", casbApp, uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
@@ -140,7 +140,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		switch policy.Type {
 		case "FILE_RESTRICT":
 			{
-				fmt.Println("FILE_RESTRICT")
 				allowed = preventAccessFiles.PreventExportAndDownload(flow, "response", casbApp, uuid, rcuid)
 				if !allowed {
 					context := map[string]string{
@@ -207,6 +206,12 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 }
 
 func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate) {
+	if parsedJwtToken.DeviceRestrictionData.Enable {
+		access, _ := deviceBasedRestriction.DeviceVerificationHandler(flow, parsedJwtToken)
+		if !access {
+			return deviceBasedRestriction.DeviceVerificationHandler(flow, parsedJwtToken)
+		}
+	}
 	if appName == "" {
 		completeAppRestrictionRestriction := checkCompleteApplicationRestriction(flow, parsedJwtToken, flowType, casbApp, uuid, rcuid)
 		if completeAppRestrictionRestriction.AppFound == true {
@@ -239,7 +244,7 @@ func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperat
 	return true, nil
 }
 
-func getCasbApplicationSignInUrl(casbApp string) string {	
+func getCasbApplicationSignInUrl(casbApp string) string {
 	switch casbApp {
 	case "shopify":
 		{

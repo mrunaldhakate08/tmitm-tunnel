@@ -65,7 +65,9 @@ var DecryptAESTestCases = []testCasesStructure{
 
 var DecryptXORTestCases = []struct {
 	encryptedData      string
+	encryptionKey	   string
 	description        string
+	testInput 		   DecryptXORInputCaseStructure
 	testExpectedOutput struct {
 		ResultPlaintextExpected string
 		ResultErrorExpected     string
@@ -77,7 +79,12 @@ var DecryptXORTestCases = []struct {
 }{
 	{
 		encryptedData: "JxknUUkDIykDIhJPMAo7IA==",
+		encryptionKey: "tvJ4ipFJqGfoDoCT",
 		description:   "Valid Base64 encoded input",
+		testInput: DecryptXORInputCaseStructure{
+			encryptedData: "JxknUUkDIykDIhJPMAo7IA==",
+			encryptionKey: "tvJ4ipFJqGfoDoCT",
+		},
 		testExpectedOutput: struct {
 			ResultPlaintextExpected string
 			ResultErrorExpected     string
@@ -92,7 +99,12 @@ var DecryptXORTestCases = []struct {
 	},
 	{
 		encryptedData: "InvalidBase64String", // Invalid Base64
+		encryptionKey: "tvJ4ipFJqGfoDoCT",
 		description:   "Invalid Base64 input",
+		testInput: DecryptXORInputCaseStructure{
+			encryptedData: "InvalidBase64String",
+			encryptionKey: "tvJ4ipFJqGfoDoCT",
+		},
 		testExpectedOutput: struct {
 			ResultPlaintextExpected string
 			ResultErrorExpected     string
@@ -107,7 +119,12 @@ var DecryptXORTestCases = []struct {
 	},
 	{
 		encryptedData: "", // Empty input
+		encryptionKey: "tvJ4ipFJqGfoDoCT",
 		description:   "Empty input",
+		testInput: DecryptXORInputCaseStructure{
+			encryptedData: "",
+			encryptionKey: "tvJ4ipFJqGfoDoCT",
+		},
 		testExpectedOutput: struct {
 			ResultPlaintextExpected string
 			ResultErrorExpected     string
@@ -223,41 +240,48 @@ var EncryptAESTestCases = []testCasesStructure{
 var EncryptXORTestCases = []struct {
 	description    string
 	data           string
+	encryptionkey  string
 	expectedOutput string
 }{
 	{
 		description:    "Encrypt a simple string",
 		data:           "HelloWorld",
+		encryptionkey:  "tvJ4ipFJqGfoDoCT",
 		expectedOutput: "PBMmWAYnKTgdIw==",
 	},
 	{
 		description:    "Encrypt an empty string",
 		data:           "",
+		encryptionkey:  "tvJ4ipFJqGfoDoCT",
 		expectedOutput: "",
 	},
 	{
 		description:    "Encrypt a string with special characters",
 		data:           "!@#$%^&*()",
+		encryptionkey:  "tvJ4ipFJqGfoDoCT",
 		expectedOutput: "VTZpEEwuYGBZbg==",
 	},
 	{
 		description:    "Encrypt a longer string",
 		data:           "This is a test string for XOR encryption.",
+		encryptionkey:  "tvJ4ipFJqGfoDoCT",
 		expectedOutput: "IB4jR0kZNWoQZxIKNxtjJwAEI1oOUCAlA2c+IBZPJjoXBDNEHRkpJF8=",
 	},
 	{
 		description:    "Encrypt a string containing spaces",
 		data:           "spaces are here",
+		encryptionkey:  "tvJ4ipFJqGfoDoCT",
 		expectedOutput: "BwYrVwwDZisDIkYHIR0m",
 	},
 }
 
 var SplitSamlXmlIntoPartsTestCases = []struct {
-	description   string // Description of the test case
+	description   string
 	xmlString     string
 	partLength    int
 	uuid          string
 	rcuid         string
+	testInput     SplitSamlXmlIntoPartsInputCaseStructure
 	expectedParts []string
 	expectedError string
 }{
@@ -267,6 +291,12 @@ var SplitSamlXmlIntoPartsTestCases = []struct {
 		partLength:    5,
 		uuid:          "uuid1",
 		rcuid:         "rcuid1",
+		testInput: SplitSamlXmlIntoPartsInputCaseStructure{
+			xmlString:     "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+			partLength:    5,
+			uuid:          "uuid1",
+			rcuid:         "rcuid1",
+		},
 		expectedParts: []string{"abcde", "fghij", "abcde", "fghij", "abcde", "fghij", "abcde", "fghij", "abcde", "fghij"},
 		expectedError: "",
 	},
@@ -276,6 +306,12 @@ var SplitSamlXmlIntoPartsTestCases = []struct {
 		partLength:    2,
 		uuid:          "uuid2",
 		rcuid:         "rcuid2",
+		testInput: SplitSamlXmlIntoPartsInputCaseStructure{
+			xmlString:     "abcdefghij", // 10 characters
+			partLength:    2,
+			uuid:          "uuid2",
+			rcuid:         "rcuid2",
+		},
 		expectedParts: []string{},
 		expectedError: "XML string too short to be split into 9 parts of length 2",
 	},
@@ -285,6 +321,12 @@ var SplitSamlXmlIntoPartsTestCases = []struct {
 		partLength:    10,
 		uuid:          "uuid3",
 		rcuid:         "rcuid3",
+		testInput: SplitSamlXmlIntoPartsInputCaseStructure{
+			xmlString:     "short", // 5 characters
+			partLength:    10,
+			uuid:          "uuid3",
+			rcuid:         "rcuid3",
+		},
 		expectedParts: nil,
 		expectedError: "XML string too short to be split into 9 parts of length 10",
 	},
@@ -294,6 +336,12 @@ var SplitSamlXmlIntoPartsTestCases = []struct {
 		partLength:    3,
 		uuid:          "",
 		rcuid:         "",
+		testInput: SplitSamlXmlIntoPartsInputCaseStructure{
+			xmlString:     "abcdefghijabcdefghijabcdefghij",
+			partLength:    3,
+			uuid:          "",
+			rcuid:         "",
+		},
 		expectedParts: []string{"abc", "def", "ghi", "jab", "cde", "fgh", "ija", "bcd", "efg", "hij"},
 		expectedError: "",
 	},
@@ -303,6 +351,7 @@ var ShiftSamlResponsePartsForwardTestCases = []struct {
 	description string
 	elements    []string
 	shiftAmount int
+	testInput   ShiftSamlResponsePartsForwardInputCaseStructure
 	expected    []string
 	expectError string
 }{
@@ -310,6 +359,10 @@ var ShiftSamlResponsePartsForwardTestCases = []struct {
 		description: "Valid Shift",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
 		shiftAmount: 2,
+		testInput: ShiftSamlResponsePartsForwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
+			shiftAmount: 2,
+		},
 		expected:    []string{"h", "i", "a", "b", "c", "d", "e", "f", "g", "j"},
 		expectError: "",
 	},
@@ -317,13 +370,21 @@ var ShiftSamlResponsePartsForwardTestCases = []struct {
 		description: "Zero Shift",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
 		shiftAmount: 0,
+		testInput: ShiftSamlResponsePartsForwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
+			shiftAmount: 2,
+		},
 		expected:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"}, // No change expected
 		expectError: "",
 	},
 	{
 		description: "Exceeding Shift",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
-		shiftAmount: 11,                                                         // 11 % 10 = 1
+		shiftAmount: 11,   
+		testInput: ShiftSamlResponsePartsForwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
+			shiftAmount: 11,
+		},                                                      // 11 % 10 = 1
 		expected:    []string{"h", "i", "a", "b", "c", "d", "e", "f", "g", "j"}, // Expected output after shifting
 		expectError: "",
 	},
@@ -331,6 +392,10 @@ var ShiftSamlResponsePartsForwardTestCases = []struct {
 		description: "Invalid Length",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i"}, // Only 9 elements
 		shiftAmount: 1,
+		testInput: ShiftSamlResponsePartsForwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i"}, // Only 9 elements
+			shiftAmount: 1,
+		},
 		expected:    nil,
 		expectError: "array must contain exactly 10 elements", // Expected error message
 	},
@@ -340,6 +405,7 @@ var ShiftSamlResponsePartsBackwardTestCases = []struct {
 	description string
 	elements    []string
 	shiftAmount int
+	testInput   ShiftSamlResponsePartsBackwardInputCaseStructure
 	expected    []string
 	expectError string
 }{
@@ -347,6 +413,10 @@ var ShiftSamlResponsePartsBackwardTestCases = []struct {
 		description: "Valid Shift",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
 		shiftAmount: 2,
+		testInput: ShiftSamlResponsePartsBackwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
+			shiftAmount: 2,
+		},
 		expected:    []string{"c", "d", "e", "f", "g", "h", "i", "a", "b", "j"}, // Expected output after shifting backward
 		expectError: "",
 	},
@@ -354,6 +424,10 @@ var ShiftSamlResponsePartsBackwardTestCases = []struct {
 		description: "Zero Shift",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
 		shiftAmount: 0,
+		testInput: ShiftSamlResponsePartsBackwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
+			shiftAmount: 0,
+		},
 		expected:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"}, // No change expected
 		expectError: "",
 	},
@@ -361,13 +435,21 @@ var ShiftSamlResponsePartsBackwardTestCases = []struct {
 		description: "Negative Shift",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
 		shiftAmount: -1,
+		testInput: ShiftSamlResponsePartsBackwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
+			shiftAmount: -1,
+		},
 		expected:    []string{"i", "a", "b", "c", "d", "e", "f", "g", "h", "j"}, // Expected output after shifting backward
 		expectError: "",
 	},
 	{
 		description: "Exceeding Shift",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
-		shiftAmount: 11,                                                         // 11 % 9 = 2
+		shiftAmount: 11,     
+		testInput: ShiftSamlResponsePartsBackwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"},
+			shiftAmount: 11,  
+		},                                                    // 11 % 9 = 2
 		expected:    []string{"c", "d", "e", "f", "g", "h", "i", "a", "b", "j"}, // Expected output after shifting backward
 		expectError: "",
 	},
@@ -375,6 +457,10 @@ var ShiftSamlResponsePartsBackwardTestCases = []struct {
 		description: "Invalid Length",
 		elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i"}, // Only 9 elements
 		shiftAmount: 1,
+		testInput: ShiftSamlResponsePartsBackwardInputCaseStructure{
+			elements:    []string{"a", "b", "c", "d", "e", "f", "g", "h", "i"}, // Only 9 elements
+			shiftAmount: 1,
+		},
 		expected:    nil,
 		expectError: "array must contain exactly 10 elements", // Expected error message
 	},

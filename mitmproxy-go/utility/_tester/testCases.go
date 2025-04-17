@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/google/brotli/go/cbrotli"
-	uuid "github.com/satori/go.uuid"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
@@ -24,22 +23,22 @@ import (
 var getClientIpTestCases = []testCasesStructure{
 	{
 		input: &proxy.Flow{
-			Request: &proxy.Request{ // Directly initialize the proxy.Request struct
+			Request: &proxy.Request{
 				Header: map[string][]string{"X-Forwarded-For": {"192.168.0.1"}},
 			},
 		},
 		testExpectedOutput: "192.168.0.1",
 		description:        "Should return the X-Forwarded-For IP address",
 	},
-	// {
-	// 	input: &proxy.Flow{
-	// 		Request: &proxy.Request{
-	// 			Header: map[string][]string{},
-	// 		},
-	// 	},
-	// 	testExpectedOutput: "192.168.0.2", // Replace with actual client IP logic for local connection
-	// 	description:        "Should return the local client IP when X-Forwarded-For is not available",
-	// },
+	{
+		input: &proxy.Flow{
+			Request: &proxy.Request{
+				Header: map[string][]string{"X-Forwarded-For": {"10.1.1.1"}},
+			},
+		},
+		testExpectedOutput: "10.1.1.1",
+		description:        "Should return the single X-Forwarded-For IP",
+	},
 }
 
 // Test cases for ParseCookieString function
@@ -179,86 +178,143 @@ var updateQueryParamTestCases = []struct {
 	newValue           string
 	uuid               string
 	rcuid              string
+	testInput          UpdateQueryParamInputCaseStructure
 	testExpectedOutput string
 	testExpectedStatus bool
 	description        string
 }{
 	{
-		inputEncodedStr:    "name=John&age=25",
-		key:                "name",
-		newValue:           "Alice",
-		uuid:               "123",
-		rcuid:              "456",
+		inputEncodedStr: "name=John&age=25",
+		key:             "name",
+		newValue:        "Alice",
+		uuid:            "123",
+		rcuid:           "456",
+		testInput: UpdateQueryParamInputCaseStructure{
+			inputEncodedStr: "name=John&age=25",
+			key:             "name",
+			newValue:        "Alice",
+			uuid:            "123",
+			rcuid:           "456",
+		},
 		testExpectedOutput: "name=Alice&age=25",
 		testExpectedStatus: true,
 		description:        "Should update an existing query parameter",
 	},
 	{
-		inputEncodedStr:    "user=Bob&role=admin",
-		key:                "role",
-		newValue:           "user",
-		uuid:               "789",
-		rcuid:              "101",
+		inputEncodedStr: "user=Bob&role=admin",
+		key:             "role",
+		newValue:        "user",
+		uuid:            "789",
+		rcuid:           "101",
+		testInput: UpdateQueryParamInputCaseStructure{
+			inputEncodedStr: "user=Bob&role=admin",
+			key:             "role",
+			newValue:        "user",
+			uuid:            "789",
+			rcuid:           "101",
+		},
 		testExpectedOutput: "user=Bob&role=user",
 		testExpectedStatus: true,
 		description:        "Should update an existing query parameter with new value",
 	},
 	{
-		inputEncodedStr:    "search=hello&query=world",
-		key:                "query",
-		newValue:           "universe",
-		uuid:               "102",
-		rcuid:              "103",
+		inputEncodedStr: "search=hello&query=world",
+		key:             "query",
+		newValue:        "universe",
+		uuid:            "102",
+		rcuid:           "103",
+		testInput: UpdateQueryParamInputCaseStructure{
+			inputEncodedStr: "search=hello&query=world",
+			key:             "query",
+			newValue:        "universe",
+			uuid:            "102",
+			rcuid:           "103",
+		},
 		testExpectedOutput: "search=hello&query=universe",
 		testExpectedStatus: true,
 		description:        "Should update the query parameter value when present",
 	},
 	{
-		inputEncodedStr:    "search=hello&query=world",
-		key:                "nonexistent",
-		newValue:           "value",
-		uuid:               "104",
-		rcuid:              "105",
+		inputEncodedStr: "search=hello&query=world",
+		key:             "nonexistent",
+		newValue:        "value",
+		uuid:            "104",
+		rcuid:           "105",
+		testInput: UpdateQueryParamInputCaseStructure{
+			inputEncodedStr: "search=hello&query=world",
+			key:             "nonexistent",
+			newValue:        "value",
+			uuid:            "104",
+			rcuid:           "105",
+		},
 		testExpectedOutput: "",
 		testExpectedStatus: false,
 		description:        "Should return an empty result when the key is not found",
 	},
 	{
-		inputEncodedStr:    "search=hello&query=world",
-		key:                "query",
-		newValue:           "",
-		uuid:               "106",
-		rcuid:              "107",
+		inputEncodedStr: "search=hello&query=world",
+		key:             "query",
+		newValue:        "",
+		uuid:            "106",
+		rcuid:           "107",
+		testInput: UpdateQueryParamInputCaseStructure{
+			inputEncodedStr: "search=hello&query=world",
+			key:             "query",
+			newValue:        "",
+			uuid:            "106",
+			rcuid:           "107",
+		},
 		testExpectedOutput: "search=hello&query=",
 		testExpectedStatus: true,
 		description:        "Should handle updating with an empty value",
 	},
 	{
-		inputEncodedStr:    "user=John&role=admin&uuid=abc123",
-		key:                "uuid",
-		newValue:           "def456",
-		uuid:               "108",
-		rcuid:              "109",
+		inputEncodedStr: "user=John&role=admin&uuid=abc123",
+		key:             "uuid",
+		newValue:        "def456",
+		uuid:            "108",
+		rcuid:           "109",
+		testInput: UpdateQueryParamInputCaseStructure{
+			inputEncodedStr: "user=John&role=admin&uuid=abc123",
+			key:             "uuid",
+			newValue:        "def456",
+			uuid:            "108",
+			rcuid:           "109",
+		},
 		testExpectedOutput: "user=John&role=admin&uuid=def456",
 		testExpectedStatus: true,
 		description:        "Should handle UUID as a query parameter correctly",
 	},
 	{
-		inputEncodedStr:    "",
-		key:                "key1",
-		newValue:           "value1",
-		uuid:               "110",
-		rcuid:              "111",
+		inputEncodedStr: "",
+		key:             "key1",
+		newValue:        "value1",
+		uuid:            "110",
+		rcuid:           "111",
+		testInput: UpdateQueryParamInputCaseStructure{
+			inputEncodedStr: "",
+			key:             "key1",
+			newValue:        "value1",
+			uuid:            "110",
+			rcuid:           "111",
+		},
 		testExpectedOutput: "",
 		testExpectedStatus: false,
 		description:        "Should return empty for empty query string",
 	},
 	{
-		inputEncodedStr:    "key1=value1",
-		key:                "key1",
-		newValue:           "value2",
-		uuid:               "112",
-		rcuid:              "113",
+		inputEncodedStr: "key1=value1",
+		key:             "key1",
+		newValue:        "value2",
+		uuid:            "112",
+		rcuid:           "113",
+		testInput: UpdateQueryParamInputCaseStructure{
+			inputEncodedStr: "key1=value1",
+			key:             "key1",
+			newValue:        "value2",
+			uuid:            "112",
+			rcuid:           "113",
+		},
 		testExpectedOutput: "key1=value2",
 		testExpectedStatus: true,
 		description:        "Should update a single key-value pair in query string",
@@ -271,51 +327,82 @@ var getQueryParamTestCases = []struct {
 	key                string
 	uuid               string
 	rcuid              string
+	testInput          GetQueryParamInputCaseStructure
 	testExpectedOutput string
 	testExpectedStatus bool
 	description        string
 }{
 	{
-		inputEncodedStr:    "name=John&age=25",
-		key:                "name",
-		uuid:               "123",
-		rcuid:              "456",
+		inputEncodedStr: "name=John&age=25",
+		key:             "name",
+		uuid:            "123",
+		rcuid:           "456",
+		testInput: GetQueryParamInputCaseStructure{
+			inputEncodedStr: "name=John&age=25",
+			key:             "name",
+			uuid:            "123",
+			rcuid:           "456",
+		},
 		testExpectedOutput: "John",
 		testExpectedStatus: true,
 		description:        "Should return value of existing parameter 'name'",
 	},
 	{
-		inputEncodedStr:    "user=Bob&role=admin",
-		key:                "role",
-		uuid:               "789",
-		rcuid:              "101",
+		inputEncodedStr: "user=Bob&role=admin",
+		key:             "role",
+		uuid:            "789",
+		rcuid:           "101",
+		testInput: GetQueryParamInputCaseStructure{
+			inputEncodedStr: "user=Bob&role=admin",
+			key:             "role",
+			uuid:            "789",
+			rcuid:           "101",
+		},
 		testExpectedOutput: "admin",
 		testExpectedStatus: true,
 		description:        "Should return value of existing parameter 'role'",
 	},
 	{
-		inputEncodedStr:    "search=hello&query=world",
-		key:                "query",
-		uuid:               "102",
-		rcuid:              "103",
+		inputEncodedStr: "search=hello&query=world",
+		key:             "query",
+		uuid:            "102",
+		rcuid:           "103",
+		testInput: GetQueryParamInputCaseStructure{
+			inputEncodedStr: "search=hello&query=world",
+			key:             "query",
+			uuid:            "102",
+			rcuid:           "103",
+		},
 		testExpectedOutput: "world",
 		testExpectedStatus: true,
 		description:        "Should return value of existing parameter 'query'",
 	},
 	{
-		inputEncodedStr:    "search=hello&query=world",
-		key:                "nonexistent",
-		uuid:               "104",
-		rcuid:              "105",
+		inputEncodedStr: "search=hello&query=world",
+		key:             "nonexistent",
+		uuid:            "104",
+		rcuid:           "105",
+		testInput: GetQueryParamInputCaseStructure{
+			inputEncodedStr: "search=hello&query=world",
+			key:             "nonexistent",
+			uuid:            "104",
+			rcuid:           "105",
+		},
 		testExpectedOutput: "",
 		testExpectedStatus: false,
 		description:        "Should return empty result for nonexistent parameter",
 	},
 	{
-		inputEncodedStr:    "user=John&role=admin&uuid=abc123",
-		key:                "uuid",
-		uuid:               "108",
-		rcuid:              "109",
+		inputEncodedStr: "user=John&role=admin&uuid=abc123",
+		key:             "uuid",
+		uuid:            "108",
+		rcuid:           "109",
+		testInput: GetQueryParamInputCaseStructure{
+			inputEncodedStr: "user=John&role=admin&uuid=abc123",
+			key:             "uuid",
+			uuid:            "108",
+			rcuid:           "109",
+		},
 		testExpectedOutput: "abc123",
 		testExpectedStatus: true,
 		description:        "Should return UUID parameter value correctly",
@@ -619,6 +706,7 @@ var replaceErrorContextValuesInTemplateTestCases = []struct {
 	errContextMap       map[string]string
 	uuid                string
 	rcuid               string
+	testInput           ReplaceErrorContextValuesInTemplateInputCaseStructure
 	testExpectedOutput  string
 	description         string
 }{
@@ -629,8 +717,18 @@ var replaceErrorContextValuesInTemplateTestCases = []struct {
 			"{{uuid}}":       "12345",
 			"{{rcuid}}":      "abcde",
 		},
-		uuid:               "123",
-		rcuid:              "456",
+		uuid:  "123",
+		rcuid: "456",
+		testInput: ReplaceErrorContextValuesInTemplateInputCaseStructure{
+			inputTemplateString: "Error: {{error_code}}, UUID: {{uuid}}, RCUID: {{rcuid}}",
+			errContextMap: map[string]string{
+				"{{error_code}}": "404 Not Found",
+				"{{uuid}}":       "12345",
+				"{{rcuid}}":      "abcde",
+			},
+			uuid:  "123",
+			rcuid: "456",
+		},
 		testExpectedOutput: "Error: 404 Not Found, UUID: 12345, RCUID: abcde",
 		description:        "Should replace all placeholders with corresponding values",
 	},
@@ -639,8 +737,16 @@ var replaceErrorContextValuesInTemplateTestCases = []struct {
 		errContextMap: map[string]string{
 			"{{error_code}}": "500 Internal Server Error",
 		},
-		uuid:               "123",
-		rcuid:              "456",
+		uuid:  "123",
+		rcuid: "456",
+		testInput: ReplaceErrorContextValuesInTemplateInputCaseStructure{
+			inputTemplateString: "Error: {{error_code}}, UUID: {{uuid}}, RCUID: {{rcuid}}",
+			errContextMap: map[string]string{
+				"{{error_code}}": "500 Internal Server Error",
+			},
+			uuid:  "123",
+			rcuid: "456",
+		},
 		testExpectedOutput: "Error: 500 Internal Server Error, UUID: {{uuid}}, RCUID: {{rcuid}}",
 		description:        "Should replace only the {{error_code}} placeholder",
 	},
@@ -649,16 +755,30 @@ var replaceErrorContextValuesInTemplateTestCases = []struct {
 		errContextMap:       map[string]string{},
 		uuid:                "123",
 		rcuid:               "456",
-		testExpectedOutput:  "Error: {{error_code}}, UUID: {{uuid}}, RCUID: {{rcuid}}",
-		description:         "Should return the template string unchanged when the map is empty",
+		testInput: ReplaceErrorContextValuesInTemplateInputCaseStructure{
+			inputTemplateString: "Error: {{error_code}}, UUID: {{uuid}}, RCUID: {{rcuid}}",
+			errContextMap:       map[string]string{},
+			uuid:                "123",
+			rcuid:               "456",
+		},
+		testExpectedOutput: "Error: {{error_code}}, UUID: {{uuid}}, RCUID: {{rcuid}}",
+		description:        "Should return the template string unchanged when the map is empty",
 	},
 	{
 		inputTemplateString: "",
 		errContextMap: map[string]string{
 			"{{error_code}}": "404 Not Found",
 		},
-		uuid:               "123",
-		rcuid:              "456",
+		uuid:  "123",
+		rcuid: "456",
+		testInput: ReplaceErrorContextValuesInTemplateInputCaseStructure{
+			inputTemplateString: "",
+			errContextMap: map[string]string{
+				"{{error_code}}": "404 Not Found",
+			},
+			uuid:  "123",
+			rcuid: "456",
+		},
 		testExpectedOutput: "",
 		description:        "Should return an empty string when the template string is empty",
 	},
@@ -668,8 +788,17 @@ var replaceErrorContextValuesInTemplateTestCases = []struct {
 			"{{error_code}}": "401 Unauthorized",
 			"{{uuid}}":       "98765",
 		},
-		uuid:               "123",
-		rcuid:              "456",
+		uuid:  "123",
+		rcuid: "456",
+		testInput: ReplaceErrorContextValuesInTemplateInputCaseStructure{
+			inputTemplateString: "Error: {{error_code}}, UUID: {{uuid}}",
+			errContextMap: map[string]string{
+				"{{error_code}}": "401 Unauthorized",
+				"{{uuid}}":       "98765",
+			},
+			uuid:  "123",
+			rcuid: "456",
+		},
 		testExpectedOutput: "Error: 401 Unauthorized, UUID: 98765",
 		description:        "Should replace multiple placeholders with corresponding values",
 	},
@@ -678,8 +807,16 @@ var replaceErrorContextValuesInTemplateTestCases = []struct {
 		errContextMap: map[string]string{
 			"{{error_code}}": "404 Not Found",
 		},
-		uuid:               "123",
-		rcuid:              "456",
+		uuid:  "123",
+		rcuid: "456",
+		testInput: ReplaceErrorContextValuesInTemplateInputCaseStructure{
+			inputTemplateString: "Error: {{error_code}} Error, Code: {{error_code}}",
+			errContextMap: map[string]string{
+				"{{error_code}}": "404 Not Found",
+			},
+			uuid:  "123",
+			rcuid: "456",
+		},
 		testExpectedOutput: "Error: 404 Not Found Error, Code: 404 Not Found",
 		description:        "Should replace the same placeholder multiple times in the template",
 	},
@@ -688,8 +825,16 @@ var replaceErrorContextValuesInTemplateTestCases = []struct {
 		errContextMap: map[string]string{
 			"{{error_code}}": "401 Unauthorized",
 		},
-		uuid:               "123",
-		rcuid:              "456",
+		uuid:  "123",
+		rcuid: "456",
+		testInput: ReplaceErrorContextValuesInTemplateInputCaseStructure{
+			inputTemplateString: "Error: {{error_code}}, UUID: {{uuid}}, RCUID: {{rcuid}}",
+			errContextMap: map[string]string{
+				"{{error_code}}": "401 Unauthorized",
+			},
+			uuid:  "123",
+			rcuid: "456",
+		},
 		testExpectedOutput: "Error: 401 Unauthorized, UUID: {{uuid}}, RCUID: {{rcuid}}",
 		description:        "Should replace {{error_code}} and leave other placeholders unchanged",
 	},
@@ -721,10 +866,11 @@ func base64Encode(data []byte) []byte {
 var decodeResponseBodyTestCases = []struct {
 	flow               *proxy.Flow
 	headerInfo         *serviceModels.HeaderInfo
-	testExpectedOutput []byte
-	description        string
 	uuid               string
 	rcuid              string
+	testInput          DecodeResponseBodyInputCaseStructure
+	testExpectedOutput []byte
+	description        string
 }{
 	{
 		flow: &proxy.Flow{
@@ -744,10 +890,32 @@ var decodeResponseBodyTestCases = []struct {
 		headerInfo: &serviceModels.HeaderInfo{
 			ContentEncoding: "br",
 		},
+		uuid:  "test-uuid",
+		rcuid: "test-rcuid",
+
+		testInput: DecodeResponseBodyInputCaseStructure{
+			flow: &proxy.Flow{
+				Response: &proxy.Response{
+					Body: func() []byte {
+						var buf bytes.Buffer
+						writer := cbrotli.NewWriter(&buf, cbrotli.WriterOptions{Quality: 11})
+						writer.Write([]byte("test"))
+						writer.Close()
+						return buf.Bytes()
+					}(),
+					Header: map[string][]string{
+						"Content-Encoding": {"br"},
+					},
+				},
+			},
+			headerInfo: &serviceModels.HeaderInfo{
+				ContentEncoding: "br",
+			},
+			uuid:  "test-uuid",
+			rcuid: "test-rcuid",
+		},
 		testExpectedOutput: []byte("test"),
 		description:        "Test Brotli Encoding Decompression",
-		uuid:               uuid.NewV4().String(),
-		rcuid:              "test-rcuid",
 	},
 	{
 		// Test Case 2: GZIP Encoding (unchanged)
@@ -768,10 +936,32 @@ var decodeResponseBodyTestCases = []struct {
 		headerInfo: &serviceModels.HeaderInfo{
 			ContentEncoding: "gzip",
 		},
+		uuid:  "test-uuid",
+		rcuid: "test-rcuid",
+
+		testInput: DecodeResponseBodyInputCaseStructure{
+			flow: &proxy.Flow{
+				Response: &proxy.Response{
+					Body: func() []byte {
+						var buf bytes.Buffer
+						gzipWriter := gzip.NewWriter(&buf)
+						gzipWriter.Write([]byte("test"))
+						gzipWriter.Close()
+						return buf.Bytes()
+					}(),
+					Header: map[string][]string{
+						"Content-Encoding": {"gzip"},
+					},
+				},
+			},
+			headerInfo: &serviceModels.HeaderInfo{
+				ContentEncoding: "gzip",
+			},
+			uuid:  "test-uuid",
+			rcuid: "test-rcuid",
+		},
 		testExpectedOutput: []byte("test"),
 		description:        "Test GZIP Encoding Decompression",
-		uuid:               uuid.NewV4().String(),
-		rcuid:              "test-rcuid",
 	},
 	{
 		// Test Case 3: No Compression (unchanged)
@@ -786,10 +976,26 @@ var decodeResponseBodyTestCases = []struct {
 		headerInfo: &serviceModels.HeaderInfo{
 			ContentEncoding: "",
 		},
+		uuid:  "test-uuid",
+		rcuid: "test-rcuid",
+
+		testInput: DecodeResponseBodyInputCaseStructure{
+			flow: &proxy.Flow{
+				Response: &proxy.Response{
+					Body: []byte("plain response body"),
+					Header: map[string][]string{
+						"Content-Encoding": {""},
+					},
+				},
+			},
+			headerInfo: &serviceModels.HeaderInfo{
+				ContentEncoding: "",
+			},
+			uuid:  "test-uuid",
+			rcuid: "test-rcuid",
+		},
 		testExpectedOutput: []byte("plain response body"),
 		description:        "Test No Compression",
-		uuid:               uuid.NewV4().String(),
-		rcuid:              "test-rcuid",
 	},
 }
 
@@ -833,16 +1039,24 @@ var reEncodeResponseBodyTestCases = []struct {
 	headerInfo            *serviceModels.HeaderInfo
 	uuid                  string
 	rcuid                 string
+	testInput             ReEncodeResponseBodyInputCaseStructure
 	testExpectedOutput    []byte
 	expectedErrorOccurred bool
 }{
 	{
-		description:           "Valid Brotli Encoding",
-		flow:                  &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
-		responseBytes:         []byte("Hello, World!"),
-		headerInfo:            &serviceModels.HeaderInfo{ContentEncoding: "br", ContentLength: new(int64)},
-		uuid:                  "test-uuid-1",
-		rcuid:                 "test-rcuid-1",
+		description:   "Valid Brotli Encoding",
+		flow:          &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
+		responseBytes: []byte("Hello, World!"),
+		headerInfo:    &serviceModels.HeaderInfo{ContentEncoding: "br", ContentLength: new(int64)},
+		uuid:          "test-uuid-1",
+		rcuid:         "test-rcuid-1",
+		testInput: ReEncodeResponseBodyInputCaseStructure{
+			flow:          &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
+			responseBytes: []byte("Hello, World!"),
+			headerInfo:    &serviceModels.HeaderInfo{ContentEncoding: "br", ContentLength: new(int64)},
+			uuid:          "test-uuid-1",
+			rcuid:         "test-rcuid-1",
+		},
 		testExpectedOutput:    mustEncode([]byte("Hello, World!")), // Mock Brotli output
 		expectedErrorOccurred: false,
 	},
@@ -853,16 +1067,30 @@ var reEncodeResponseBodyTestCases = []struct {
 	// 	headerInfo:            &serviceModels.HeaderInfo{ContentEncoding: "gzip", ContentLength: new(int64)},
 	// 	uuid:                  "test-uuid-2", // Use UUID to trigger error simulation in the function
 	// 	rcuid:                 "test-rcuid-2",
+	// 	testInput: ReEncodeResponseBodyInputCaseStructure{
+	// 		flow:                  &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
+	// 		responseBytes:         []byte("Data"),
+	// 		headerInfo:            &serviceModels.HeaderInfo{ContentEncoding: "gzip", ContentLength: new(int64)},
+	// 		uuid:                  "test-uuid-2", // Use UUID to trigger error simulation in the function
+	// 		rcuid:                 "test-rcuid-2",
+	// 	},
 	// 	testExpectedOutput:    []byte("Data"), // Simulated error should produce nil output
 	// 	expectedErrorOccurred: false,
 	// },
 	{
-		description:           "No Encoding Required",
-		flow:                  &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
-		responseBytes:         []byte("No Encoding"),
-		headerInfo:            &serviceModels.HeaderInfo{ContentEncoding: "", ContentLength: new(int64)},
-		uuid:                  "test-uuid-3",
-		rcuid:                 "test-rcuid-3",
+		description:   "No Encoding Required",
+		flow:          &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
+		responseBytes: []byte("No Encoding"),
+		headerInfo:    &serviceModels.HeaderInfo{ContentEncoding: "", ContentLength: new(int64)},
+		uuid:          "test-uuid-3",
+		rcuid:         "test-rcuid-3",
+		testInput: ReEncodeResponseBodyInputCaseStructure{
+			flow:          &proxy.Flow{Response: &proxy.Response{Header: make(http.Header)}},
+			responseBytes: []byte("No Encoding"),
+			headerInfo:    &serviceModels.HeaderInfo{ContentEncoding: "", ContentLength: new(int64)},
+			uuid:          "test-uuid-3",
+			rcuid:         "test-rcuid-3",
+		},
 		testExpectedOutput:    []byte("No Encoding"), // No transformation
 		expectedErrorOccurred: false,
 	},
@@ -1054,9 +1282,10 @@ var UpdateContentLengthTestCases = []struct {
 	description        string
 	flow               *proxy.Flow
 	contentLength      *int64
-	testExpectedOutput string
 	uuid               string
 	rcuid              string
+	testInput          UpdateContentLengthInputCaseStructure
+	testExpectedOutput string
 }{
 	{
 		description: "contentLength is greater than 0",
@@ -1065,10 +1294,20 @@ var UpdateContentLengthTestCases = []struct {
 				Header: http.Header{},
 			},
 		},
-		contentLength:      int64Ptr(1234),
+		contentLength: int64Ptr(1234),
+		uuid:          "test-uuid-1",
+		rcuid:         "test-rcuid-1",
+		testInput: UpdateContentLengthInputCaseStructure{
+			flow: &proxy.Flow{
+				Response: &proxy.Response{
+					Header: http.Header{},
+				},
+			},
+			contentLength: int64Ptr(1234),
+			uuid:          "test-uuid-1",
+			rcuid:         "test-rcuid-1",
+		},
 		testExpectedOutput: "1234",
-		uuid:               "test-uuid-1",
-		rcuid:              "test-rcuid-1",
 	},
 	{
 		description: "contentLength is 0",
@@ -1077,10 +1316,20 @@ var UpdateContentLengthTestCases = []struct {
 				Header: http.Header{},
 			},
 		},
-		contentLength:      int64Ptr(0),
+		contentLength: int64Ptr(0),
+		uuid:          "test-uuid-2",
+		rcuid:         "test-rcuid-2",
+		testInput: UpdateContentLengthInputCaseStructure{
+			flow: &proxy.Flow{
+				Response: &proxy.Response{
+					Header: http.Header{},
+				},
+			},
+			contentLength: int64Ptr(0),
+			uuid:          "test-uuid-2",
+			rcuid:         "test-rcuid-2",
+		},
 		testExpectedOutput: "",
-		uuid:               "test-uuid-2",
-		rcuid:              "test-rcuid-2",
 	},
 	{
 		description: "contentLength is negative",
@@ -1089,10 +1338,20 @@ var UpdateContentLengthTestCases = []struct {
 				Header: http.Header{},
 			},
 		},
-		contentLength:      int64Ptr(-1),
+		contentLength: int64Ptr(-1),
+		uuid:          "test-uuid-3",
+		rcuid:         "test-rcuid-3",
+		testInput: UpdateContentLengthInputCaseStructure{
+			flow: &proxy.Flow{
+				Response: &proxy.Response{
+					Header: http.Header{},
+				},
+			},
+			contentLength: int64Ptr(-1),
+			uuid:          "test-uuid-3",
+			rcuid:         "test-rcuid-3",
+		},
 		testExpectedOutput: "",
-		uuid:               "test-uuid-3",
-		rcuid:              "test-rcuid-3",
 	},
 	{
 		description: "contentLength is set, but flow header already has a content-length",
@@ -1103,22 +1362,44 @@ var UpdateContentLengthTestCases = []struct {
 				},
 			},
 		},
-		contentLength:      int64Ptr(1234),
+		contentLength: int64Ptr(1234),
+		uuid:          "test-uuid-4",
+		rcuid:         "test-rcuid-4",
+		testInput: UpdateContentLengthInputCaseStructure{
+			flow: &proxy.Flow{
+				Response: &proxy.Response{
+					Header: http.Header{
+						"Content-Length": []string{"5000"},
+					},
+				},
+			},
+			contentLength: int64Ptr(1234),
+			uuid:          "test-uuid-4",
+			rcuid:         "test-rcuid-4",
+		},
 		testExpectedOutput: "1234", // It should overwrite the existing header value
-		uuid:               "test-uuid-4",
-		rcuid:              "test-rcuid-4",
 	},
 	{
 		description: "contentLength is set with an empty response header",
 		flow: &proxy.Flow{
 			Response: &proxy.Response{
-				Header: http.Header{}, // No Content-Length initially
+				Header: http.Header{},
 			},
 		},
-		contentLength:      int64Ptr(4321),
+		contentLength: int64Ptr(4321),
+		uuid:          "test-uuid-5",
+		rcuid:         "test-rcuid-5",
+		testInput: UpdateContentLengthInputCaseStructure{
+			flow: &proxy.Flow{
+				Response: &proxy.Response{
+					Header: http.Header{},
+				},
+			},
+			contentLength: int64Ptr(4321),
+			uuid:          "test-uuid-5",
+			rcuid:         "test-rcuid-5",
+		},
 		testExpectedOutput: "4321", // The Content-Length header should be set to the value
-		uuid:               "test-uuid-5",
-		rcuid:              "test-rcuid-5",
 	},
 }
 
@@ -1127,50 +1408,79 @@ var UpdateResponseBodyTestCases = []struct {
 	flow                  *proxy.Flow
 	encodedBytes          []byte
 	contentLength         *int64
-	expectedBody          []byte
-	expectedContentLength int64
 	uuid                  string
 	rcuid                 string
+	testInput             UpdateResponseBodyInputCaseStructure
+	expectedBody          []byte
+	expectedContentLength int64
 }{
 	{
-		description:           "Valid Content",
-		flow:                  &proxy.Flow{Response: &proxy.Response{}},
-		encodedBytes:          []byte("Hello, World!"),
-		contentLength:         new(int64),
+		description:   "Valid Content",
+		flow:          &proxy.Flow{Response: &proxy.Response{}},
+		encodedBytes:  []byte("Hello, World!"),
+		contentLength: new(int64),
+		uuid:          "test-uuid-1",
+		rcuid:         "test-rcuid-1",
+		testInput: UpdateResponseBodyInputCaseStructure{
+			flow:          &proxy.Flow{Response: &proxy.Response{}},
+			encodedBytes:  []byte("Hello, World!"),
+			contentLength: new(int64),
+			uuid:          "test-uuid-1",
+			rcuid:         "test-rcuid-1",
+		},
 		expectedBody:          []byte("Hello, World!"),
 		expectedContentLength: 13,
-		uuid:                  "test-uuid-1",
-		rcuid:                 "test-rcuid-1",
 	},
 	{
-		description:           "Empty Content",
-		flow:                  &proxy.Flow{Response: &proxy.Response{}},
-		encodedBytes:          []byte(""),
-		contentLength:         new(int64),
+		description:   "Empty Content",
+		flow:          &proxy.Flow{Response: &proxy.Response{}},
+		encodedBytes:  []byte(""),
+		contentLength: new(int64),
+		uuid:          "test-uuid-2",
+		rcuid:         "test-rcuid-2",
+		testInput: UpdateResponseBodyInputCaseStructure{
+			flow:          &proxy.Flow{Response: &proxy.Response{}},
+			encodedBytes:  []byte(""),
+			contentLength: new(int64),
+			uuid:          "test-uuid-2",
+			rcuid:         "test-rcuid-2",
+		},
 		expectedBody:          []byte(""),
 		expectedContentLength: 0,
-		uuid:                  "test-uuid-2",
-		rcuid:                 "test-rcuid-2",
 	},
 	{
-		description:           "Content with Special Characters",
-		flow:                  &proxy.Flow{Response: &proxy.Response{}},
-		encodedBytes:          []byte("\x00\x01\x02\x03"),
-		contentLength:         new(int64),
+		description:   "Content with Special Characters",
+		flow:          &proxy.Flow{Response: &proxy.Response{}},
+		encodedBytes:  []byte("\x00\x01\x02\x03"),
+		contentLength: new(int64),
+		uuid:          "test-uuid-3",
+		rcuid:         "test-rcuid-3",
+		testInput: UpdateResponseBodyInputCaseStructure{
+			flow:          &proxy.Flow{Response: &proxy.Response{}},
+			encodedBytes:  []byte("\x00\x01\x02\x03"),
+			contentLength: new(int64),
+			uuid:          "test-uuid-3",
+			rcuid:         "test-rcuid-3",
+		},
 		expectedBody:          []byte("\x00\x01\x02\x03"),
 		expectedContentLength: 4,
-		uuid:                  "test-uuid-3",
-		rcuid:                 "test-rcuid-3",
 	},
 	{
-		description:           "Large Content",
-		flow:                  &proxy.Flow{Response: &proxy.Response{}},
-		encodedBytes:          []byte(strings.Repeat("A", 1024)), // 1 KB of 'A'
-		contentLength:         new(int64),
+		description:   "Large Content",
+		flow:          &proxy.Flow{Response: &proxy.Response{}},
+		encodedBytes:  []byte(strings.Repeat("A", 1024)), // 1 KB of 'A'
+		contentLength: new(int64),
+		uuid:          "test-uuid-4",
+		rcuid:         "test-rcuid-4",
+		testInput: UpdateResponseBodyInputCaseStructure{
+			flow:          &proxy.Flow{Response: &proxy.Response{}},
+			encodedBytes:  []byte(strings.Repeat("A", 1024)), // 1 KB of 'A'
+			contentLength: new(int64),
+			uuid:          "test-uuid-4",
+			rcuid:         "test-rcuid-4",
+		},
 		expectedBody:          []byte(strings.Repeat("A", 1024)),
 		expectedContentLength: 1024,
-		uuid:                  "test-uuid-4",
-		rcuid:                 "test-rcuid-4",
 	},
 }
 

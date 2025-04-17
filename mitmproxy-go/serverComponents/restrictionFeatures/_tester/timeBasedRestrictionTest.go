@@ -26,10 +26,10 @@ func TimeBasedRestrictionTester() unitTestUtility.TestResult {
 		if expectedResult == receivedResultFormatted {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameTimeBasedRestriction+fmt.Sprintf("%d", i+1), Pass, TimeBasedRestrictionHandlerTestCases[i].description, PackageNameTimeBasedRestriction, FilePathTimeBasedRestriction, FunctionNameTimeBasedRestrictionHandler, expectedResult, receivedResultFormatted)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameTimeBasedRestriction+fmt.Sprintf("%d", i+1), Pass, TimeBasedRestrictionHandlerTestCases[i].description, PackageNameTimeBasedRestriction, FilePathTimeBasedRestriction, FunctionNameTimeBasedRestrictionHandler, TimeBasedRestrictionHandlerTestCases[i].testInput, expectedResult, receivedResultFormatted)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameTimeBasedRestriction+fmt.Sprintf("%d", i+1), Fail, TimeBasedRestrictionHandlerTestCases[i].description, PackageNameTimeBasedRestriction, FilePathTimeBasedRestriction, FunctionNameTimeBasedRestrictionHandler, expectedResult, receivedResultFormatted)
+			unitTestUtility.WriteFailedTestCasesOutput(NameTimeBasedRestriction+fmt.Sprintf("%d", i+1), Fail, TimeBasedRestrictionHandlerTestCases[i].description, PackageNameTimeBasedRestriction, FilePathTimeBasedRestriction, FunctionNameTimeBasedRestrictionHandler, TimeBasedRestrictionHandlerTestCases[i].testInput, expectedResult, receivedResultFormatted)
 			failedCaseCount += 1
 		}
 	}

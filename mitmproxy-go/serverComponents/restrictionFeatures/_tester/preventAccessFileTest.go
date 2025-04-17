@@ -28,10 +28,10 @@ func PreventAccessFilesTester() unitTestUtility.TestResult {
 		if testReceivedOutput == PreventAccessFileTestCases[i].testExpectedOutput {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NamePreventAccessFiles+fmt.Sprintf("%d", i+1), Pass, PreventAccessFileTestCases[i].description, PackageNamePreventAccessFiles, FilePathPreventAccessFiles, FunctionNamePreventExportAndDownload, PreventAccessFileTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NamePreventAccessFiles+fmt.Sprintf("%d", i+1), Pass, PreventAccessFileTestCases[i].description, PackageNamePreventAccessFiles, FilePathPreventAccessFiles, FunctionNamePreventExportAndDownload, PreventAccessFileTestCases[i].testInput, PreventAccessFileTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NamePreventAccessFiles+fmt.Sprintf("%d", i+1), Fail, PreventAccessFileTestCases[i].description, PackageNamePreventAccessFiles, FilePathPreventAccessFiles, FunctionNamePreventExportAndDownload, PreventAccessFileTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NamePreventAccessFiles+fmt.Sprintf("%d", i+1), Fail, PreventAccessFileTestCases[i].description, PackageNamePreventAccessFiles, FilePathPreventAccessFiles, FunctionNamePreventExportAndDownload, PreventAccessFileTestCases[i].testInput, PreventAccessFileTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}

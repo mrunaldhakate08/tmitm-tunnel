@@ -67,6 +67,26 @@ type testCasesStructure struct {
 	testReceivedOutput TestResultReceivedStructure
 }
 
+type ShiftSamlResponsePartsBackwardInputCaseStructure struct {
+	elements    []string
+	shiftAmount int
+}
+
+type ShiftSamlResponsePartsForwardInputCaseStructure struct {
+	elements    []string
+	shiftAmount int
+}
+
+type SplitSamlXmlIntoPartsInputCaseStructure struct {
+	xmlString     string
+	partLength    int
+	uuid          string
+	rcuid         string
+}
+type DecryptXORInputCaseStructure struct {
+	encryptedData      string
+	encryptionKey	   string
+}
 func init() {
 
 	testResult := encryptionAlgorithimTester()

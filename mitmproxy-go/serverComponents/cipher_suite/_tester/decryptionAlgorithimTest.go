@@ -24,16 +24,16 @@ func decryptionAlgorithimTester() unitTestUtility.TestResult {
 		if DecryptAESTestCases[i].testExpectedOutput.ResultPlaintextExpected == DecryptAESTestCases[i].testReceivedOutput.ResultPlaintextReceived && DecryptAESTestCases[i].testExpectedOutput.ResultErrorExpected == DecryptAESTestCases[i].testReceivedOutput.ResultErrorReceived {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameDecryption+fmt.Sprintf("%d", i+1), Pass, DecryptAESTestCases[i].description, PackageName, FilePathDecryption, FunctionNameDecryption, DecryptAESTestCases[i].testExpectedOutput, DecryptAESTestCases[i].testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameDecryption+fmt.Sprintf("%d", i+1), Pass, DecryptAESTestCases[i].description, PackageName, FilePathDecryption, FunctionNameDecryption, DecryptAESTestCases[i].testInput, DecryptAESTestCases[i].testExpectedOutput, DecryptAESTestCases[i].testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameDecryption+fmt.Sprintf("%d", i+1), Fail, DecryptAESTestCases[i].description, PackageName, FilePathDecryption, FunctionNameDecryption, DecryptAESTestCases[i].testExpectedOutput, DecryptAESTestCases[i].testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameDecryption+fmt.Sprintf("%d", i+1), Fail, DecryptAESTestCases[i].description, PackageName, FilePathDecryption, FunctionNameDecryption, DecryptAESTestCases[i].testInput, DecryptAESTestCases[i].testExpectedOutput, DecryptAESTestCases[i].testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
 
 	for i := 0; i < len(DecryptXORTestCases); i++ {
-		resultPlainText, err := cipher_suite.DecryptXOR(DecryptXORTestCases[i].encryptedData)
+		resultPlainText, err := cipher_suite.DecryptXOR(DecryptXORTestCases[i].encryptedData, DecryptXORTestCases[i].encryptionKey)
 
 		DecryptXORTestCases[i].testReceivedOutput.ResultPlaintextReceived = resultPlainText
 		DecryptXORTestCases[i].testReceivedOutput.ResultErrorReceived = isError(err)
@@ -42,10 +42,10 @@ func decryptionAlgorithimTester() unitTestUtility.TestResult {
 			DecryptXORTestCases[i].testExpectedOutput.ResultErrorExpected == DecryptXORTestCases[i].testReceivedOutput.ResultErrorReceived {
 			passedCaseCount++
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameDecryption+fmt.Sprintf("%d", i+1), Pass, DecryptXORTestCases[i].description, PackageName, FilePathDecryption, FunctionNameDecryptXOR, DecryptXORTestCases[i].testExpectedOutput, DecryptXORTestCases[i].testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameDecryption+fmt.Sprintf("%d", i+1), Pass, DecryptXORTestCases[i].description, PackageName, FilePathDecryption, FunctionNameDecryptXOR, DecryptXORTestCases[i].testInput, DecryptXORTestCases[i].testExpectedOutput, DecryptXORTestCases[i].testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameDecryption+fmt.Sprintf("%d", i+1), Fail, DecryptXORTestCases[i].description, PackageName, FilePathDecryption, FunctionNameDecryptXOR, DecryptXORTestCases[i].testExpectedOutput, DecryptXORTestCases[i].testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameDecryption+fmt.Sprintf("%d", i+1), Fail, DecryptXORTestCases[i].description, PackageName, FilePathDecryption, FunctionNameDecryptXOR, DecryptXORTestCases[i].testInput, DecryptXORTestCases[i].testExpectedOutput, DecryptXORTestCases[i].testReceivedOutput)
 			failedCaseCount++
 		}
 	}

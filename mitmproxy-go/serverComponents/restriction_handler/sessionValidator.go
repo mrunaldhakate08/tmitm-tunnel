@@ -15,6 +15,22 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 		return true
 	}
 
+	groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
+	filter := bson.M{
+		"group_id": groupId,
+		"key":      parsedToken.AuthKey,
+		"users": bson.M{
+			"$elemMatch": bson.M{
+				"uuid_key": parsedToken.UserKey,
+				"sessions": bson.M{
+					"$elemMatch": bson.M{
+						"session_key": parsedToken.SessionKey,
+					},
+				},
+			},
+		},
+	}
+
 	switch parsedToken.CasbApplication {
 
 	case "shopify":
@@ -32,38 +48,42 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 				}
 
 			}
-			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data, _ := mongoDbQueries.MongoFindOneWithProjection(shopifyColletionName, bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection(shopifyColletionName, filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "shopify_plus":
 		{
-			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("shopifyplussessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("shopifyplussessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "office365":
 		{
-			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("office365sessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("office365sessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "google":
 		{
-			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("googlesessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("googlesessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "atlassian":
 		{
-			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("atlassiansessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("atlassiansessions", filter, bson.M{"users.sessions.$": 1})
+			return data != nil
+		}
+	case "slack":
+		{
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	case "github":
 		{
-			groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", bson.M{"group_id": groupId, "key": parsedToken.AuthKey, "users.uuid_key": parsedToken.UserKey}, bson.M{})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", filter, bson.M{"users.sessions.$": 1})
+			return data != nil
+		}
+	case "asana":
+		{
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("asanasessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil
 		}
 	default:

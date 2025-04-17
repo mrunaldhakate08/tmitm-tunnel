@@ -90,11 +90,11 @@ func CountryBasedRestrictionTester() unitTestUtility.TestResult {
 		if result == testCase.expectedOutput && evalLocation == testCase.expectedLocation {
 			passedCaseCount++
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameCountryBasedRestriction+fmt.Sprintf("%d", i+1), Pass, testCase.description, PackageNameCountryBasedRestriction, FilePathCountryBasedRestriction, FuntionNameEvaluateRestriction, testCase.expectedOutput, result)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameCountryBasedRestriction+fmt.Sprintf("%d", i+1), Pass, testCase.description, PackageNameCountryBasedRestriction, FilePathCountryBasedRestriction, FuntionNameEvaluateRestriction, testCase.testInput, testCase.expectedOutput, result)
 		} else {
 			failedCaseCount++
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameCountryBasedRestriction+fmt.Sprintf("%d", i+1), Fail, testCase.description, PackageNameCountryBasedRestriction, FilePathCountryBasedRestriction, FuntionNameEvaluateRestriction, testCase.expectedOutput, result)
+			unitTestUtility.WriteFailedTestCasesOutput(NameCountryBasedRestriction+fmt.Sprintf("%d", i+1), Fail, testCase.description, PackageNameCountryBasedRestriction, FilePathCountryBasedRestriction, FuntionNameEvaluateRestriction, testCase.testInput, testCase.expectedOutput, result)
 		}
 	}
 

@@ -2,13 +2,14 @@ package main
 
 import (
 	"fmt"
-	"mitmproxy-go/unitTestUtility"
 
 	cipherSuiteTest "mitmproxy-go/serverComponents/cipher_suite/_tester"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations/_tester"
 	restrictionFeatures "mitmproxy-go/serverComponents/restrictionFeatures/_tester"
 	utilityTest "mitmproxy-go/utility/_tester"
 	httpUtilityTest "mitmproxy-go/utility/httpUtility/_tester"
+	"mitmproxy-go/applications/slack/_tester"
+	"mitmproxy-go/unitTestUtility"
 	"os"
 )
 
@@ -17,23 +18,12 @@ func GenerateUnitTestResult() {
 	netPassCount := 0
 
 	testResults := map[string]unitTestUtility.TestResult{
-		`Dynamic Request Configurations`: {FailedScore: utilityTest.CasesFailed, PassedScore: utilityTest.CasesPassed},
-	}
-
-	testResults = map[string]unitTestUtility.TestResult{
-		`Dynamic Request Configurations`: {FailedScore: httpUtilityTest.CasesFailed, PassedScore: httpUtilityTest.CasesPassed},
-	}
-
-	testResults = map[string]unitTestUtility.TestResult{
-		`Dynamic Request Configurations`: {FailedScore: cipherSuiteTest.CasesFailed, PassedScore: cipherSuiteTest.CasesPassed},
-	}
-
-	testResults = map[string]unitTestUtility.TestResult{
-		`Dynamic Request Configurations`: {FailedScore: jwtOperations.CasesFailed, PassedScore: jwtOperations.CasesPassed},
-	}
-
-	testResults = map[string]unitTestUtility.TestResult{
-		`Dynamic Request Configurations`: {FailedScore: restrictionFeatures.CasesFailed, PassedScore: restrictionFeatures.CasesPassed},
+		`Slack`: {FailedScore: _tester.CasesFailed, PassedScore: _tester.CasesPassed},
+		`Utility Test`: {FailedScore: utilityTest.CasesFailed, PassedScore: utilityTest.CasesPassed},
+		`Http Utility Test`: {FailedScore: httpUtilityTest.CasesFailed, PassedScore: httpUtilityTest.CasesPassed},
+		`Cipher Utility Test`: {FailedScore: cipherSuiteTest.CasesFailed, PassedScore: cipherSuiteTest.CasesPassed},
+		`Jwt Utility Test`: {FailedScore: jwtOperations.CasesFailed, PassedScore: jwtOperations.CasesPassed},
+		`Restriction Feature Test`: {FailedScore: restrictionFeatures.CasesFailed, PassedScore: restrictionFeatures.CasesPassed},
 	}
 
 	for _, value := range testResults {

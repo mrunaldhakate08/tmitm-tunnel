@@ -24,10 +24,10 @@ func utilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForUtility(getClientIpTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, getClientIpTestCases[i].description, PackageName, FilePath, FunctionNameGetClientIp, getClientIpTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, getClientIpTestCases[i].description, PackageName, FilePath, FunctionNameGetClientIp, getClientIpTestCases[i].input, getClientIpTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, getClientIpTestCases[i].description, PackageName, FilePath, FunctionNameGetClientIp, getClientIpTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, getClientIpTestCases[i].description, PackageName, FilePath, FunctionNameGetClientIp, getClientIpTestCases[i].input, getClientIpTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -39,14 +39,14 @@ func utilityTester() unitTestUtility.TestResult {
 		if testReceivedOutput == nil && parseCookieStringTestCases[i].testExpectedOutput == nil {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, parseCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameParseCookieString, parseCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, parseCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameParseCookieString, parseCookieStringTestCases[i].input, parseCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else if validateTestResultsForUtility(parseCookieStringTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, parseCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameParseCookieString, parseCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, parseCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameParseCookieString, parseCookieStringTestCases[i].input, parseCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, parseCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameParseCookieString, parseCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, parseCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameParseCookieString, parseCookieStringTestCases[i].input, parseCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -58,10 +58,10 @@ func utilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForUtility(buildCookieStringTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, buildCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameBuildCookieString, buildCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, buildCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameBuildCookieString, buildCookieStringTestCases[i].input, buildCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, buildCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameBuildCookieString, buildCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, buildCookieStringTestCases[i].description, PackageName, FilePath, FunctionNameBuildCookieString, buildCookieStringTestCases[i].input, buildCookieStringTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 
@@ -74,10 +74,10 @@ func utilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForUtility(convertStringToObjectIdTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, convertStringToObjectIdTestCases[i].description, PackageName, FilePath, FunctionNameConvertStringToObjectId, convertStringToObjectIdTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, convertStringToObjectIdTestCases[i].description, PackageName, FilePath, FunctionNameConvertStringToObjectId, convertStringToObjectIdTestCases[i].input, convertStringToObjectIdTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, convertStringToObjectIdTestCases[i].description, PackageName, FilePath, FunctionNameConvertStringToObjectId, convertStringToObjectIdTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, convertStringToObjectIdTestCases[i].description, PackageName, FilePath, FunctionNameConvertStringToObjectId, convertStringToObjectIdTestCases[i].input, convertStringToObjectIdTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 
@@ -95,7 +95,7 @@ func utilityTester() unitTestUtility.TestResult {
 		if success && validateTestResultsForUtility(expectedSorted, receivedSorted) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, updateQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameUpdateQueryParam, updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, updateQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameUpdateQueryParam, updateQueryParamTestCases[i].testInput, updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			// Handle the case where the update fails (nil or empty string is returned)
 			// We expect success to be false for certain cases like invalid query, key not found, etc.
@@ -104,17 +104,17 @@ func utilityTester() unitTestUtility.TestResult {
 				if validateTestResultsForUtility(updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput) {
 					passedCaseCount += 1
 					unitTestUtility.DisplayTestCaseResult(true, i+1)
-					unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, updateQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameUpdateQueryParam, updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
+					unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, updateQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameUpdateQueryParam, updateQueryParamTestCases[i].testInput, updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
 				} else {
 					failedCaseCount += 1
 					unitTestUtility.DisplayTestCaseResult(false, i+1)
-					unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, updateQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameUpdateQueryParam, updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
+					unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, updateQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameUpdateQueryParam, updateQueryParamTestCases[i].testInput, updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
 				}
 			} else {
 				// If the output is not empty and success is true, it's a valid case
 				failedCaseCount += 1
 				unitTestUtility.DisplayTestCaseResult(false, i+1)
-				unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, updateQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameUpdateQueryParam, updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
+				unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, updateQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameUpdateQueryParam, updateQueryParamTestCases[i].testInput, updateQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
 			}
 		}
 	}
@@ -130,10 +130,10 @@ func utilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForUtility(getQueryParamTestCases[i].testExpectedOutput, testReceivedOutput) && getQueryParamTestCases[i].testExpectedStatus == testReceivedStatus {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, getQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameGetQueryParam, getQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, getQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameGetQueryParam, getQueryParamTestCases[i].testInput, getQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, getQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameGetQueryParam, getQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, getQueryParamTestCases[i].description, PackageName, FilePath, FunctionNameGetQueryParam, getQueryParamTestCases[i].testInput, getQueryParamTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -145,10 +145,10 @@ func utilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForUtility(convertToShopifyNonPlusProxyTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, convertToShopifyNonPlusProxyTestCases[i].description, PackageName, FilePath, FunctionNameConvertToShopifyNonPlusProxiesStruct, convertToShopifyNonPlusProxyTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, convertToShopifyNonPlusProxyTestCases[i].description, PackageName, FilePath, FunctionNameConvertToShopifyNonPlusProxiesStruct, convertStringToObjectIdTestCases[i].input, convertToShopifyNonPlusProxyTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, convertToShopifyNonPlusProxyTestCases[i].description, PackageName, FilePath, FunctionNameConvertToShopifyNonPlusProxiesStruct, convertToShopifyNonPlusProxyTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, convertToShopifyNonPlusProxyTestCases[i].description, PackageName, FilePath, FunctionNameConvertToShopifyNonPlusProxiesStruct, convertStringToObjectIdTestCases[i].input, convertToShopifyNonPlusProxyTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -160,10 +160,10 @@ func utilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForUtility(convertToCustomerStructTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, convertToCustomerStructTestCases[i].description, PackageName, FilePath, FunctionNameConvertToCustomerStruct, convertToCustomerStructTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, convertToCustomerStructTestCases[i].description, PackageName, FilePath, FunctionNameConvertToCustomerStruct, convertToCustomerStructTestCases[i].inputBSONData, convertToCustomerStructTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, convertToCustomerStructTestCases[i].description, PackageName, FilePath, FunctionNameConvertToCustomerStruct, convertToCustomerStructTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, convertToCustomerStructTestCases[i].description, PackageName, FilePath, FunctionNameConvertToCustomerStruct, convertToCustomerStructTestCases[i].inputBSONData, convertToCustomerStructTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -175,10 +175,10 @@ func utilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForUtility(convertToShopifyNonPlusGroupsStructTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, convertToShopifyNonPlusGroupsStructTestCases[i].description, PackageName, FilePath, FunctionNameConvertToShopifyNonPlusGroupsStruct, convertToShopifyNonPlusGroupsStructTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, convertToShopifyNonPlusGroupsStructTestCases[i].description, PackageName, FilePath, FunctionNameConvertToShopifyNonPlusGroupsStruct, convertToShopifyNonPlusGroupsStructTestCases[i].inputBSONData, convertToShopifyNonPlusGroupsStructTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, convertToShopifyNonPlusGroupsStructTestCases[i].description, PackageName, FilePath, FunctionNameConvertToShopifyNonPlusGroupsStruct, convertToShopifyNonPlusGroupsStructTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, convertToShopifyNonPlusGroupsStructTestCases[i].description, PackageName, FilePath, FunctionNameConvertToShopifyNonPlusGroupsStruct, convertToShopifyNonPlusGroupsStructTestCases[i].inputBSONData, convertToShopifyNonPlusGroupsStructTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -190,10 +190,10 @@ func utilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForUtility(replaceErrorContextValuesInTemplateTestCases[i].testExpectedOutput, testReceivedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, replaceErrorContextValuesInTemplateTestCases[i].description, PackageName, FilePath, FunctionNameReplaceErrorContextValuesInTemplate, replaceErrorContextValuesInTemplateTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, replaceErrorContextValuesInTemplateTestCases[i].description, PackageName, FilePath, FunctionNameReplaceErrorContextValuesInTemplate, replaceErrorContextValuesInTemplateTestCases[i].testInput, replaceErrorContextValuesInTemplateTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, replaceErrorContextValuesInTemplateTestCases[i].description, PackageName, FilePath, FunctionNameReplaceErrorContextValuesInTemplate, replaceErrorContextValuesInTemplateTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, replaceErrorContextValuesInTemplateTestCases[i].description, PackageName, FilePath, FunctionNameReplaceErrorContextValuesInTemplate, replaceErrorContextValuesInTemplateTestCases[i].testInput, replaceErrorContextValuesInTemplateTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -204,15 +204,15 @@ func utilityTester() unitTestUtility.TestResult {
 
 		if testReceivedOutput == "" && err != nil {
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, readFileAsStringTestCases[i].description, PackageName, FilePath, FunctionNameReadFileAsString, readFileAsStringTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, readFileAsStringTestCases[i].description, PackageName, FilePath, FunctionNameReadFileAsString, readFileAsStringTestCases[i].input, readFileAsStringTestCases[i].testExpectedOutput, testReceivedOutput)
 			passedCaseCount += 1
 		} else if validateTestResultsForUtility(readFileAsStringTestCases[i].testExpectedOutput, testReceivedOutput) && err == nil {
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, readFileAsStringTestCases[i].description, PackageName, FilePath, FunctionNameReadFileAsString, readFileAsStringTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, readFileAsStringTestCases[i].description, PackageName, FilePath, FunctionNameReadFileAsString, readFileAsStringTestCases[i].input, readFileAsStringTestCases[i].testExpectedOutput, testReceivedOutput)
 			passedCaseCount += 1
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, readFileAsStringTestCases[i].description, PackageName, FilePath, FunctionNameReadFileAsString, readFileAsStringTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, readFileAsStringTestCases[i].description, PackageName, FilePath, FunctionNameReadFileAsString, readFileAsStringTestCases[i].input, readFileAsStringTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}

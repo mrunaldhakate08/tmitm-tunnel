@@ -36,10 +36,10 @@ func ConfluenceSpaceAccessHandlerTester() unitTestUtility.TestResult {
 		if expectedAccess == access && expectedName == name {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameConfluenceSpaceRestriction+fmt.Sprintf("%d", i+1), Pass, confluenceSpaceAccessHandlerTestCases[i].description, PackageNamePathConfluenceSpaceRestriction, FilePathConfluenceSpaceRestriction, FunctionNameConfluenceSpaceAccessHandler, confluenceSpaceAccessHandlerTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameConfluenceSpaceRestriction+fmt.Sprintf("%d", i+1), Pass, confluenceSpaceAccessHandlerTestCases[i].description, PackageNamePathConfluenceSpaceRestriction, FilePathConfluenceSpaceRestriction, FunctionNameConfluenceSpaceAccessHandler, confluenceSpaceAccessHandlerTestCases[i].testInput, confluenceSpaceAccessHandlerTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameConfluenceSpaceRestriction+fmt.Sprintf("%d", i+1), Fail, confluenceSpaceAccessHandlerTestCases[i].description, PackageNamePathConfluenceSpaceRestriction, FilePathConfluenceSpaceRestriction, FunctionNameConfluenceSpaceAccessHandler, confluenceSpaceAccessHandlerTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameConfluenceSpaceRestriction+fmt.Sprintf("%d", i+1), Fail, confluenceSpaceAccessHandlerTestCases[i].description, PackageNamePathConfluenceSpaceRestriction, FilePathConfluenceSpaceRestriction, FunctionNameConfluenceSpaceAccessHandler, confluenceSpaceAccessHandlerTestCases[i].testInput, confluenceSpaceAccessHandlerTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}

@@ -22,10 +22,10 @@ func IpRestrictionTester() unitTestUtility.TestResult {
 		if testReceivedOutput == IpRestrictionHandlerTestCases[i].testExpectedOutput {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameIpRestriction+fmt.Sprintf("%d", i+1), Pass, IpRestrictionHandlerTestCases[i].description, PackageNamemIpRestriction, FilePathIpRestriction, FunctionNameIpRestrictionHandler, IpRestrictionHandlerTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameIpRestriction+fmt.Sprintf("%d", i+1), Pass, IpRestrictionHandlerTestCases[i].description, PackageNamemIpRestriction, FilePathIpRestriction, FunctionNameIpRestrictionHandler, IpRestrictionHandlerTestCases[i].testInput, IpRestrictionHandlerTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameIpRestriction+fmt.Sprintf("%d", i+1), Fail, IpRestrictionHandlerTestCases[i].description, PackageNamemIpRestriction, FilePathIpRestriction, FunctionNameIpRestrictionHandler, IpRestrictionHandlerTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameIpRestriction+fmt.Sprintf("%d", i+1), Fail, IpRestrictionHandlerTestCases[i].description, PackageNamemIpRestriction, FilePathIpRestriction, FunctionNameIpRestrictionHandler, IpRestrictionHandlerTestCases[i].testInput, IpRestrictionHandlerTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}

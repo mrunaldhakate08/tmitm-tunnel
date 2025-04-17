@@ -9,12 +9,14 @@ import (
 )
 
 var (
-	errorLogFile *os.File
-	debugLogFile *os.File
-	ErrorLog     *JSONLogger
-	DebugLog     *JSONLogger
-	err          error
-	logMu        sync.Mutex
+	errorLogFile        *os.File
+	debugLogFile        *os.File
+	debugLogFileForFlow *os.File
+	ErrorLog            *JSONLogger
+	DebugLog            *JSONLogger
+	DebugLogForFlow     *JSONLogger
+	err                 error
+	logMu               sync.Mutex
 )
 
 type JSONLogger struct {
@@ -73,6 +75,15 @@ func InitializeServerLogStream() {
 
 	// Initialize a new logger for Debug Logs
 	DebugLog = NewJSONLogger(debugLogFile)
+
+	//Create Debug Logger File For Flow
+	debugLogFileForFlow, err = os.OpenFile(GetWorkingDirectory()+"/logs/debugForFlow.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	if err != nil {
+		log.Fatal("Failed to open debug log file: ", err)
+	}
+
+	// Initialize a new logger for Debug Logs
+	DebugLogForFlow = NewJSONLogger(debugLogFileForFlow)
 }
 
 func WriteDebugLog(application, uuid, rcuid, filepath, packageName, functionName string, parameters interface{}, logMessage string) {
@@ -92,6 +103,26 @@ func WriteDebugLog(application, uuid, rcuid, filepath, packageName, functionName
 
 		// Log the message in the debug log file
 		DebugLog.Println(message)
+	}()
+}
+
+func WriteDebugLogForFlow(application, uuid, rcuid, filepath, packageName, functionName string, parameters interface{}, logMessage string) {
+	go func() {
+		// Debug log message
+		message := LogMessage{
+			Application: application,
+			Uuid:        uuid,
+			Rcuid:       rcuid,
+			FilePath:    filepath,
+			PackageName: packageName,
+			FuncName:    functionName,
+			Parameters:  parameters,
+			Message:     logMessage,
+			Timestamp:   time.Now().Format(time.RFC3339),
+		}
+
+		// Log the message in the debug log file
+		DebugLogForFlow.Println(message)
 	}()
 }
 

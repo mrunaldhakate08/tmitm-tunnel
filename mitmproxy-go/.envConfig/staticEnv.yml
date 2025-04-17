@@ -5,7 +5,9 @@ staticEnv:
   googleAppKey: google
   atlassianAppKey: atlassian
   office365AppKey: office365
+  slackAppKey: slack
   githubAppKey: github
+  asanaAppKey: asana
   featureNameKeyCasb: casb
   featureNameKeyMultiStaff: multi_staff
   featureNameKeySso: sso
@@ -13,7 +15,9 @@ staticEnv:
   atlassianAccessTokenKey: MOPROXYTOKEN-ATLASSIAN
   googleAccessTokenKey: MOPROXYTOKEN-GOOGLE
   office365AccessTokenKey: MOPROXYTOKEN-OFFICE365
+  slackAccessTokenKey: MOPROXYTOKEN-SLACK
   githubAccessTokenKey: MOPROXYTOKEN-GITHUB
+  asanaAccessTokenKey: MOPROXYTOKEN-ASANA
   serverOperationsId: server-operation
   serverOperationName: mitm-server
   invalidTokenUuid: invalid-token

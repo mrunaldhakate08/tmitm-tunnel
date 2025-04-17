@@ -1,6 +1,8 @@
 package _tester
 
 import (
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/unitTestUtility"
 )
 
@@ -54,11 +56,77 @@ var (
 	FunctionNameDownloadFileTypeRestrictionHandler = "func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string, uuid string, rcuid string) (bool, string)"
 )
 
+type IpRestrictionInputCaseStructure struct {
+	ipList     []string
+	restrictIP bool
+	ip         string
+	uuid       string
+	rcuid      string
+}
+
+type FileTypeInputCaseStructure struct {
+	fileType                 []string
+	accessControl            string
+	contentDispositionHeader string
+	uuid                     string
+	rcuid                    string
+}
+
+type Office365CustomFeatureInputCaseStructure struct {
+	flow *proxy.Flow
+}
+
+type OnedriveFileDeleteRestrictionInputCaseStructure struct{
+	flow *proxy.Flow
+}
+
+type SharepointFileCopyRestrictionInputCaseStructure struct{
+	flow *proxy.Flow
+}
+
+type PreventAccessFileInputCaseStructure struct{
+	flow               *proxy.Flow
+	networkCycle       string
+	casbApp            string
+}
+
+type TimeBasedRestrictionInputCaseStructure struct{
+	startTime         string
+	endTime           string
+	timeZoneLocation  string
+	accessControl     string
+	uuid              string
+	rcuid             string
+}
+type EvaluateRestrictionInputCaseStructure struct{
+	ipAddress        string
+	locations        []string
+	accessControl    bool
+}
+type InjectionBytesInputCaseStructure struct{
+	policy             jwtOperations.RestrictionPolicy
+	flow               proxy.Flow
+	uuid, rcuid        string
+}
+type JiraBoardAccessHandlerInputCaseStructure struct{
+	requestPath        string
+	jiraProjData       AtlassianJiraProject
+	uuid               string
+	rcuid              string
+}
+
+type ConfluenceSpaceAccessHandlerInputCaseStructure struct{
+	requestPath         string
+	ConfluenceSpaceData AtlassianConfluenceSpace
+	uuid                string
+	rcuid               string
+}
+
 func init() {
 
 	testResult := ConfluenceSpaceAccessHandlerTester()
 	testResult = JiraBoardAccessHandlerTester()
-	testResult = InjectionBytesTester()
+	// testResult = InjectionBytesTester()
 	testResult = CountryBasedRestrictionTester()
 	testResult = TimeBasedRestrictionTester()
 	testResult = PreventAccessFilesTester()

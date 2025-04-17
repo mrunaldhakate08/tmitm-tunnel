@@ -1,6 +1,8 @@
 package _tester
 
 import (
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"mitmproxy-go/serviceModels"
 	"mitmproxy-go/unitTestUtility"
 )
 
@@ -38,6 +40,59 @@ type testCasesStructure struct {
 	testExpectedOutput any
 	description        string
 }
+
+type DecodeResponseBodyInputCaseStructure struct{
+	flow               *proxy.Flow
+	headerInfo         *serviceModels.HeaderInfo
+	uuid               string
+	rcuid              string
+}
+
+type ReEncodeResponseBodyInputCaseStructure struct {
+	flow                  *proxy.Flow
+	responseBytes         []byte
+	headerInfo            *serviceModels.HeaderInfo
+	uuid                  string
+	rcuid                 string
+}
+
+type UpdateContentLengthInputCaseStructure struct {
+	flow               *proxy.Flow
+	contentLength      *int64
+	uuid               string
+	rcuid              string
+}
+
+type UpdateQueryParamInputCaseStructure struct {
+	inputEncodedStr    string
+	key                string
+	newValue           string
+	uuid               string
+	rcuid              string
+}
+
+type GetQueryParamInputCaseStructure struct {
+	inputEncodedStr    string
+	key                string
+	uuid               string
+	rcuid              string
+}
+
+type ReplaceErrorContextValuesInTemplateInputCaseStructure struct {
+	inputTemplateString string
+	errContextMap       map[string]string
+	uuid                string
+	rcuid               string
+}
+
+type UpdateResponseBodyInputCaseStructure struct {
+	flow                  *proxy.Flow
+	encodedBytes          []byte
+	contentLength         *int64
+	uuid                  string
+	rcuid                 string
+}
+
 
 func init() {
 

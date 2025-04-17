@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/davecgh/go-spew/spew"
 )
 
 func DisplayTestCaseResult(testCaseSuccessStatus bool, caseNumber int) {
@@ -20,16 +22,19 @@ func DisplayCurrentTestCasePackageDetails(testCaseName string, testCaseFilePath 
 	fmt.Println(BlackBackground + BoldText + MagentoText + "[ " + UnderlineText + "Package:" + StopUnderline + " " + YellowText + packageName + MagentoText + " | " + UnderlineText + "Test Case:" + StopUnderline + " " + YellowText + testCaseName + MagentoText + " ] -> " + WhiteText + "(" + testCaseFilePath + ")" + ResetTextFormat)
 }
 
-func WriteFailedTestCasesOutput(Name string, Status string, Description string, PackageFile string, FilePath string, FunctionName string, ExpectedOutput any, ReceivedOutput any) {
+func WriteFailedTestCasesOutput(Name string, Status string, Description string, PackageFile string, FilePath string, FunctionName string, InputValues interface{}, ExpectedOutput interface{}, ReceivedOutput interface{}) {
 	failureTestData := TestCaseOutputStructure{
-		Name:           Name,
-		Status:         Status,
-		Description:    Description,
-		PackageName:    PackageFile,
-		FilePath:       FilePath,
-		FunctionName:   FunctionName,
-		ExpectedOutput: ExpectedOutput,
-		ReceivedOutput: ReceivedOutput,
+		Name:         Name,
+		Status:       Status,
+		Description:  Description,
+		PackageName:  PackageFile,
+		FilePath:     FilePath,
+		FunctionName: FunctionName,
+		TestDetails: map[string]interface{}{
+			"Input Values":    spew.Sdump(InputValues),
+			"Values Expected": spew.Sdump(ExpectedOutput),
+			"Values Received": spew.Sdump(ReceivedOutput),
+		},
 	}
 
 	file, err := os.OpenFile(FailureTestCaseFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
@@ -55,18 +60,20 @@ func WriteFailedTestCasesOutput(Name string, Status string, Description string, 
 	}
 }
 
-func WriteSuccessTestCasesOutput(Name string, Status string, Description string, PackageFile string, FilePath string, FunctionName string, ExpectedOutput any, ReceivedOutput any) {
+func WriteSuccessTestCasesOutput(Name string, Status string, Description string, PackageFile string, FilePath string, FunctionName string, InputValues interface{}, ExpectedOutput interface{}, ReceivedOutput interface{}) {
 	successTestData := TestCaseOutputStructure{
-		Name:           Name,
-		Status:         Status,
-		Description:    Description,
-		PackageName:    PackageFile,
-		FilePath:       FilePath,
-		FunctionName:   FunctionName,
-		ExpectedOutput: ExpectedOutput,
-		ReceivedOutput: ReceivedOutput,
+		Name:         Name,
+		Status:       Status,
+		Description:  Description,
+		PackageName:  PackageFile,
+		FilePath:     FilePath,
+		FunctionName: FunctionName,
+		TestDetails: map[string]interface{}{
+			"Input Values":    spew.Sdump(InputValues),
+			"Values Expected": spew.Sdump(ExpectedOutput),
+			"Values Received": spew.Sdump(ReceivedOutput),
+		},
 	}
-
 	file, err := os.OpenFile(SuccessTestCaseFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
 	if err != nil {
 		fmt.Println("Error opening JSON file:", err)

@@ -22,11 +22,11 @@ func responseUtilityTester() unitTestUtility.TestResult {
 
 		if validateTestResultsForResponseUtil(decodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput) && err == nil {
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, decodeResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameDecodeResponseBody, decodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, decodeResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameDecodeResponseBody, decodeResponseBodyTestCases[i].testInput, decodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput)
 			passedCaseCount += 1
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, decodeResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameDecodeResponseBody, decodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, decodeResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameDecodeResponseBody, decodeResponseBodyTestCases[i].testInput, decodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -38,11 +38,11 @@ func responseUtilityTester() unitTestUtility.TestResult {
 		actualErrorOccurred := (testReceivedOutput == nil)
 		if validateTestResultsForResponseUtil(reEncodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput) && reEncodeResponseBodyTestCases[i].expectedErrorOccurred == actualErrorOccurred {
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, reEncodeResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameReEncodeResponseBody, reEncodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, reEncodeResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameReEncodeResponseBody, reEncodeResponseBodyTestCases[i].testInput, reEncodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput)
 			passedCaseCount += 1
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, reEncodeResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameReEncodeResponseBody, reEncodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, reEncodeResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameReEncodeResponseBody, reEncodeResponseBodyTestCases[i].testInput, reEncodeResponseBodyTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -57,11 +57,11 @@ func responseUtilityTester() unitTestUtility.TestResult {
 		if validateTestResultsForResponseUtil(UpdateResponseBodyTestCases[i].expectedBody, testReceivedOutput) &&
 			(testReceivedContentLength == UpdateResponseBodyTestCases[i].expectedContentLength) {
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, UpdateResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameUpdateResponseBody, UpdateResponseBodyTestCases[i].expectedBody, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, UpdateResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameUpdateResponseBody, UpdateResponseBodyTestCases[i].testInput, UpdateResponseBodyTestCases[i].expectedBody, testReceivedOutput)
 			passedCaseCount += 1
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, UpdateResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameUpdateResponseBody, UpdateResponseBodyTestCases[i].expectedBody, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, UpdateResponseBodyTestCases[i].description, PackageName, FilePath, FunctionNameUpdateResponseBody, UpdateResponseBodyTestCases[i].testInput, UpdateResponseBodyTestCases[i].expectedBody, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
@@ -73,11 +73,11 @@ func responseUtilityTester() unitTestUtility.TestResult {
 
 		if validateTestResultsForResponseUtil(UpdateContentLengthTestCases[i].testExpectedOutput, testReceivedOutput) {
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, UpdateContentLengthTestCases[i].description, PackageName, FilePath, FunctionNameUpdateContentLength, UpdateContentLengthTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Pass, UpdateContentLengthTestCases[i].description, PackageName, FilePath, FunctionNameUpdateContentLength, UpdateContentLengthTestCases[i].testInput, UpdateContentLengthTestCases[i].testExpectedOutput, testReceivedOutput)
 			passedCaseCount += 1
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, UpdateContentLengthTestCases[i].description, PackageName, FilePath, FunctionNameUpdateContentLength, UpdateContentLengthTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(Name+fmt.Sprintf("%d", i+1), Fail, UpdateContentLengthTestCases[i].description, PackageName, FilePath, FunctionNameUpdateContentLength, UpdateContentLengthTestCases[i].testInput, UpdateContentLengthTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}

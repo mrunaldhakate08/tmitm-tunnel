@@ -25,7 +25,7 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
 		{
 			// In case of Google CASB other cookies are required in frontend so we can't encrypt all cookies instead we are encrypting the only required cookie to maintain session
-			if cookieName == "OhpAuth" || cookieName == "ESTSAUTHPERSISTENT" {
+			if cookieName == "OhpAuth" || cookieName == "ESTSAUTHPERSISTENT" || cookieName == "OpenIdConnect.token.v1" || cookieName == "ESTSAUTH" || cookieName == "FedAuth" {
 				return true
 			} else {
 				return false
@@ -34,6 +34,22 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
 		{
 			if cookieName == "user_session" {
+				return true
+			} else {
+				return false
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
+		{
+			if cookieName == "d" {
+				return true
+			} else {
+				return false
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
+		{
+			if cookieName == "auth_token" {
 				return true
 			} else {
 				return false
@@ -78,14 +94,14 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 				value = gorot.Decode(value)
 			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
 				{
-					value, err = cipher_suite.DecryptXOR(value)
+					value, err = cipher_suite.DecryptXOR(value, envConfig.RetrieveAuthConfig().CookieEncryptionKey)
 					if err != nil {
 						fmt.Println("Cookie Decrypting Error: ", err)
 					}
 				}
 			default:
 				{
-					value, err = cipher_suite.DecryptXOR(value)
+					value, err = cipher_suite.DecryptXOR(value, envConfig.RetrieveAuthConfig().CookieEncryptionKey)
 					if err != nil {
 						fmt.Println("Cookie Decrypting Error: ", err)
 					}
@@ -113,9 +129,9 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechani
 		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13:
 			cookieValue[1] = gorot.Encode(string(cookieValue[1])) + "_moscap"
 		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
-			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
 		default:
-			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1]) + "_moscap"
+			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
 		}
 	}
 	splitCookieValue[0] = strings.Join(cookieValue, "=")

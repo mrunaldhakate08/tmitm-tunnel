@@ -27,10 +27,10 @@ func InjectionBytesTester() unitTestUtility.TestResult {
 		if string(testReceivedOutput) == string(InjectionBytesTestCases[i].testExpectedOutput) {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameClipBoardRestriction+fmt.Sprintf("%d", i+1), Pass, InjectionBytesTestCases[i].description, PackageNameClipBoardRestriction, FilePathClipBoardRestriction, FunctionNameInjectionBytes, InjectionBytesTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameClipBoardRestriction+fmt.Sprintf("%d", i+1), Pass, InjectionBytesTestCases[i].description, PackageNameClipBoardRestriction, FilePathClipBoardRestriction, FunctionNameInjectionBytes, InjectionBytesTestCases[i].testInput, InjectionBytesTestCases[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameClipBoardRestriction+fmt.Sprintf("%d", i+1), Fail, InjectionBytesTestCases[i].description, PackageNameClipBoardRestriction, FilePathClipBoardRestriction, FunctionNameInjectionBytes, InjectionBytesTestCases[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameClipBoardRestriction+fmt.Sprintf("%d", i+1), Fail, InjectionBytesTestCases[i].description, PackageNameClipBoardRestriction, FilePathClipBoardRestriction, FunctionNameInjectionBytes, InjectionBytesTestCases[i].testInput, InjectionBytesTestCases[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}

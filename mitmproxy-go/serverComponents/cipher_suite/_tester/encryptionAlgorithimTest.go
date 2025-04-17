@@ -24,25 +24,25 @@ func encryptionAlgorithimTester() unitTestUtility.TestResult {
 		if EncryptAESTestCases[i].testExpectedOutput.ResultPlaintextExpected == EncryptAESTestCases[i].testReceivedOutput.ResultPlaintextReceived && EncryptAESTestCases[i].testExpectedOutput.ResultErrorExpected == EncryptAESTestCases[i].testReceivedOutput.ResultErrorReceived {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameEncryption+fmt.Sprintf("%d", i+1), Pass, EncryptAESTestCases[i].description, PackageName, FilePathEncryption, FunctionNameEncryption, EncryptAESTestCases[i].testExpectedOutput, EncryptAESTestCases[i].testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameEncryption+fmt.Sprintf("%d", i+1), Pass, EncryptAESTestCases[i].description, PackageName, FilePathEncryption, FunctionNameEncryption, EncryptAESTestCases[i].testInput, EncryptAESTestCases[i].testExpectedOutput, EncryptAESTestCases[i].testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameEncryption+fmt.Sprintf("%d", i+1), Fail, EncryptAESTestCases[i].description, PackageName, FilePathEncryption, FunctionNameEncryption, EncryptAESTestCases[i].testExpectedOutput, EncryptAESTestCases[i].testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameEncryption+fmt.Sprintf("%d", i+1), Fail, EncryptAESTestCases[i].description, PackageName, FilePathEncryption, FunctionNameEncryption, EncryptAESTestCases[i].testInput, EncryptAESTestCases[i].testExpectedOutput, EncryptAESTestCases[i].testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
 
 	for i := 0; i < len(EncryptXORTestCases); i++ {
 
-		testReceivedOutput := cipher_suite.EncryptXOR(EncryptXORTestCases[i].data)
+		testReceivedOutput := cipher_suite.EncryptXOR(EncryptXORTestCases[i].data, EncryptXORTestCases[i].encryptionkey)
 
 		if testReceivedOutput == EncryptXORTestCases[i].expectedOutput {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameEncryption+fmt.Sprintf("%d", i+1), Pass, EncryptXORTestCases[i].description, PackageName, FilePathEncryption, FunctionNameEncryptXOR, EncryptXORTestCases[i].expectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameEncryption+fmt.Sprintf("%d", i+1), Pass, EncryptXORTestCases[i].description, PackageName, FilePathEncryption, FunctionNameEncryptXOR, EncryptXORTestCases[i].data, EncryptXORTestCases[i].expectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameEncryption+fmt.Sprintf("%d", i+1), Fail, EncryptXORTestCases[i].description, PackageName, FilePathEncryption, FunctionNameEncryptXOR, EncryptXORTestCases[i].expectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameEncryption+fmt.Sprintf("%d", i+1), Fail, EncryptXORTestCases[i].description, PackageName, FilePathEncryption, FunctionNameEncryptXOR, EncryptXORTestCases[i].data, EncryptXORTestCases[i].expectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}

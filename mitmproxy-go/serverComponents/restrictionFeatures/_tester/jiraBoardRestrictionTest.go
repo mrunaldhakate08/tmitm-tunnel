@@ -37,10 +37,10 @@ func JiraBoardAccessHandlerTester() unitTestUtility.TestResult {
 		if expectedAccess == access && expectedName == name {
 			passedCaseCount += 1
 			unitTestUtility.DisplayTestCaseResult(true, i+1)
-			unitTestUtility.WriteSuccessTestCasesOutput(NameJiraBoardAccessRestriction+fmt.Sprintf("%d", i+1), Pass, JiraBoardAccessHandlerTestCase[i].description, PackageNameJiraBoardAccessRestriction, FilePathConfluenceSpaceRestriction, FunctionNameJiraBoardAccessHandler, JiraBoardAccessHandlerTestCase[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteSuccessTestCasesOutput(NameJiraBoardAccessRestriction+fmt.Sprintf("%d", i+1), Pass, JiraBoardAccessHandlerTestCase[i].description, PackageNameJiraBoardAccessRestriction, FilePathConfluenceSpaceRestriction, FunctionNameJiraBoardAccessHandler, JiraBoardAccessHandlerTestCase[i].testInput, JiraBoardAccessHandlerTestCase[i].testExpectedOutput, testReceivedOutput)
 		} else {
 			unitTestUtility.DisplayTestCaseResult(false, i+1)
-			unitTestUtility.WriteFailedTestCasesOutput(NameJiraBoardAccessRestriction+fmt.Sprintf("%d", i+1), Fail, JiraBoardAccessHandlerTestCase[i].description, PackageNameJiraBoardAccessRestriction, FilePathConfluenceSpaceRestriction, FunctionNameJiraBoardAccessHandler, JiraBoardAccessHandlerTestCase[i].testExpectedOutput, testReceivedOutput)
+			unitTestUtility.WriteFailedTestCasesOutput(NameJiraBoardAccessRestriction+fmt.Sprintf("%d", i+1), Fail, JiraBoardAccessHandlerTestCase[i].description, PackageNameJiraBoardAccessRestriction, FilePathConfluenceSpaceRestriction, FunctionNameJiraBoardAccessHandler, JiraBoardAccessHandlerTestCase[i].testInput, JiraBoardAccessHandlerTestCase[i].testExpectedOutput, testReceivedOutput)
 			failedCaseCount += 1
 		}
 	}
