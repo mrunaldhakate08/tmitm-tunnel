@@ -270,6 +270,6 @@ const app_constants = {
         ]
     },
     mo_custom_auth_header_name:"Mo-Access-Auth",
-    mo_proxy_base_domain_regex:["*://proxy.miniorange.com/*"],
-    mo_proxy_url_regex:["*://proxy.miniorange.com/casb/*","*://proxy.miniorange.com/backend/*", "*://proxy.miniorange.com/saml/*"]
+    mo_login_meta_cookies:["_meta_saml", "_meta_login"],
+    mo_proxy_base_domain_regex:"*://proxy.miniorange.com/*",
 }

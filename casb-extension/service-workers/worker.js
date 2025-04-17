@@ -248,9 +248,12 @@ function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom
 }
 
 function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, cookie_value) {
+
+  if (custom_cookie_domain.startsWith(".")) {
+    custom_cookie_domain = custom_cookie_domain.substring(1);
+  }
   try {
     var cookieToSet = {
-      domain: custom_cookie_domain,
       httpOnly: true,
       name: custom_cookie_name,
       secure: true,
@@ -258,7 +261,11 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
       value: cookie_value,
       storeId: store_id,
       expirationDate: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
-      url: `https://${custom_cookie_domain}`
+      url: `https://${custom_cookie_domain}`,
+      path: "/"
+    }
+    if (!(custom_cookie_name.includes("__Host") || custom_cookie_name.includes("_identity_session"))){
+      cookieToSet.domain = custom_cookie_domain;
     }
     chrome.cookies.set(cookieToSet, function (updatedCookie) {
       if (chrome.runtime.lastError) {
@@ -300,6 +307,9 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
 
       if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.osType)
         shouldUpdateHeader = true
+    }
+    if (!domainList.includes(app_constants.mo_proxy_base_domain_regex)) {
+      domainList.push(app_constants.mo_proxy_base_domain_regex);
     }
     if(shouldUpdateHeader)
       updateHeader(moHeaderSet, domainList)

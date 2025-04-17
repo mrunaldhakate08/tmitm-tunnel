@@ -306,6 +306,11 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	if proxyRes.Close {
+		f.ConnContext.closeAfterResponse = true
+	}
+	defer proxyRes.Body.Close()
+
 	f.Response = &Response{
 		StatusCode: proxyRes.StatusCode,
 		Header:     proxyRes.Header,
