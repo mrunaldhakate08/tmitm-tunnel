@@ -50,7 +50,7 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		[+] CASB requires cookie encryption
 	*/
 
-	var tokenValue, sessionKey, uuid string
+	var tokenValue, sessionKey, uuid, morcuid string
 	var updateUuid bool
 	var err error
 	var jwtToken *jwtOperations.ProxyToken
@@ -67,6 +67,9 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		} else {
 			uuid, updateUuid = "", false
 		}
+
+		morcuid = flow.Request.CustomParameters["morcuid"].(string)
+
 	} else {
 		flow.Request.CustomParameters = make(map[string]interface{})
 		sessionKey = flow.Request.Header.Get("mo-x-session-key")
@@ -88,6 +91,9 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		}
 		flow.Request.CustomParameters["uuid"] = uuid
 		flow.Request.CustomParameters["updateUuid"] = updateUuid
+
+		morcuid = flow.Request.Header.Get("MORCUID")
+		flow.Request.CustomParameters["morcuid"] = morcuid
 	}
 
 	if updateUuid {
@@ -98,7 +104,7 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 	var rcuid string
 	var updateRcuid bool
 
-	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(morcuid)
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 	}

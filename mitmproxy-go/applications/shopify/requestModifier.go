@@ -30,4 +30,5 @@ func RequestModifier(flow *proxy.Flow) {
 	flow.Request.Header.Del("Mo-X-Session-Key")
 	flow.Request.Header.Del("Ostype")
 	flow.Request.Header.Del("Mo-Access-Auth")
+	flow.Request.Header.Del("MORCUID")
 }
