@@ -2,7 +2,7 @@ package _tester
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/jwt_operations"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"net/http"
 	"net/url"
 )
@@ -218,13 +218,13 @@ var testCases = map[string][]TestCasesStructure{
 						},
 					},
 					jwtToken: &jwtOperations.ProxyToken{
-						Organization:    "miniorange.com",
-						Email:           "randommail123.email@gmail.com",
-						GroupId:         "676955d073e887e43eb707ce",
-						TenantId:        "67516fe40103cee838110782",
-						ApplicationId:   "675171230103cee8381107a3",
-						AuthKey:         "4c73c8be28f92ac42e4f0af4ac69fcf383484b57",
-						UserKey:         "1735623989_3ac2585fc0c860860544b85b430e5beb48fe232a",
+						Organization:    "miniorange.net",
+						Email:           "championzoho@gmail.com",
+						GroupId:         "67f8ca6bf930274c1c98aa4e",
+						TenantId:        "67f8c56ef930274c1c98a9e5",
+						ApplicationId:   "67f8c7f4f930274c1c98aa3c",
+						AuthKey:         "1744973283_eb7e69cf9ca4c83ed9aead843ab336e32297cbd4",
+						UserKey:         "1744973283_deb6d5f44be41b54a5d800ffb9d6510dd98897b0",
 						CasbApplication: "zoho",
 						Auditing:        false,
 						Expiry:          1736919989,
