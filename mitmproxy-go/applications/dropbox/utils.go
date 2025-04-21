@@ -1,9 +1,15 @@
 package dropbox
 
 import (
-	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"mitmproxy-go/utility"
 	"strings"
+)
+
+var (
+	filePath    = utility.GetWorkingDirectory() + "/applications/dropbox"
+	packageName = "dropbox"
+	casbAppName = "dropbox"
 )
 
 type ApplicationSelector interface {
@@ -13,8 +19,6 @@ type ApplicationSelector interface {
 type DropboxApplicationSelector struct{}
 
 func loginCondition(flow *proxy.Flow) bool {
-	fmt.Println("login condition url")
-	fmt.Println(flow.Request.URL.String())
 	if strings.Contains(flow.Request.URL.String(), "/saml_login") {
 		return true
 	}
