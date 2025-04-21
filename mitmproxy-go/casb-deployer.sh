@@ -161,7 +161,7 @@ setup_casb_service() {
 
 restart_casb_service() {
   echo -e "${BOLD}${YELLOW}[-] Restarting CASB service${RESET}"
-  sudo systemctl start "$CASB_SERVICE_FILE"
+  sudo systemctl restart "$CASB_SERVICE_FILE"
   echo -e "${BOLD}${GREEN}[+] CASB service restarted successfully..!!${RESET}"
 }
 
