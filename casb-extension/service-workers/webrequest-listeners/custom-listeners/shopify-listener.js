@@ -101,7 +101,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           }
           else if (mo_proxy_token_value != "default" && conf.session_exists != true) {
             if (isAppEnabled(conf.moExtensionConfig.shopify_non_plus) || isAppEnabled(conf.moExtensionConfig.shopify_plus)) {
-              enableScapProxy("shopify");
+              // enableScapProxy("shopify");
             }
           }
           else if (mo_proxy_token_value == "default" && details.frameId >= 0 && storeTabId != undefined && storeTabId.id != undefined) {
