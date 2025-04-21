@@ -110,8 +110,9 @@ chrome.webRequest.onCompleted.addListener(
   },
   {
     urls: [
-      "https://proxy.miniorange.com/*/acs",
-      "https://proxy.miniorange.com/casb/device-verification-pending"
+      "https://proxy.miniorange.com/set-access-token?isAuthorized=true",
+      "https://proxy.miniorange.com/casb/device-verification-pending",
+      "https://proxy.miniorange.com/casb/device-verification-denied"
     ]
   },
   ["responseHeaders"],
