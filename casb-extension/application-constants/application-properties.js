@@ -31,9 +31,15 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-SHOPIFY",
         mo_proxy_cookie_domain:"shopify.com",
         app_session_cookies:[
-            "_identity_session",
-            "MOPROXYTOKEN-SHOPIFY-INLINE",
-            "koa.sid"
+            {
+                domain:"shopify.com",
+                cookies:[
+                    "_identity_session",
+                    "MOPROXYTOKEN-SHOPIFY-INLINE",
+                    "koa.sid",
+                    "_merchant_essential"
+                ]
+            }
         ],
         app_session_cookie_domain:"shopify.com",
         mo_scap_email_cookie_name:"MO_EMAIL",
