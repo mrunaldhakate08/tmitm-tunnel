@@ -13,7 +13,7 @@ var (
 	GithubDomainPattern    = regexp.MustCompile(`[a-zA-Z0-9-]+\.github\.com$|github\.com$|^[a-zA-Z0-9-]+\.githubassets\.com$`)
 	SlackDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^(?:[a-zA-Z0-9-]+\.)?slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$`)
 	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
-	DropboxDomainPattern   = regexp.MustCompile(`[a-zA-Z0-9-]+\.dropbox\.com$|^[a-zA-Z0-9-]+\.dropboxstatic\.com$|^[a-zA-Z0-9-]+\.dropboxexperiment\.com$|^[a-zA-Z0-9-]+\.dropboxapi\.com$|^[a-zA-Z0-9-]+\.dropboxusercontent\.com$|^[a-zA-Z0-9-]+\.docsend\.com$`)
+	DropboxDomainPattern   = regexp.MustCompile(`[a-zA-Z0-9-]+\.dropbox\.com$|^[a-zA-Z0-9-]+\.dropboxstatic\.com$|^[a-zA-Z0-9-]+\.dropboxexperiment\.com$|^[a-zA-Z0-9-]+\.dropboxapi\.com$|^[a-zA-Z0-9-]+\.dropboxusercontent\.com$|^(?:[a-zA-Z0-9-]+\.)?docsend\.com$`)
 )
 
 func GetApplicationType(host string) string {

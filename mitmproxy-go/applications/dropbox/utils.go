@@ -3,6 +3,7 @@ package dropbox
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/utility"
+	"net/url"
 	"strings"
 )
 
@@ -30,6 +31,7 @@ var applicationKeys = map[string]string{
 	"dash.dropbox.com":   "dash",
 	"replay.dropbox.com": "replay",
 	"signatures":         "signatures",
+	"docsend.com":        "docsend",
 	"docsend":            "docsend",
 	"backup":             "backup",
 	"transfer":           "transfer",
@@ -38,6 +40,19 @@ var applicationKeys = map[string]string{
 }
 
 func getAppNameWithDomain(host string) string {
+	if val, ok := applicationKeys[host]; ok {
+		return val
+	}
+	return "public"
+}
+
+func getAppNameFromOrigin(flow *proxy.Flow) string {
+	origin := flow.Request.Header.Get("Origin")
+	parsedURL, err := url.Parse(origin)
+	if err != nil {
+		return "public"
+	}
+	host := parsedURL.Hostname()
 	if val, ok := applicationKeys[host]; ok {
 		return val
 	}
@@ -55,7 +70,12 @@ func getAppNameWithPathPatterns(flow *proxy.Flow) string {
 }
 
 func (g DropboxApplicationSelector) SelectApplication(flow *proxy.Flow) string {
-
+	if flow.Request.URL.Host == "api.dropboxapi.com" {
+		appname := getAppNameFromOrigin(flow)
+		if appname != "public" {
+			return appname
+		}
+	}
 	appname := getAppNameWithPathPatterns(flow)
 	if appname == "" {
 		appname = getAppNameWithDomain(flow.Request.URL.Host)
