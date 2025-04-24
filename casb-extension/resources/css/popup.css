@@ -768,9 +768,9 @@ a {
 }
 
 .form-check-input:checked {
-  background-color: #00D47B;
+  background-color: #00A233;
   background-image: url('../images/thumb.png') !important;
-  border: 2px solid #00D47B;
+  border: 2px solid #00A233;
 }
 
 .form-control {
@@ -867,20 +867,18 @@ a {
 }
 
 .save-config-btn {
-  border: 2px solid #FFE9E2;
+  background-color: #00A233;
   color: #FFFFFF;
-  opacity: 0.85;
+  opacity: 0.95;
   padding: 0.14rem 0.7rem;
   border-radius: 7px;
   font-weight: 500;
-  font-size: 0.88rem;
+  font-size: 1.05rem;
   margin-left: 2.8rem;
 }
 
 .save-config-btn:hover {
-  border: 2px solid #FFE9E2;
-  color: #f8f8f8da;
-
+  color: #FFFFFF;
 }
 
 #app-back-link {
