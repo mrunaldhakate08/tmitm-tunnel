@@ -3,6 +3,7 @@ package preventAccessFiles
 import (
 	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"regexp"
 	"strings"
 )
 
@@ -21,16 +22,22 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		return true
 	},
 	"office365": func(request *proxy.Request) bool {
-		if (strings.Contains(request.URL.Host, "officeapps.live.com") || strings.Contains(request.URL.Host, ".sharepoint.com")) && (strings.Contains(request.URL.String(), "type=downloadpdfwithoutcomments") || strings.Contains(request.URL.String(), "type=downloadpdf") || strings.Contains(request.URL.String(), "download.aspx") ||
-			strings.Contains(request.URL.String(), "XlFileHandler.aspx")) || strings.Contains(request.URL.Path, "transform/zip?") || strings.Contains(request.URL.Path, "EwaInternalWebService.json/GetPrintSettings") || strings.Contains(request.URL.Path, "printhandler.ashx") || strings.Contains(request.URL.String(), "action=DownloadCopy") ||
-			strings.Contains(request.URL.String(), "pods/odpHandler.ashx") || strings.Contains(request.URL.String(), "pods/downloadAsImagesHandler.ashx") || strings.Contains(request.URL.String(), "WordViewer/request.odt?WOPIsrc") {
+		if strings.Contains(request.URL.Path, "transform/zip") || ((strings.Contains(request.URL.Host, "officeapps.live.com") || strings.Contains(request.URL.Host, ".sharepoint.com")) && (strings.Contains(request.URL.String(), "type=downloadpdfwithoutcomments") || strings.Contains(request.URL.String(), "type=downloadpdf") || strings.Contains(request.URL.String(), "download.aspx") ||
+			strings.Contains(request.URL.String(), "XlFileHandler.aspx")) || strings.Contains(request.URL.Path, "EwaInternalWebService.json/GetPrintSettings") || strings.Contains(request.URL.Path, "printhandler.ashx") || strings.Contains(request.URL.String(), "action=DownloadCopy") ||
+			strings.Contains(request.URL.String(), "pods/odpHandler.ashx") || strings.Contains(request.URL.String(), "pods/downloadAsImagesHandler.ashx") || strings.Contains(request.URL.String(), "WordViewer/request.odt?WOPIsrc") || strings.Contains(request.URL.Path, "request.pdf")) || (regexp.MustCompile("https://inc-visio.officeapps.live.com/v/get$").MatchString(request.URL.String())) || (regexp.MustCompile("https://.*-mediap.svc.ms/transform/zip$").MatchString(request.URL.String())) {
+			return false
+		}
+		return true
+	},
+	"asana": func(request *proxy.Request) bool {
+		if strings.Contains(request.URL.Path, "get_asset") && strings.Contains(request.URL.RawQuery, "asset_id") && strings.Contains(request.URL.RawQuery, "force_download") {
 			return false
 		}
 		return true
 	},
 }
 
-func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string) bool {
+func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string, uuid string, rcuid string) bool {
 	if networkCycle == "request" {
 		if access, ok := casbApplicationExportData[casbApp]; ok {
 			// Call the function if the key exists
@@ -62,5 +69,3 @@ func preventShareAccessFiles() {
 func preventDownloadAccessFiles() {
 
 }
-
-//

@@ -1,5 +1,5 @@
 //enable scap proxy
-function enableScapProxy(app_name) {
+function enableScapProxy(app_name = null) {
   return new Promise((resolve) => {
     getAppBasedPacScript(app_name).then((pacScriptData) => {
       const config = {
@@ -41,31 +41,37 @@ async function getAppBasedPacScript(appname) {
     var pacScript = FindProxyForURL.toString();
     var wildcardDomains = "";
 
-    storage.get("appWildcardDomains", function (conf) {
+    storage.get(["appWildcardDomains", "dlpProxyEndpoint"], function (conf) {
       var append_domains = false
       if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
         var append_domains = true
       }
 
-      const domainList = app_constants[appname]?.app_domainlist;
-      if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(domainList)) {
-        wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + domainList : domainList;
-      } else {
-        wildcardDomains = conf.appWildcardDomains;
+      if (appname){
+        const domainList = app_constants[appname]?.app_domainlist;
+        if (conf.appWildcardDomains == undefined || !conf.appWildcardDomains.includes(domainList)) {
+          wildcardDomains = append_domains ? conf.appWildcardDomains + '|' + domainList : domainList;
+        } else {
+          wildcardDomains = conf.appWildcardDomains;
+        }
+      }
+      
+      if(conf.dlpProxyEndpoint){
+        var pacScriptWithDlpEndpoint = pacScript.replace(/return "DIRECT";/, "return \"" + conf.dlpProxyEndpoint + "\";");
       }
 
       storage.set({ "appWildcardDomains": wildcardDomains })
-      var pacScriptWithDomains = pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
+      var pacScriptWithDomains = pacScriptWithDlpEndpoint ? pacScriptWithDlpEndpoint.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";") : pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
       resolve(pacScriptWithDomains);
     });
   })
 
 }
 
-function unsetPacScriptDomains(appname) {
+function unsetPacScriptDomains(appname = null) {
   return new Promise((resolve) => {
-    storage.get("appWildcardDomains", function (conf) {
-      var pacScript = disableProxyScript.toString();
+    storage.get(["appWildcardDomains","dlpProxyEndpoint"], function (conf) {
+      var pacScript,disablePacScript = disableProxyScript.toString();
       if (appname) {
         if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
           var wildcardDomainsArray;
@@ -76,13 +82,19 @@ function unsetPacScriptDomains(appname) {
 
           wildcardDomainsArray = appWildcardDomainsArray.filter(domain => !appWildcardDomainSet.has(domain));
           var wildcardDomains = wildcardDomainsArray.join('|');
-          pacScript = pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
+          var pacScriptWithDlpEndpoint = pacScript.replace(/return "DIRECT";/, "return \"" + conf.dlpProxyEndpoint + "\";");
+          disablePacScript = pacScriptWithDlpEndpoint.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
           storage.set({ "appWildcardDomains": wildcardDomains })
         }
       } else {
         storage.remove('appWildcardDomains')
       }
-      resolve(pacScript);
+      if(conf.dlpProxyEndpoint){
+        disablePacScript = `function FindProxyForURL(url, host) {
+            return "${conf.dlpProxyEndpoint}";
+          }`;
+      }
+      resolve(disablePacScript);
     })
   })
 }
@@ -135,6 +147,66 @@ function getMoProxyCookieValue(store_id, domain_name, cookie_name) {
         }
       }
       resolve(cookie_value);
+    });
+  });
+}
+
+
+function setCookieWithOriginalDomain(store_id, domain_name) {
+  return new Promise((resolve) => {
+    chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function (cookies) {
+      for (var i = 0; i < cookies.length; i++) {
+        customDomain=  cookies[i].domain.replace(".miniorange.com", "");
+        setCustomCookie(store_id,cookies[i].name, customDomain, cookies[i].value )
+      }
+    });
+  });
+}
+
+function setShopifyCookieWithOriginalDomain(store_id, domain_name){
+  return new Promise((resolve) => {
+    chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function(cookies) {
+      cookies.forEach(function(cookie) {
+  
+        // Replace "shopify.com" with "shopify.com.miniorange.com"
+        let modifiedDomain = cookie.domain.replace("shopify.com", "shopify.com.miniorange.com");
+        // Remove any leading dot for URL construction
+        let cleanDomain = modifiedDomain.replace(/^\./, '');
+        
+        // Construct the URL using the clean domain
+        let newUrl = "https://" + cleanDomain;
+        
+        // Prepare common cookie properties
+        let cookieParams = {
+          url: newUrl,
+          name: cookie.name,
+          value: cookie.value,
+          // Force path to '/' for __Host- cookies.
+          path: cookie.name.startsWith("__Host-") ? "/" : cookie.path,
+          secure: cookie.secure || cookie.name.startsWith("__Host-") ? true : false,
+          httpOnly: cookie.httpOnly,
+          sameSite: cookie.sameSite,
+          expirationDate: cookie.expirationDate
+        };
+
+        let miniorangeUrl = "https://miniorange.com";
+        chrome.cookies.remove({ url: miniorangeUrl, name: cookie.name });
+        
+        if (cookie.name === "_shopify_y" || cookie.name === "_shopify_s" || cookie.name === "master_device_id" || cookie.name === "_merchant_essential"	) {
+          cookieParams.domain = cleanDomain;
+          chrome.cookies.set(cookieParams, function(newCookie) {
+            if (chrome.runtime.lastError) {
+              console.error("Error setting cookie (" + cookie.name + "):", chrome.runtime.lastError);
+            }
+          });
+        } else{
+          chrome.cookies.set(cookieParams, function(newCookie) {
+            if (chrome.runtime.lastError) {
+              console.error("Error setting cookie (" + cookie.name + "):", chrome.runtime.lastError);
+            }
+          });
+        }
+      });
     });
   });
 }
@@ -224,9 +296,12 @@ function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom
 }
 
 function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, cookie_value) {
+  var cookieurl = custom_cookie_domain;
+  if (custom_cookie_domain.startsWith(".")) {
+    cookieurl = custom_cookie_domain.substring(1);
+  }
   try {
     var cookieToSet = {
-      domain: custom_cookie_domain,
       httpOnly: true,
       name: custom_cookie_name,
       secure: true,
@@ -234,7 +309,10 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
       value: cookie_value,
       storeId: store_id,
       expirationDate: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
-      url: `https://${custom_cookie_domain}`
+      url: `https://${cookieurl}`
+    }
+    if (!(custom_cookie_name.includes("__Host") || custom_cookie_name.includes("_identity_session"))){
+      cookieToSet.domain = custom_cookie_domain;
     }
     chrome.cookies.set(cookieToSet, function (updatedCookie) {
       if (chrome.runtime.lastError) {
@@ -249,14 +327,42 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
   }
 }
 
-async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList) {
+async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList, currDeviceMetadata) {
 
-  var moHeaderSet = [
-    [app_constants.mo_custom_auth_header_name, tos_mo_custom_header_value],
-  ]
-  if (mo_proxy_custom_header != tos_mo_custom_header_value || mo_proxy_custom_header == undefined) {
-    updateHeader(moHeaderSet, domainList)
-  }
+  storage.get(["deviceMetadata","session_key"], async function (conf) {
+
+    var shouldUpdateHeader = false
+    var moHeaderSet = [
+      [app_constants.mo_custom_auth_header_name, tos_mo_custom_header_value],
+      ["macAddress", conf.deviceMetadata.macAddress],
+      ["osType", conf.deviceMetadata.osType],
+      ["mo-x-session-key", conf.session_key]
+    ]
+
+    if (typeof domainList === 'string') {
+      domainList = [domainList]
+    }
+
+    if(currDeviceMetadata == undefined){
+      shouldUpdateHeader = true
+    }else{
+      if(mo_proxy_custom_header == undefined || mo_proxy_custom_header == tos_mo_custom_header_value)
+      shouldUpdateHeader = true
+
+      if(currDeviceMetadata.macAddress == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.macAddress) 
+        shouldUpdateHeader = true
+
+      if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.osType)
+        shouldUpdateHeader = true
+    }
+    if (!domainList.includes(app_constants.mo_proxy_base_domain_regex)) {
+      domainList.push(app_constants.mo_proxy_base_domain_regex);
+    }
+    if(shouldUpdateHeader)
+      updateHeader(moHeaderSet, domainList)
+  })
+
+  
 }
 
 function UpdateSessionStatus(sessionStat) {

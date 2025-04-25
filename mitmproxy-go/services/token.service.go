@@ -1,6 +1,7 @@
 package services
 
 import (
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/utility"
 )
@@ -19,6 +20,10 @@ func GetTokenValue(flow *proxy.Flow, cookieName string, authTokenHeaderName stri
 		tokenValue = flow.Request.Header.Get(authTokenHeaderName)
 	} else {
 		tokenValue = ""
+	}
+
+	if flow.Request.Header.Get(envConfig.RetrieveAuthConfig().AuthTokenHeaderName) == "default" {
+		flow.Request.Header.Set(envConfig.RetrieveAuthConfig().AuthTokenHeaderName, tokenValue)
 	}
 
 	return tokenValue
