@@ -1,7 +1,6 @@
 package zoho
 
 import (
-	"fmt"
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
@@ -155,7 +154,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
-			fmt.Println("Error occurred reading body.")
+
 			go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/applicationRestrictedResponseHandler.go", packageName, funcName, map[string]interface{}{
 				"bodySubstitution": "Error Decoding Response Body.",
 			}, err.Error(), "Error occurred while reading body.")

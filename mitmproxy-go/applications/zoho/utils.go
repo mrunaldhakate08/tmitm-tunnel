@@ -87,13 +87,10 @@ func getAppNameWithPathPatterns(flow *proxy.Flow) string {
 			}
 		}
 	}
-	return ""
+	return "public"
 }
 
 func (g ZohoApplicationSelector) SelectApplication(flow *proxy.Flow) string {
 	appname := getAppNameWithPathPatterns(flow)
-	if appname == "" {
-		appname = "public"
-	}
 	return appname
 }

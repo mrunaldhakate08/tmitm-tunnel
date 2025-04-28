@@ -20,7 +20,7 @@ var (
 )
 
 func BaseControllerZoho(flow *proxy.Flow, webCycleType string) {
-	funcName := "BaseControllerSlack(flow *proxy.Flow, webCycleType string)"
+	funcName := "BaseControllerZoho(flow *proxy.Flow, webCycleType string)"
 	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ZohoAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
@@ -90,7 +90,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 			"cycle": "request",
 		}, "Zoho Request flow initiated.")
 	}
-	// Check if the request is to Slack's checkcookie endpoint
+
 	if strings.HasPrefix(flow.Request.URL.Path, "/signin/samlsp") {
 		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
 			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
