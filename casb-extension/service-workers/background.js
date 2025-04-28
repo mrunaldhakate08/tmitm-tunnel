@@ -73,10 +73,6 @@ chrome.webRequest.onBeforeRequest.addListener(
           moFormData = details.requestBody.formData;
           setAccessToken(moFormData, currentTabId, storeTabId);
         }
-
-        for(const mo_login_cookies of app_constants.mo_login_meta_cookies){
-          await removeSpecificCookie(storeTabId.id, mo_login_cookies, "proxy.miniorange.com");
-        }
         
         if(details.url.includes("/casb/device-verification")){
           headerAssertionHandler("default","default",app_constants.mo_proxy_base_domain_regex, deviceMetadata);
@@ -172,7 +168,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   },
   {
     urls: [
-      "https://accounts.shopify.com.miniorange.net/set-access-token*?IsRedirect=true"
+      "https://accounts.shopify.com.miniorange.com/set-access-token*?IsRedirect=true"
     ]
   },
   ["requestBody"]
