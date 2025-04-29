@@ -291,7 +291,7 @@ const app_constants = {
         app_login_endpoint:"/signin/samlsp",
         app_logout_endpoint:"one/logout.html",
         post_logout_redirect_url:"https://accounts.zoho.in/signin",
-        app_domainlist:"*zoho.in|*one.zoho.in|*accounts.zoho.in|*zohocdn.com|*zoho.com|*zoho.eu|*jsdelivr.net|*zohostatic.in|*zohostatic.com|*pagesense.io|*zohowebstatic.com|*checkhq.com|*cloudfront.net|*zohosalesiq.com|*zohopublic.com|*gravatar.com|*zohostratus.in|*nimbuspop.com|*zohostorecontent.in|*zohopublic.com",
+        app_domainlist:"*zoho.in|*one.zoho.in|*accounts.zoho.in|*zoho.com|*zoho.eu|*pagesense.io|*zohowebstatic.com|*checkhq.com|*zohosalesiq.com|*zohopublic.com|*zohostratus.in|*nimbuspop.com|*zohostorecontent.in|*zohopublic.com",
         app_subdomains:[],
         default_listener:true,
         app_configurations_settings:[

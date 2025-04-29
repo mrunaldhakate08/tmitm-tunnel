@@ -7,7 +7,7 @@ import (
 )
 
 type ApplicationSelector interface {
-	SelectApplication(host string) string
+	SelectApplication(flow *proxy.Flow) string
 }
 
 type ZohoApplicationSelector struct{}
@@ -69,28 +69,29 @@ func getAppNameWithDomain(host string) string {
 			return appName
 		}
 	}
-	return "public"
+	return ""
 }
 
 func getAppNameWithPathPatterns(flow *proxy.Flow) string {
 	urlSegments := strings.Split(strings.Trim(flow.Request.URL.Path, "/"), "/")
 	if len(urlSegments) > 0 {
-		for pattern, appName := range applicationKeys {
-			if pattern.MatchString(flow.Request.URL.Host) {
-				if appName == "public" {
-					referer := strings.Split(flow.Request.Header.Get("Referer"), "/")
-					if len(referer) > 2 {
-						return getAppNameWithDomain(referer[2])
-					}
-				}
-				return appName
+		appName := getAppNameWithDomain(flow.Request.URL.Host)
+
+		if appName == "public" {
+			referer := strings.Split(flow.Request.Header.Get("Referer"), "/")
+			if len(referer) > 2 {
+				return getAppNameWithDomain(referer[2])
 			}
 		}
+		if appName == "" {
+			return "public"
+		}
+		return appName
 	}
 	return "public"
 }
 
 func (g ZohoApplicationSelector) SelectApplication(flow *proxy.Flow) string {
-	appname := getAppNameWithPathPatterns(flow)
-	return appname
+	appName := getAppNameWithPathPatterns(flow)
+	return appName
 }
