@@ -1,7 +1,6 @@
 package preventAccessFiles
 
 import (
-	"fmt"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"regexp"
 	"strings"
@@ -15,8 +14,7 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		return true
 	},
 	"google": func(request *proxy.Request) bool {
-		if strings.Contains(request.URL.String(), "/sharing/boq/driveshare") || strings.Contains(request.URL.String(), "/export?format") || strings.Contains(request.URL.String(), "&export=download") || (strings.Contains(request.URL.Host, "mail-attachment.googleusercontent.com") || (strings.Contains(request.URL.Host, "mail-attachment.google.com") && strings.Contains(request.URL.String(), "/attachment/u/0/"))) || (request.URL.Host == "drive.usercontent.google.com" && strings.Contains(request.URL.Path, "/download")) {
-			fmt.Println("File Restricted")
+		if strings.Contains(request.URL.String(), "/sharing/boq/driveshare") || strings.Contains(request.URL.String(), "/export?format") || strings.Contains(request.URL.String(), "&export=download") || (strings.Contains(request.URL.Host, "mail-attachment.googleusercontent.com") || (strings.Contains(request.URL.Host, "mail-attachment.google.com") && strings.Contains(request.URL.String(), "/attachment/u/0/"))) || (request.URL.Host == "drive.usercontent.google.com" && strings.Contains(request.URL.Path, "/download")) || strings.Contains(request.URL.Path, "drivesharing") || strings.Contains(request.URL.Path, "publishsettings") || strings.Contains(request.URL.Path, "publishingsettings") {
 			return false
 		}
 		return true
