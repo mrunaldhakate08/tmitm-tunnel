@@ -291,7 +291,7 @@ const app_constants = {
         app_login_endpoint:"/login",
         app_logout_endpoint:"/api/session/logout",
         post_logout_redirect_url:"https://www.figma.com/login",
-        app_domainlist:"www.figma.com",
+        app_domainlist:"*figma.com|figma.com",
         app_subdomains:[],
         default_listener:true,
         app_configurations_settings:[
