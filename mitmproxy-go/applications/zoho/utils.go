@@ -60,7 +60,7 @@ var applicationKeys = map[*regexp.Regexp]string{
 	regexp.MustCompile(`^sites\.zoho\.[a-z]{2,}$`):                                          "sites",
 	regexp.MustCompile(`^campaigns\.zoho\.[a-z]{2,}$`):                                      "campaigns",
 	regexp.MustCompile(`^workdrive\.zoho\.[a-z]{2,}$|^workdrivecallback\.zoho\.[a-z]{2,}$`): "workdrive",
-	regexp.MustCompile(`^static\.zohocdn\.[a-z]{2,}$|^zmdownloadfree-accl\.zoho\.[a-z]{2,}$|^download-accl\.zoho\.[a-z]{2,}$|^download\.zoho\.[a-z]{2,}$`): "public",
+	regexp.MustCompile(`^static\.zohocdn\.[a-z]{2,}$|^zmdownloadfree-accl\.zoho\.[a-z]{2,}$|^download-accl\.zoho\.[a-z]{2,}$|^download\.zoho\.[a-z]{2,}$`): "refererDomain",
 }
 
 func getAppNameWithDomain(host string) string {
@@ -69,7 +69,7 @@ func getAppNameWithDomain(host string) string {
 			return appName
 		}
 	}
-	return ""
+	return "public"
 }
 
 func getAppNameWithPathPatterns(flow *proxy.Flow) string {
@@ -77,14 +77,11 @@ func getAppNameWithPathPatterns(flow *proxy.Flow) string {
 	if len(urlSegments) > 0 {
 		appName := getAppNameWithDomain(flow.Request.URL.Host)
 
-		if appName == "public" {
+		if appName == "refererDomain" {
 			referer := strings.Split(flow.Request.Header.Get("Referer"), "/")
 			if len(referer) > 2 {
 				return getAppNameWithDomain(referer[2])
 			}
-		}
-		if appName == "" {
-			return "public"
 		}
 		return appName
 	}

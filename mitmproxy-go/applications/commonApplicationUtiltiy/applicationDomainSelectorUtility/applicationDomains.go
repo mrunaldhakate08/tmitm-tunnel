@@ -13,7 +13,7 @@ var (
 	GithubDomainPattern    = regexp.MustCompile(`[a-zA-Z0-9-]+\.github\.com$|github\.com$|^[a-zA-Z0-9-]+\.githubassets\.com$`)
 	SlackDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^(?:[a-zA-Z0-9-]+\.)?slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$`)
 	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
-	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|static\.zohocdn\..[a-z]{2,}|\.zohocdn\.[a-z]{2,}|\.zohostatic\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.jsdelivr\.net|\.pagesense\.io|\.checkhq\.com|\.zohowebstatic\.[a-z]{2,}|\.cloudfront\.net|\.zohosalesiq\.com|\.zohopublic\.com|\.gravatar\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in|zohopublic\.com)$`)
+	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.zohosalesiq\.com|\.zohopublic\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in)$`)
 )
 
 func GetApplicationType(host string) string {
