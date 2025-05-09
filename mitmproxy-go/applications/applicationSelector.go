@@ -6,6 +6,7 @@ import (
 	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "mitmproxy-go/applications/default_application"
 	"mitmproxy-go/applications/dropbox"
+	"mitmproxy-go/applications/figma"
 	"mitmproxy-go/applications/github"
 	"mitmproxy-go/applications/google"
 	"mitmproxy-go/applications/office365"
@@ -51,6 +52,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 		{
 			dropbox.RequestModifier(flow)
 		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			figma.RequestModifier(flow)
+		}
 	default:
 		{
 			deafult_application.RequestModifier(flow)
@@ -94,6 +99,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().DropboxAppKey:
 		{
 			dropbox.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			figma.ResponseModifier(flow)
 		}
 	default:
 		{

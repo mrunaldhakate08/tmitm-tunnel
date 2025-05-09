@@ -14,6 +14,7 @@ var (
 	SlackDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^(?:[a-zA-Z0-9-]+\.)?slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$`)
 	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
 	DropboxDomainPattern   = regexp.MustCompile(`[a-zA-Z0-9-]+\.dropbox\.com$|^[a-zA-Z0-9-]+\.dropboxstatic\.com$|^[a-zA-Z0-9-]+\.dropboxexperiment\.com$|^[a-zA-Z0-9-]+\.dropboxapi\.com$|^[a-zA-Z0-9-]+\.dropboxusercontent\.com$|^(?:[a-zA-Z0-9-]+\.)?docsend\.com$`)
+	FigmaDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?figma\.com$`)
 )
 
 func GetApplicationType(host string) string {
@@ -34,6 +35,8 @@ func GetApplicationType(host string) string {
 		return envConfig.RetrieveStaticEnvConfig().AsanaAppKey
 	case DropboxDomainPattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().DropboxAppKey
+	case FigmaDomainpattern.MatchString(host):
+		return envConfig.RetrieveStaticEnvConfig().FigmaAppKey
 	default:
 		return "default_application"
 	}

@@ -64,6 +64,14 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 				return false
 			}
 		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			if cookieName == "__Host-figma.authn" {
+				return true
+			} else {
+				return false
+			}
+		}
 	default:
 		{
 			// In case of other applications all cookies can be encrypted so we are just returning true.

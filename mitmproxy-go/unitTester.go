@@ -4,6 +4,7 @@ import (
 	"fmt"
 	dropboxTest "mitmproxy-go/applications/dropbox/_tester"
 	slackTest "mitmproxy-go/applications/slack/_tester"
+	figma "mitmproxy-go/applications/figma/_tester"
 	"mitmproxy-go/unitTestUtility"
 	"os"
 )
@@ -15,6 +16,7 @@ func GenerateUnitTestResult() {
 	testResults := map[string]unitTestUtility.TestResult{
 		`Slack`:   {FailedScore: slackTest.CasesFailed, PassedScore: slackTest.CasesPassed},
 		`Dropbox`: {FailedScore: dropboxTest.CasesFailed, PassedScore: dropboxTest.CasesPassed},
+		`Figma`: {FailedScore: figma.CasesFailed, PassedScore: figma.CasesPassed},
 	}
 
 	for _, value := range testResults {
