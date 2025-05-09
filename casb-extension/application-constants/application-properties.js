@@ -52,18 +52,18 @@ const app_constants = {
         app_configurations_settings:[
             {
                 id:"shopify_non_plus",
-                label:"Shopify Non Plus",
+                label:"Shopify Non-Plus",
                 type:"toggle",
                 image_file_name:"shopify.png",
                 additional_app_configurations:[
                     {
                         id:"casb",
-                        label:"CASB",
+                        label:"CASB Solution",
                         type:"toggle"
                     },
                     {
                         id:"sso_url",
-                        label:"SSO URL",
+                        label:"",
                         type:"textbox"
                     }
                 ]
@@ -157,9 +157,9 @@ const app_constants = {
         app_configurations_settings:[
             {
                 id:"office365",
-                label:"Office 365",
+                label:"MS Office365",
                 type:"toggle",
-                image_file_name:"office365-logo.svg"
+                image_file_name:"office365-logo.png"
             }
         ]
     },
