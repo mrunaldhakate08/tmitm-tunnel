@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"mitmproxy-go/applications/slack/_tester"
+	figma "mitmproxy-go/applications/figma/_tester"
 	"mitmproxy-go/unitTestUtility"
 	"os"
 )
@@ -13,6 +14,7 @@ func GenerateUnitTestResult() {
 
 	testResults := map[string]unitTestUtility.TestResult{
 		`Slack`: {FailedScore: _tester.CasesFailed, PassedScore: _tester.CasesPassed},
+		`Figma`: {FailedScore: figma.CasesFailed, PassedScore: figma.CasesPassed},
 	}
 
 	for _, value := range testResults {

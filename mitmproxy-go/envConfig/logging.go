@@ -28,6 +28,7 @@ type ApplicationDebugLogConfig struct {
 	GithubDebugLog         AppDebugConfig `yaml:"githubDebugLog"`
 	SlackDebugLog          AppDebugConfig `yaml:"slackDebugLog"`
 	AsanaDebugLog          AppDebugConfig `yaml:"asanaDebugLog"`
+	FigmaDebugLog          AppDebugConfig `yaml:"figmaDebugLog"`
 }
 
 // AppDebugConfig represents the debug configuration for a specific application.

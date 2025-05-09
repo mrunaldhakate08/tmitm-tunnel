@@ -33,6 +33,9 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		}
 		return true
 	},
+	"figma": func(request *proxy.Request) bool {
+		return true
+	},
 }
 
 func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string, uuid string, rcuid string) bool {
@@ -56,7 +59,6 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 			}
 		}
 	}
-
 	return true
 }
 
