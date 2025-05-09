@@ -8,6 +8,7 @@ staticEnv:
   slackAppKey: slack
   githubAppKey: github
   dropboxAppKey: dropbox
+  zohoAppKey: zoho
   asanaAppKey: asana
   figmaAppKey: figma
   featureNameKeyCasb: casb
@@ -20,6 +21,7 @@ staticEnv:
   slackAccessTokenKey: MOPROXYTOKEN-SLACK
   githubAccessTokenKey: MOPROXYTOKEN-GITHUB
   dropboxAccessTokenKey: MOPROXYTOKEN-DROPBOX
+  zohoAccessTokenKey: MOPROXYTOKEN-ZOHO
   asanaAccessTokenKey: MOPROXYTOKEN-ASANA
   figmaAccessTokenKey: MOPROXYTOKEN-FIGMA
   serverOperationsId: server-operation

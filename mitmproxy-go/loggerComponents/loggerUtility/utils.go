@@ -33,6 +33,8 @@ func isApplicationLoggingEnabled(appNameForFlow string) bool {
 		return config.AsanaDebugLog.Enabled
 	case "figma":
 		return config.FigmaDebugLog.Enabled
+	case "zoho":
+		return config.ZohoDebugLog.Enabled
 	default:
 		return false
 	}

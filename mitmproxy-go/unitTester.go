@@ -2,9 +2,10 @@ package main
 
 import (
 	"fmt"
-	dropboxTest "mitmproxy-go/applications/dropbox/_tester"
-	slackTest "mitmproxy-go/applications/slack/_tester"
-	figma "mitmproxy-go/applications/figma/_tester"
+	dropboxTester "mitmproxy-go/applications/dropbox/_tester"
+	figmaTester "mitmproxy-go/applications/figma/_tester"
+	slackTester "mitmproxy-go/applications/slack/_tester"
+	zohoTester "mitmproxy-go/applications/zoho/_tester"
 	"mitmproxy-go/unitTestUtility"
 	"os"
 )
@@ -14,9 +15,10 @@ func GenerateUnitTestResult() {
 	netPassCount := 0
 
 	testResults := map[string]unitTestUtility.TestResult{
-		`Slack`:   {FailedScore: slackTest.CasesFailed, PassedScore: slackTest.CasesPassed},
-		`Dropbox`: {FailedScore: dropboxTest.CasesFailed, PassedScore: dropboxTest.CasesPassed},
-		`Figma`: {FailedScore: figma.CasesFailed, PassedScore: figma.CasesPassed},
+		`Slack`:   {FailedScore: slackTester.CasesFailed, PassedScore: slackTester.CasesPassed},
+		`Figma`:   {FailedScore: figmaTester.CasesFailed, PassedScore: figmaTester.CasesPassed},
+		`Zoho`:    {FailedScore: zohoTester.CasesFailed, PassedScore: zohoTester.CasesPassed},
+		`Dropbox`: {FailedScore: dropboxTester.CasesFailed, PassedScore: dropboxTester.CasesPassed},
 	}
 
 	for _, value := range testResults {

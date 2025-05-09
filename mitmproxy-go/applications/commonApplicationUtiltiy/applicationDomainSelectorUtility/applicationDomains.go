@@ -15,6 +15,7 @@ var (
 	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
 	DropboxDomainPattern   = regexp.MustCompile(`[a-zA-Z0-9-]+\.dropbox\.com$|^[a-zA-Z0-9-]+\.dropboxstatic\.com$|^[a-zA-Z0-9-]+\.dropboxexperiment\.com$|^[a-zA-Z0-9-]+\.dropboxapi\.com$|^[a-zA-Z0-9-]+\.dropboxusercontent\.com$|^(?:[a-zA-Z0-9-]+\.)?docsend\.com$`)
 	FigmaDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?figma\.com$`)
+	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.zohosalesiq\.com|\.zohopublic\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in)$`)
 )
 
 func GetApplicationType(host string) string {
@@ -37,6 +38,8 @@ func GetApplicationType(host string) string {
 		return envConfig.RetrieveStaticEnvConfig().DropboxAppKey
 	case FigmaDomainpattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().FigmaAppKey
+	case ZohoDomainPattern.MatchString(host):
+		return envConfig.RetrieveStaticEnvConfig().ZohoAppKey
 	default:
 		return "default_application"
 	}

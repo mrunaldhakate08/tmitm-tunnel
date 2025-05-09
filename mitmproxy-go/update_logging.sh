@@ -13,6 +13,7 @@ declare -A APPLICATIONS=(
     ["Github"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
     ["Slack"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
     ["Figma"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
+    ["Zoho"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
 )
 
 function fetch_logging_config {
