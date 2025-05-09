@@ -36,9 +36,6 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		return true
 	},
 	"figma": func(request *proxy.Request) bool {
-		if strings.Contains(request.Header.Get("Content-Type"), "application/octet-stream") && (request.Header.Get("Content-Disposition") != "" ) {
-			return false
-		}
 		return true
 	},
 }
