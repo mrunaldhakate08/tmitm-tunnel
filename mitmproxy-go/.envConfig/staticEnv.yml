@@ -8,6 +8,7 @@ staticEnv:
   slackAppKey: slack
   githubAppKey: github
   asanaAppKey: asana
+  figmaAppKey: figma
   featureNameKeyCasb: casb
   featureNameKeyMultiStaff: multi_staff
   featureNameKeySso: sso
@@ -18,6 +19,7 @@ staticEnv:
   slackAccessTokenKey: MOPROXYTOKEN-SLACK
   githubAccessTokenKey: MOPROXYTOKEN-GITHUB
   asanaAccessTokenKey: MOPROXYTOKEN-ASANA
+  figmaAccessTokenKey: MOPROXYTOKEN-FIGMA
   serverOperationsId: server-operation
   serverOperationName: mitm-server
   invalidTokenUuid: invalid-token
