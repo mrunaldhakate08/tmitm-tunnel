@@ -275,6 +275,62 @@ const app_constants = {
             }
         ]
     },
+    figma:{
+        app_name:"Figma",
+        mo_proxy_token_name :"MOPROXYTOKEN-FIGMA",
+        mo_proxy_cookie_domain:"figma.com",
+        app_session_cookies:[
+            {
+                domain:"figma.com",
+                cookies:["__Host-figma.authn"]
+            }
+        ],
+        app_session_cookie_domain:"figma.com",
+        mo_uuid_cookie_name:"MOUUID-FIGMA",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/login",
+        app_logout_endpoint:"/api/session/logout",
+        post_logout_redirect_url:"https://www.figma.com/login",
+        app_domainlist:"*figma.com|figma.com",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"figma",
+                label:"Figma",
+                type:"toggle",
+                image_file_name:"figma.png"
+            }
+        ]
+    },
+    zoho:{
+        app_name:"Zoho",
+        mo_proxy_token_name :"MOPROXYTOKEN-ZOHO",
+        mo_proxy_cookie_domain:"zoho.in",
+        app_session_cookies:[
+            {
+                domain: "zoho.in",
+                cookies: ["_iamadt", "_iambdt"],
+            }
+        ],
+        app_session_cookie_domain:"zoho.in",
+        mo_uuid_cookie_name:"MOUUID-ZOHO",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/signin/samlsp",
+        app_logout_endpoint:"one/logout.html",
+        post_logout_redirect_url:"https://accounts.zoho.in/signin",
+        app_domainlist:"*zoho.in|*one.zoho.in|*accounts.zoho.in|*zoho.com|*zoho.eu|*zohosalesiq.com|*zohopublic.com|*zohostratus.in|*nimbuspop.com|*zohostorecontent.in",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"zoho",
+                label:"Zoho",
+                type:"toggle",
+                image_file_name:"zoho.png"
+            }
+        ]
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth",
     mo_login_meta_cookies:["_meta_saml", "_meta_login"],
     mo_proxy_base_domain_regex:"*://proxy.miniorange.com/*",

@@ -7,7 +7,9 @@ staticEnv:
   office365AppKey: office365
   slackAppKey: slack
   githubAppKey: github
+  zohoAppKey: zoho
   asanaAppKey: asana
+  figmaAppKey: figma
   featureNameKeyCasb: casb
   featureNameKeyMultiStaff: multi_staff
   featureNameKeySso: sso
@@ -17,7 +19,9 @@ staticEnv:
   office365AccessTokenKey: MOPROXYTOKEN-OFFICE365
   slackAccessTokenKey: MOPROXYTOKEN-SLACK
   githubAccessTokenKey: MOPROXYTOKEN-GITHUB
+  zohoAccessTokenKey: MOPROXYTOKEN-ZOHO
   asanaAccessTokenKey: MOPROXYTOKEN-ASANA
+  figmaAccessTokenKey: MOPROXYTOKEN-FIGMA
   serverOperationsId: server-operation
   serverOperationName: mitm-server
   invalidTokenUuid: invalid-token

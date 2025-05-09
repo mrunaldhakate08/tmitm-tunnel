@@ -5,11 +5,13 @@ import (
 	"mitmproxy-go/applications/atlassian"
 	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "mitmproxy-go/applications/default_application"
+	"mitmproxy-go/applications/figma"
 	"mitmproxy-go/applications/github"
 	"mitmproxy-go/applications/google"
 	"mitmproxy-go/applications/office365"
 	"mitmproxy-go/applications/shopify"
 	"mitmproxy-go/applications/slack"
+	"mitmproxy-go/applications/zoho"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 )
@@ -45,6 +47,14 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
 		{
 			asana.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			figma.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
+		{
+			zoho.RequestModifier(flow)
 		}
 	default:
 		{
@@ -85,6 +95,14 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
 		{
 			asana.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			figma.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
+		{
+			zoho.ResponseModifier(flow)
 		}
 	default:
 		{
