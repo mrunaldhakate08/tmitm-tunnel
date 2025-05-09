@@ -295,7 +295,6 @@ const app_constants = {
         app_subdomains:[
             "replay.dropbox.com",
             "docsend.com"
-
         ],
         default_listener:true,
         app_configurations_settings:[

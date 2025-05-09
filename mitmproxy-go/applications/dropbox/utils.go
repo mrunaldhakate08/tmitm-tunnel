@@ -53,8 +53,10 @@ func getAppNameFromOrigin(flow *proxy.Flow) string {
 		return "public"
 	}
 	host := parsedURL.Hostname()
-	if val, ok := applicationKeys[host]; ok {
-		return val
+
+	appname := getAppNameWithDomain(host)
+	if appname != "public" {
+		return appname
 	}
 	return "public"
 }
