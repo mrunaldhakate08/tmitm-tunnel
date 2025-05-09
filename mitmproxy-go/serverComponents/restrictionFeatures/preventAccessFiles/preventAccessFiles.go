@@ -35,6 +35,9 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		}
 		return true
 	},
+	"figma": func(request *proxy.Request) bool {
+		return true
+	},
 	"zoho": func(request *proxy.Request) bool {
 		if strings.Contains(request.URL.Host, "download-accl") || strings.Contains(request.URL.String(), "download") || strings.Contains(request.URL.Path, "Download") || strings.Contains(request.URL.Path, "downloadauth") || strings.Contains(request.URL.Path, "multizip") || strings.Contains(request.URL.String(), "export") || strings.Contains(request.URL.String(), "downloadpdf=true") || strings.Contains(request.URL.String(), "/print") || strings.Contains(request.URL.Path, "msgDownload") || strings.Contains(request.URL.Path, "WEB_EXPORT_APPOINTMENT") || strings.Contains(request.URL.Path, "ExportAction") || strings.Contains(request.URL.Path, "CustomReportExport") || strings.Contains(request.URL.Path, "PrintPreviewListView") || strings.Contains(request.URL.Path, "fileExport") {
 			return false
@@ -83,7 +86,6 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 			}
 		}
 	}
-
 	return true
 }
 

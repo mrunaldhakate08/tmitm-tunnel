@@ -4,6 +4,7 @@ import (
 	"fmt"
 	slackTester "mitmproxy-go/applications/slack/_tester"
 	zohoTester "mitmproxy-go/applications/zoho/_tester"
+	figmaTester "mitmproxy-go/applications/figma/_tester"
 	"mitmproxy-go/unitTestUtility"
 	"os"
 )
@@ -14,6 +15,7 @@ func GenerateUnitTestResult() {
 
 	testResults := map[string]unitTestUtility.TestResult{
 		`Slack`: {FailedScore: slackTester.CasesFailed, PassedScore: slackTester.CasesPassed},
+		`Figma`: {FailedScore: figmaTester.CasesFailed, PassedScore: figmaTester.CasesPassed},
 		`Zoho`: {FailedScore: zohoTester.CasesFailed, PassedScore: zohoTester.CasesPassed},
 	}
 

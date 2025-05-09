@@ -55,6 +55,14 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 				return false
 			}
 		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			if cookieName == "__Host-figma.authn" {
+				return true
+			} else {
+				return false
+			}
+		}
 	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
 		{
 			if cookieName == "_iamadt" || cookieName == "_iambdt" {

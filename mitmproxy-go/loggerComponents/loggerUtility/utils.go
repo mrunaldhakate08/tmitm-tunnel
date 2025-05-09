@@ -31,6 +31,8 @@ func isApplicationLoggingEnabled(appNameForFlow string) bool {
 		return config.SlackDebugLog.Enabled
 	case "asana":
 		return config.AsanaDebugLog.Enabled
+	case "figma":
+		return config.FigmaDebugLog.Enabled
 	case "zoho":
 		return config.ZohoDebugLog.Enabled
 	default:
