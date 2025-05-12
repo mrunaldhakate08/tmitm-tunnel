@@ -38,6 +38,12 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 	"figma": func(request *proxy.Request) bool {
 		return true
 	},
+	"dropbox": func(request *proxy.Request) bool {
+		if strings.Contains(request.URL.RawQuery, "_download_id") || strings.Contains(request.URL.Path, "download") || strings.Contains(request.URL.Path, "get_temporary_video_download_link") || strings.Contains(request.URL.Path, "download") || strings.Contains(request.URL.Path, "download_zip") || strings.Contains(request.URL.Path, "export") {
+			return false
+		}
+		return true
+	},
 	"zoho": func(request *proxy.Request) bool {
 		if strings.Contains(request.URL.Host, "download-accl") || strings.Contains(request.URL.String(), "download") || strings.Contains(request.URL.Path, "Download") || strings.Contains(request.URL.Path, "downloadauth") || strings.Contains(request.URL.Path, "multizip") || strings.Contains(request.URL.String(), "export") || strings.Contains(request.URL.String(), "downloadpdf=true") || strings.Contains(request.URL.String(), "/print") || strings.Contains(request.URL.Path, "msgDownload") || strings.Contains(request.URL.Path, "WEB_EXPORT_APPOINTMENT") || strings.Contains(request.URL.Path, "ExportAction") || strings.Contains(request.URL.Path, "CustomReportExport") || strings.Contains(request.URL.Path, "PrintPreviewListView") || strings.Contains(request.URL.Path, "fileExport") {
 			return false
@@ -86,6 +92,7 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 			}
 		}
 	}
+
 	return true
 }
 

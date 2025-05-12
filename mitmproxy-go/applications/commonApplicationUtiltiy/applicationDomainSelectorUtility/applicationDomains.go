@@ -13,6 +13,7 @@ var (
 	GithubDomainPattern    = regexp.MustCompile(`[a-zA-Z0-9-]+\.github\.com$|github\.com$|^[a-zA-Z0-9-]+\.githubassets\.com$`)
 	SlackDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^(?:[a-zA-Z0-9-]+\.)?slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$`)
 	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
+	DropboxDomainPattern   = regexp.MustCompile(`[a-zA-Z0-9-]+\.dropbox\.com$|^[a-zA-Z0-9-]+\.dropboxstatic\.com$|^[a-zA-Z0-9-]+\.dropboxexperiment\.com$|^[a-zA-Z0-9-]+\.dropboxapi\.com$|^[a-zA-Z0-9-]+\.dropboxusercontent\.com$|^(?:[a-zA-Z0-9-]+\.)?docsend\.com$`)
 	FigmaDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?figma\.com$`)
 	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.zohosalesiq\.com|\.zohopublic\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in)$`)
 )
@@ -33,6 +34,8 @@ func GetApplicationType(host string) string {
 		return envConfig.RetrieveStaticEnvConfig().GithubAppKey
 	case AsanaDomainpattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().AsanaAppKey
+	case DropboxDomainPattern.MatchString(host):
+		return envConfig.RetrieveStaticEnvConfig().DropboxAppKey
 	case FigmaDomainpattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().FigmaAppKey
 	case ZohoDomainPattern.MatchString(host):

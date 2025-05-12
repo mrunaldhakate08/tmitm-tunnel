@@ -5,6 +5,7 @@ import (
 	"mitmproxy-go/applications/atlassian"
 	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "mitmproxy-go/applications/default_application"
+	"mitmproxy-go/applications/dropbox"
 	"mitmproxy-go/applications/figma"
 	"mitmproxy-go/applications/github"
 	"mitmproxy-go/applications/google"
@@ -47,6 +48,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
 		{
 			asana.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().DropboxAppKey:
+		{
+			dropbox.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
 		{
@@ -95,6 +100,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
 		{
 			asana.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().DropboxAppKey:
+		{
+			dropbox.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
 		{
