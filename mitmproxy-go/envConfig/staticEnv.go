@@ -17,7 +17,10 @@ type StaticEnv struct {
 	Office365AppKey          string `mapstructure:"office365AppKey"`
 	SlackAppKey              string `mapstructure:"slackAppKey"`
 	GithubAppKey             string `mapstructure:"githubAppKey"`
+	DropboxAppKey            string `mapstructure:"dropboxAppKey"`
 	AsanaAppKey              string `mapstructure:"asanaAppKey"`
+	FigmaAppKey              string `mapstructure:"figmaAppKey"`
+	ZohoAppKey               string `mapstructure:"zohoAppKey"`
 	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
 	GithubAccessTokenKey     string `mapstructure:"githubAccessTokenKey"`
 	FeatureNameKeyCasb       string `mapstructure:"featureNameKeyCasb"`
@@ -26,8 +29,11 @@ type StaticEnv struct {
 	ShopifyAccessTokenKey    string `mapstructure:"shopifyAccessTokenKey"`
 	AtlassianAccessTokenKey  string `mapstructure:"atlassianAccessTokenKey"`
 	GoogleAccessTokenKey     string `mapstructure:"googleAccessTokenKey"`
+	DropboxAccessTokenKey    string `mapstructure:"dropboxAccessTokenKey"`
 	SlackAccessTokenKey      string `mapstructure:"slackAccessTokenKey"`
 	AsanaAccessTokenKey      string `mapstructure:"asanaAccessTokenKey"`
+	FigmaAccessTokenKey      string `mapstructure:"figmaAccessTokenKey"`
+	ZohoAccessTokenKey       string `mapstructure:"zohoAccessTokenKey"`
 	ServerOperationsId       string `mapstructure:"serverOperationsId"`
 	ServerOperationName      string `mapstructure:"serverOperationName"`
 	InvalidTokenUuid         string `mapstructure:"invalidTokenUuid"`

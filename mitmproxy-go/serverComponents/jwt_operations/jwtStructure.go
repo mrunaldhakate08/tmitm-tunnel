@@ -24,6 +24,7 @@ type ProxyToken struct {
 	AppType                    *ApplicationType          `json:"application-type,omitempty"`
 	AtlassianCustomRestriction *AtlassianCustomPolicy    `json:"atlassian-custom-restriction"`
 	Office365CustomRestriction *Office365CustomPolicy    `json:"office365-custom-restriction"`
+	DropboxCustomRestriction   *DropboxCustomPolicy      `json:"dropbox-custom-restriction"`
 	DeviceRestrictionData      DeviceRestrictionDataType `json:"device-restriction"`
 	Expiry                     int64                     `json:"exp"`
 }
@@ -116,4 +117,13 @@ type apiResponseJsonAccessJWT struct {
 	Data    struct {
 		JwtToken string `json:"jwtToken"`
 	} `json:"data"`
+}
+
+type DropboxCustomPolicy struct {
+	Dropbox DropboxCopyAndDeletePolicy `json:"dropbox,omitempty"`
+}
+
+type DropboxCopyAndDeletePolicy struct {
+	DisableFileCopy   bool `json:"disable_file_copy,omitempty"`
+	DisableFileDelete bool `json:"disable_file_delete,omitempty"`
 }
