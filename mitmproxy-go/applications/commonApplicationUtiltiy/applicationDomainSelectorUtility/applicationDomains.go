@@ -14,7 +14,7 @@ var (
 	SlackDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?slack\.com$|^[a-zA-Z0-9-]+\.slack-edge.com$|^(?:[a-zA-Z0-9-]+\.)?slackb.com$|^[a-zA-Z0-9-]+\.slack-imgs.com$|^[a-zA-Z0-9-]+\.slack-files.com$`)
 	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
 	FigmaDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?figma\.com$`)
-	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.zohosalesiq\.com|\.zohopublic\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in)$`)
+	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.zohosalesiq\.com|\.zohopublic\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in|accounts\.zoho\.[a-z]{2,}\.[a-z]{2,}|catalyst\.zoho\.[a-z]{2,})$`)
 )
 
 func GetApplicationType(host string) string {
