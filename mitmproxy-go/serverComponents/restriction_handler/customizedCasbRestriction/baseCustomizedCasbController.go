@@ -16,17 +16,25 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 	case "atlassian":
 		{
 			if flowType == "request" {
-				casbAccess, auditContext = customizedAtlassianRequestRestrictionController(flow, parsedToken, appName,uuid,rcuid)
+				casbAccess, auditContext = customizedAtlassianRequestRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			} else if flowType == "response" {
-				casbAccess, auditContext = customizedAtlassianResponseRestrictionController(flow, parsedToken, appName,uuid,rcuid)
+				casbAccess, auditContext = customizedAtlassianResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			}
 		}
 	case "office365":
 		{
 			if flowType == "request" {
-				casbAccess, auditContext = customizedOffice365RequestRestrictionController(flow, parsedToken, appName,uuid,rcuid)
+				casbAccess, auditContext = customizedOffice365RequestRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			} else if flowType == "response" {
-				casbAccess, auditContext = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName,uuid,rcuid)
+				casbAccess, auditContext = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
+			}
+		}
+	case "dropbox":
+		{
+			if flowType == "request" {
+				casbAccess, auditContext = customizedDropboxRequestRestrictionController(flow, parsedToken, appName, uuid, rcuid)
+			} else if flowType == "response" {
+				casbAccess, auditContext = customizedDropboxResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			}
 		}
 	default:
