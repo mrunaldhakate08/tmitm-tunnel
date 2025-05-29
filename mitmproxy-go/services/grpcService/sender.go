@@ -117,7 +117,7 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 		IP:          auditingContext.IP,
 		Path:        auditingContext.Path,
 		AppAccessed: auditingContext.AppAccessed,
-		Timestamp:   time.Now(),
+		Timestamp:   time.Now().UTC(),
 		MacAddress:  "",
 		Status:      auditingContext.Status,
 		Details:     map[string]interface{}{"restriction-applied-on": auditingContext.Details},
