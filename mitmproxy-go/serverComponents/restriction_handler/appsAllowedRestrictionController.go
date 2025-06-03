@@ -1,13 +1,27 @@
 package restrictionHandler
 
 import (
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
+	"mitmproxy-go/services/grpcService"
+	"mitmproxy-go/utility"
 )
 
-func checkApplicationInAllowedList(config *jwtOperations.ProxyToken, appName string) *restrictionStructures.CasbAppAccess {
-	for i := 0; i < len(config.AppConfig.AppsAllowed); i++ {
-		if appName == config.AppConfig.AppsAllowed[i] {
+func checkApplicationInAllowedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
+	for i := 0; i < len(parsedToken.AppConfig.AppsAllowed); i++ {
+		if appName == parsedToken.AppConfig.AppsAllowed[i] {
+			if parsedToken.Auditing {
+				go grpcService.PrepareAudit(parsedToken, &grpcService.AuditingContext{
+					Status:      restrictionStructures.GetAuditingStatus("ALLOWED"),
+					Details:     "Un-Restricted application.",
+					IP:          utility.GetClientIp(flow),
+					Path:        flow.Request.URL.Path,
+					AppAccessed: appName,
+					CasbApp:     casbApp,
+					Policy:      nil,
+				})
+			}
 			return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: nil}
 		}
 	}

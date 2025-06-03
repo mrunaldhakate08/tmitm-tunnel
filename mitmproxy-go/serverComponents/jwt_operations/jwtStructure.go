@@ -9,19 +9,38 @@ var uuid = "jwtOperations"
 var rcuid = "jwtOperations"
 
 type ProxyToken struct {
-	Organization               string                 `json:"organization,omitempty"`
-	Email                      string                 `json:"email,omitempty"`
-	GroupId                    string                 `json:"group-id,omitempty"`
-	TenantId                   string                 `json:"tenant-id,omitempty"`
-	ApplicationId              string                 `json:"app-id,omitempty"`
-	AuthKey                    string                 `json:"auth-key,omitempty"`
-	UserKey                    string                 `json:"user-key,omitempty"`
-	CasbApplication            string                 `json:"casb-application,omitempty"`
-	RestrictionPolicies        []*RestrictionPolicy   `json:"restriction-policies,omitempty"`
-	AppConfig                  *ApplicationConfig     `json:"app-config,omitempty"`
-	AppType                    *ApplicationType       `json:"application-type,omitempty"`
-	AtlassianCustomRestriction *AtlassianCustomPolicy `json:"atlassian-custom-restriction"`
-	Expiry                     int64                  `json:"exp"`
+	Organization               string                    `json:"organization,omitempty"`
+	Email                      string                    `json:"email,omitempty"`
+	GroupId                    string                    `json:"group-id,omitempty"`
+	TenantId                   string                    `json:"tenant-id,omitempty"`
+	ApplicationId              string                    `json:"app-id,omitempty"`
+	AuthKey                    string                    `json:"auth-key,omitempty"`
+	UserKey                    string                    `json:"user-key,omitempty"`
+	SessionKey                 string                    `json:"session-key,omitempty"`
+	CasbApplication            string                    `json:"casb-application,omitempty"`
+	Auditing                   bool                      `json:"auditing,omitempty"`
+	RestrictionPolicies        []*RestrictionPolicy      `json:"restriction-policies,omitempty"`
+	AppConfig                  *ApplicationConfig        `json:"app-config,omitempty"`
+	AppType                    *ApplicationType          `json:"application-type,omitempty"`
+	AtlassianCustomRestriction *AtlassianCustomPolicy    `json:"atlassian-custom-restriction"`
+	Office365CustomRestriction *Office365CustomPolicy    `json:"office365-custom-restriction"`
+	DropboxCustomRestriction   *DropboxCustomPolicy      `json:"dropbox-custom-restriction"`
+	DeviceRestrictionData      DeviceRestrictionDataType `json:"device-restriction"`
+	Expiry                     int64                     `json:"exp"`
+}
+
+type DeviceRestrictionDataType struct {
+	Enable                  bool              `json:"enable"`
+	MacAddress              map[string]string `json:"mac-address"`
+	NameID                  string            `json:"name-id"`
+	NetworkWhitelisting     bool              `json:"network-whitelisting"`
+	AppID                   string            `json:"app-id"`
+	PolicyID                string            `json:"policy-id"`
+	TenantID                string            `json:"tenant-id"`
+	ApplicationType         string            `json:"application-type"`
+	PoolWhitelisting        bool              `json:"pool-whitelisting"`
+	WhitelistedIPAddresses  []string          `json:"whitelisted-ip-address"`
+	WhitelistedMacAddresses []string          `json:"whitelisted-mac-address"`
 }
 
 type ApplicationType struct {
@@ -53,6 +72,15 @@ type AtlassianCustomPolicy struct {
 	Confluence AtlassianConfluence `json:"confluence,omitempty"`
 }
 
+type Office365CustomPolicy struct {
+	Onedrive   Office365CopyAndDeletePolicy `json:"onedrive,omitempty"`
+	Sharepoint Office365CopyAndDeletePolicy `json:"sharepoint,omitempty"`
+}
+
+type Office365CopyAndDeletePolicy struct {
+	DisableFileCopy   bool `json:"disable_file_copy,omitempty"`
+	DisableFileDelete bool `json:"disable_file_delete,omitempty"`
+}
 type AtlassianJira struct {
 	ProjectAccess AtlassianJiraProject `json:"project_access,omitempty"`
 }
@@ -89,4 +117,13 @@ type apiResponseJsonAccessJWT struct {
 	Data    struct {
 		JwtToken string `json:"jwtToken"`
 	} `json:"data"`
+}
+
+type DropboxCustomPolicy struct {
+	Dropbox DropboxCopyAndDeletePolicy `json:"dropbox,omitempty"`
+}
+
+type DropboxCopyAndDeletePolicy struct {
+	DisableFileCopy   bool `json:"disable_file_copy,omitempty"`
+	DisableFileDelete bool `json:"disable_file_delete,omitempty"`
 }

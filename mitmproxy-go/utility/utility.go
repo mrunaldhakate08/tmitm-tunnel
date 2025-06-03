@@ -2,8 +2,6 @@ package utility
 
 import (
 	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"log"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
@@ -12,6 +10,9 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 func GetWorkingDirectory() string {
@@ -34,18 +35,18 @@ func getUserEmail(request *http.Request) string {
 	}
 }
 
-func LogsOutput(request *http.Request, filepath string, funcName string, description string, parameters string, err any) {
-	log.Println("\n > Time Stamp : ", time.Now().String(), " | ", getUserEmail(request), " | Site URL : ", request.URL, " | File Path : ", filepath, " | Function Name : ", funcName, " | Description : ", description, " | Parameters Passed : ", parameters, " | Error Message : ", err, "\n\n")
+func LogsOutput(request *http.Request, filepath string, funcName string, description string, parameters string, err any, uuid string, rcuid string) {
+	log.Println("\n > Time Stamp : ", time.Now().String(), " | ", getUserEmail(request), " | Site URL : ", request.URL, " | File Path : ", filepath, " | Function Name : ", funcName, " | Description : ", description, " | Parameters Passed : ", parameters, " | Error Message : ", err, " | UUID :", uuid, " | RCUID : ", rcuid, "\n\n")
 }
 
 func GetClientIp(flow *proxy.Flow) string {
 	if flow.Request.Header.Get("X-Forwarded-For") != "" {
 		if strings.Contains(flow.Request.Header.Get("X-Forwarded-For"), ",") {
-			return flow.ConnContext.ClientConn.Conn.LocalAddr().String()
+			return strings.Split(flow.ConnContext.ClientConn.Conn.RemoteAddr().String(), ":")[0]
 		}
-		return flow.Request.Header.Get("X-Forwarded-For")
+		return strings.Split(flow.Request.Header.Get("X-Forwarded-For"), ":")[0]
 	} else {
-		return flow.ConnContext.ClientConn.Conn.LocalAddr().String()
+		return strings.Split(flow.ConnContext.ClientConn.Conn.RemoteAddr().String(), ":")[0]
 	}
 }
 
@@ -88,7 +89,7 @@ func ConvertStringToObjectId(objectId string) primitive.ObjectID {
 	return objectID
 }
 
-func UpdateQueryParam(encodedStr, key, newValue string) (string, bool) {
+func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid string) (string, bool) {
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
@@ -108,7 +109,7 @@ func UpdateQueryParam(encodedStr, key, newValue string) (string, bool) {
 	return values.Encode(), true
 }
 
-func GetQueryParam(encodedStr, key string) (string, bool) {
+func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, bool) {
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
@@ -167,7 +168,7 @@ func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGro
 	return documentStruct
 }
 
-func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string) string {
+func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string, uuid string, rcuid string) string {
 	// Replacing substrings
 	for key, value := range errContextMap {
 		templateString = strings.ReplaceAll(templateString, key, value)
@@ -202,4 +203,13 @@ func ReadFileAsString(filePath string) (string, error) {
 
 	// Convert the byte slice to a string and return
 	return string(data), nil
+}
+
+func StringContainsInArr(arr []string, str string) bool {
+	for _, v := range arr {
+		if v == str {
+			return true
+		}
+	}
+	return false
 }

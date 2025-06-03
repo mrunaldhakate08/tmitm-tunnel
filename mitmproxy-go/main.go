@@ -7,6 +7,7 @@ import (
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/serverComponents/serverHealthCheckHandlers"
 	"mitmproxy-go/serverConfig"
+	"mitmproxy-go/services/grpcService"
 	"mitmproxy-go/storage/mongoDb/connection"
 )
 
@@ -22,6 +23,9 @@ func main() {
 
 	// Initializing the database connection
 	connection.EstablishConnection()
+
+	// Initialize GRPC connection for Auditing
+	grpcService.EstablishGrpcConnection()
 
 	//load obfuscated code for all restriction
 	apiHandlers.ObfuscateJavaScriptCodes()

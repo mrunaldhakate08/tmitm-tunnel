@@ -1,13 +1,155 @@
 const warning_msg="Please either select Shopify plus or Shopify Non-plus";
 const configuration_saved_msg="Configuration saved successfully";
 const configuration_msg="Please select your application Configuration";
-const windows_msi_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniorange-secure-trust-agent.msi";
-const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorities/miniorange-cert-installer.zip";
+const windows_msi_binary_url="https://reverse-proxy-resources.s3.us-east-1.amazonaws.com/authorities/miniorange-secure-trust-agent-v2.msi";
+const unix_binary_url="https://reverse-proxy-resources.s3.us-east-1.amazonaws.com/authorities/miniorange-secure-trust-installer-v2.tar";
+
+function setDefaultActiveTab() {
+    const firstValidTab = Array.from(document.querySelectorAll('.menu li a')).find(a =>
+        a.id !== 'mode-toggle' && !a.href.includes('faq.miniorange.com')
+    );
+
+    if (firstValidTab) {
+        document.querySelectorAll('.menu li').forEach(li => li.classList.remove('active-tab'));
+        firstValidTab.parentElement.classList.add('active-tab');
+
+        const liWithTooltip = firstValidTab.parentElement;
+        const tooltip = bootstrap.Tooltip.getInstance(liWithTooltip);
+        
+        if (tooltip) {
+            setTimeout(() => {
+                tooltip.hide();
+            }, 200);
+        }
+    }
+}
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Elements
+    const modeToggle = document.getElementById('mode-toggle');
+    const modeIcon = document.getElementById('mode-icon');
+    const screen3 = document.getElementById('screen-3');
+    const screen4 = document.getElementById('screen-4');
+    const screen5 = document.getElementById('screen-5');
+    const screen6 = document.getElementById('screen-6');
+    const powerStatus = document.getElementById('powerStatus');
+    const enableText = document.getElementById('enable_application');
+    const reset = document.getElementById('reset-settings-text');
+    const ipText = document.getElementById('currentIP');
+    const rightarrow = document.querySelector('.fa-solid');
+    const reset_os = document.getElementById('reset-os');
+    const yesbtn = document.getElementById('yes');
+    const nobtn = document.getElementById('no');
+    const resetyesbtn = document.getElementById('reset-yes');
+    const resetnobtn = document.getElementById('reset-no');
+    const secureicon = document.querySelector('.secure-icon')
+
+    // Menu click handlers
+    document.querySelectorAll('.menu li a').forEach(item => {
+        item.addEventListener('click', function() {
+            if (this.id === 'mode-toggle' || this.href.includes('faq.miniorange.com')) {
+                return;
+            }
+            
+            document.querySelectorAll('.menu li').forEach(li => {
+                li.classList.remove('active-tab');
+            });
+    
+            this.parentElement.classList.add('active-tab');
+    
+            const liWithTooltip = this.parentElement;
+            const tooltip = bootstrap.Tooltip.getInstance(liWithTooltip);
+            
+            if (tooltip) {
+                setTimeout(() => {
+                    tooltip.hide();
+                }, 200);
+            }
+        });
+    });
+
+    let isLightMode = true;
+
+    // Load saved preference
+    const darkModePref = localStorage.getItem('darkMode');
+    if (darkModePref !== null) {
+    isLightMode = darkModePref !== 'true';
+     applyModeChanges();
+    }
+    
+    modeToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        isLightMode = !isLightMode;
+        localStorage.setItem('darkMode', (!isLightMode).toString());
+        applyModeChanges();
+    });
+
+    
+    function applyModeChanges() {
+        modeIcon.src = isLightMode
+            ? '/resources/images/dark_mode.png'
+            : '/resources/images/light_mode.png';
+
+            secureicon.src = isLightMode 
+                ? '/resources/images/secure.png' 
+                : '/resources/images/dark-secure.png'
+
+        screen4.style.backgroundColor = isLightMode ? '' : '#263238';
+        screen3.style.backgroundColor = isLightMode ? '' : '#263238';
+        screen5.style.backgroundColor = isLightMode ? '' : '#263238';
+        screen6.style.backgroundColor = isLightMode ? '' : '#263238';
+
+        if (isLightMode) {
+            screen3.classList.remove('dark_mode');
+            screen4.classList.remove('dark_mode');
+            screen5.classList.remove('dark_mode');
+            screen6.classList.remove('dark_mode');
+        } else {
+            screen3.classList.add('dark_mode');
+            screen4.classList.add('dark_mode');
+            screen5.classList.add('dark_mode');
+            screen6.classList.add('dark_mode');
+        }
+
+        const textColor = isLightMode ? 'black' : 'white';
+        powerStatus.style.color = textColor;
+        enableText.style.color = textColor;
+        ipText.style.color = textColor;
+        rightarrow.style.color = textColor;
+        reset_os.style.color = textColor;
+        yesbtn.style.color = textColor;
+        nobtn.style.color = textColor;
+        resetyesbtn.style.color = textColor;
+        resetnobtn.style.color = textColor;
+        reset.style.color = textColor;
+
+        
+
+        
+    }
+
+    setDefaultActiveTab();
+});
 
 (function () {
 
     //load extension configurations from the storage and load into the UI
     document.addEventListener("DOMContentLoaded", function () {
+        let appConfigContainer = document.getElementById('mo-app-configuration-container');
+        generateAppConfigurations(app_constants);
+
+        setTimeout(() => {
+            const appBlocks = Array.from(appConfigContainer.querySelectorAll('.mo-app-button'));
+            appBlocks.sort((a, b) => {
+              const labelA = a.getAttribute('data-label').toLowerCase();
+              const labelB = b.getAttribute('data-label').toLowerCase();
+              return labelA.localeCompare(labelB);
+            });
+            appConfigContainer.innerHTML = '';
+            appBlocks.forEach(block => appConfigContainer.appendChild(block));
+          }, 0);
+
         storage.get("moExtensionConfig", async function (conf) {
             if(conf.moExtensionConfig){
                 if(conf.moExtensionConfig.state.selected_os != "default" &&  conf.moExtensionConfig.state.organization_policy_config.is_fetched == "default"){
@@ -37,13 +179,15 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
         });
     });
     
-    
     document.addEventListener('DOMContentLoaded', function (event) {
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+          new bootstrap.Tooltip(tooltipTriggerEl);
+        });
         var nxtbtns = document.querySelectorAll('.next-btn');
         nxtbtns.forEach(function(btn) {
             btn.addEventListener('click', function(event) {
                 var cindex = event.target.getAttribute('index');
-                
                 cindex = parseInt(cindex, 10);
                 //set organization_policy_config.is_fetched key
                 // if(cindex ==2){
@@ -56,7 +200,6 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
                 //        });
                 // }
                 //temp change to skip fetching organization policy screen
-
                 if(cindex == 1){
                     storage.get("moExtensionConfig", function (conf) {
                         if(conf.moExtensionConfig){
@@ -82,13 +225,27 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
             osDiv.addEventListener('click',setOs);
         })
 
+         
+         
+        document.getElementById('app-config').addEventListener('click', function(){
+            const app_config = document.querySelector('.app-config-tab');
+            console.log("app-config : ",app_config)
+            document.querySelectorAll('.menu li').forEach(li => {
+                li.classList.remove('active-tab');
+            });
+            app_config.classList.add('active-tab');
+            showScreen(4)
+        })
 
+        document.querySelector('.home').addEventListener('click', function(){
+            setDefaultActiveTab()
+            showScreen(3)
+        })
         
         //hamburger controller
-        document.getElementById('ham-menus').addEventListener('click', function (event) {
-            toggleOptionsMenu();
-
-        });
+        document.querySelector(".contact").addEventListener("click", function () {
+            window.open("https://proxy.miniorange.com/casb-extension/feedback", "_blank");
+          });
 
         //shows application configuration screen and load saved policies from chrome extension storage 
         var appConfigureBtns = document.querySelectorAll('.app-config-link');
@@ -118,42 +275,33 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
 
         document.getElementById('save-conf-link').addEventListener('click', function (event) {
             setPolicyConfig();
-            document.getElementById('ham-menu').style.display = "none";
+            document.getElementById('ham-menu').style.display = "block";
             hideOptionMenu();
             showScreen(3); 
         });
 
-
+        
         //reselect os
         document.getElementById('app-reselect-link').addEventListener('click', function (event) {
             event.preventDefault();
-            showScreen(1); 
-            document.querySelectorAll('.back-btn-link').forEach(function(btn){
-                btn.style.display='block';
-            });
+            showScreen(5);
         });
 
         //reset all selected configurations
         document.getElementById('reset-settings').addEventListener('click', function (event) {
             resetConfig();
-            document.getElementById('ham-menu').style.display = "none";
-            hideOptionMenu();
             event.preventDefault(); 
-            showScreen(1);
-            //handle back buttons
-            document.querySelectorAll('.back-btn-link').forEach(function(btn){
-                btn.style.display='none';
-            });
+            showScreen(6);
         });
         
         //opens the child toggle dropdown in application configuration
         document.querySelectorAll('.settings-icon').forEach(function(setting){
             setting.addEventListener('click', function(){
                 var sub_options = ((this.parentElement).parentElement).querySelector('.suboptions');
-                if(window.getComputedStyle(sub_options).display == "block"){
+                if(window.getComputedStyle(sub_options).display == "flex"){
                     sub_options.style.display = "none";
                 }else if(window.getComputedStyle(sub_options).display == "none"){
-                    sub_options.style.display = "block";
+                    sub_options.style.display = "flex";
                 }
             })
         });
@@ -165,10 +313,37 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
             });
         });
 
-        //fetches organization policy from proxy server
-        document.getElementById('fetchPolicy').addEventListener('click', function(){
-            // fetchOrganizationPolicy();
-        });
+        document,this.getElementById('yes').addEventListener('click', function(){
+            showScreen(1)
+        })
+
+        document.getElementById('no').addEventListener('click',function(){
+            setDefaultActiveTab()
+            showScreen(3)
+        })
+
+        document.getElementById('back-btn').addEventListener('click', function(){
+            setDefaultActiveTab()
+            showScreen(3)
+        })
+
+        document.getElementById('rest-back-btn').addEventListener('click', function(){
+            setDefaultActiveTab()
+            showScreen(3)
+        })
+
+        document.getElementById('reset-yes').addEventListener('click', function(){
+            resetConfig()
+            showScreen(1)
+            isLightMode = true;
+            localStorage.setItem('darkMode', 'false');
+            applyModeChanges();
+        })
+
+        document.getElementById('reset-no').addEventListener('click', function(){
+            setDefaultActiveTab()
+            showScreen(3)
+        })
 
         const warning_wrapper=document.getElementById('configure-app-warn-wrap');
         const success_msg_wrapper =document.getElementById('configure-app-success-wrap');
@@ -178,14 +353,12 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
             toggle.addEventListener('change', function() {
                 chrome.runtime.sendMessage({ action: 'resetMOAccessToken' });
                 chrome.runtime.sendMessage({action:'disableProxy'})
-                success_msg_wrapper.style.display='block';
-                configure_app_wrapper.style.display='none';
                 setTimeout(() => { success_msg_wrapper.style.display = "none",configure_app_wrapper.style.display='block'; }, 3000);
                 var child_drop_down = (((this.parentElement).parentElement).parentElement.querySelector('.suboptions'));
                 var attr = toggle.getAttribute('id');
                 if(toggle.checked == true && child_drop_down ){
                     if(window.getComputedStyle(child_drop_down).display == "none"){
-                        child_drop_down.style.display = "block";
+                        child_drop_down.style.display = "none";
                     }
                 }
 
@@ -205,13 +378,9 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
                 }
                 
                 if(attr.includes('shopify_non_plus')){
-                    if(attr.includes('sso')){
-                        if(document.getElementById('shopify_non_plus.multi_staff').checked == true){
-                                document.getElementById('shopify_non_plus.multi_staff').checked = false;
-                        }
-                    }
+                    
                     if(attr.includes('casb') && toggle.checked ==true){
-                        if(document.getElementById('shopify_non_plus').checked != true && document.getElementById('shopify_non_plus.multi_staff').checked != true){
+                        if(document.getElementById('shopify_non_plus').checked != true ){
                             document.getElementById('shopify_non_plus').checked = true
                         }
                     }
@@ -236,12 +405,18 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
     //show screens for next button
     function showScreen(index){
         var configscreens = document.getElementsByClassName("configurations");
+        var sidebar = document.getElementById("ham-menu")
         Object.keys(configscreens).forEach(function(screenindex){
             configscreens[screenindex].style.display = 'none';
         })
         var screen = document.getElementById('screen-'+index);
         if(screen){
-            screen.style.display='block';
+            screen.style.display='flex';
+        }
+        if (index === 1) {
+            if (sidebar) sidebar.style.display = 'none';
+        } else {
+            if (sidebar) sidebar.style.display = 'block';
         }
         if(index ===3){
             getIpAddr();
@@ -267,12 +442,12 @@ const unix_binary_url="https://reverse-proxy-resources.s3.amazonaws.com/authorit
         if (state) {
             powerOnImage.style.display = 'block';
             powerOffImage.style.display = 'none';
-            powerStatusText.innerHTML = 'Click to turn <b>Off</b> channel';
+            powerStatusText.innerHTML = 'Secure Channel is ON';
             getIpAddr();    
         } else {
             powerOnImage.style.display = 'none';
             powerOffImage.style.display = 'block';
-            powerStatusText.innerHTML = 'Click to turn <b>On</b> secure channel';
+            powerStatusText.innerHTML = 'Secure Channel is OFF';
             getIpAddr();
         }
         setIsEnabled(state);   
@@ -285,13 +460,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     options.forEach(function (option) {
       option.addEventListener('click', function () {
-        // Remove the 'selected-option' class from all options
-        options.forEach(function (opt) {
-          opt.classList.remove('selected-option');
-        });
-
-        // Add the 'selected-option' class to the clicked option
-        option.classList.add('selected-option');
+        if (option.classList.contains('selected-option')) {
+            option.classList.remove('selected-option');
+          } else {
+            options.forEach(function (opt) {
+              opt.classList.remove('selected-option');
+            });
+            option.classList.add('selected-option');
+          }
       });
     });
   });
@@ -306,10 +482,6 @@ function LoadPolicyConfig(){
         var attrs = attr.split('.');
         if(attrs.length ==1){
             
-            // Map shopify_non_plus.sso key in extension to shopify_non_plus_checkbox
-            if(attrs[0]=="shopify_non_plus" && conf.moExtensionConfig[attrs[0]]["sso"] != undefined){
-                toggle.checked = conf.moExtensionConfig[attrs[0]]["sso"].enable
-            }
             if(conf.moExtensionConfig[attrs[0]] != undefined && conf.moExtensionConfig[attrs[0]].enable ==true){
                 toggle.checked =true;
             }
@@ -333,11 +505,7 @@ function setPolicyConfig(){
     var configSettings={}
     document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
         var attr = toggle.getAttribute('id');
-        
-        // Map enabling shopify_non_plus to shopify_non_plus.sso checkbox
-        if(attr === "shopify_non_plus"){
-            attr = "shopify_non_plus.sso"
-        }
+    
         configSettings[attr]=toggle.checked;
     })
     configSettings['shopify_non_plus.sso_url']=document.getElementById('shopify_non_plus.sso_url').value;
@@ -348,14 +516,13 @@ function setPolicyConfig(){
 function disableShopifyNonPlusFeatures(){
     // document.getElementById('shopify_non_plus.sso').checked=false
     document.getElementById('shopify_non_plus.casb').checked=false
-    document.getElementById('shopify_non_plus.multi_staff').checked=false
+    
 }
 
 //Show warning text
 function showWarning(){
     const warning_wrapper=document.getElementById('configure-app-warn-wrap');
     const success_msg_wrapper =document.getElementById('configure-app-success-wrap');
-    const configure_app_wrapper = document.getElementById('configure-app-wrap');
     configure_app_wrapper.style.display = "none";
     success_msg_wrapper.style.display = "none";
     warning_wrapper.style.display = "block";
@@ -371,7 +538,7 @@ function getIpAddr(){
       const ipAddress = data.ip || 'Not available';
       var currentIPText = document.getElementById('currentIP');
       if(currentIPText !=undefined){
-        currentIPText.innerHTML = 'Current IP: '+ data.ip;
+        currentIPText.innerHTML = 'Your IP: '+ data.ip;
       }
     })
 }
@@ -397,7 +564,7 @@ function getBinary(){
 }
 
 function setOs(t){
-    if(t.target.classList.contains('os-option')){
+    if(t.target.classList.contains('os-option')){  
         var os_type = t.target.getAttribute('data-os');
         storage.get("moExtensionConfig", function (conf) {
          if(conf.moExtensionConfig){
@@ -409,25 +576,164 @@ function setOs(t){
     }
 }
 
-//handle hamburger option screen
-function toggleOptionsMenu(){
-    let options = document.getElementById('ham-menu');
-    let hamCloseButton = document.getElementById('close-menu');
-    let hamOpenButton = document.getElementById('open-menu');
-    if(options.style.display === 'block'){
-        options.style.display = 'none';
-        hamCloseButton.style.display = 'none';
-        hamOpenButton.style.display = 'block';
-    }else{
-        options.style.display = 'block';
-        hamCloseButton.style.display = 'block';
-        hamOpenButton.style.display = 'none';
-    }
-}
- 
-//hide hamburger option menu 
-function hideOptionMenu(){
-    document.getElementById('close-menu').style.display = 'none';
-    document.getElementById('open-menu').style.display = 'block';
 
-} 
+
+function generateAppConfigurations(appConstants) {
+    let appConfigContainer = document.getElementById('mo-app-configuration-container');
+    for (const application in appConstants){
+        console.log(appConstants[application])
+        appConstants[application].app_configurations_settings?.forEach(app => {
+            const appButtonDiv = document.createElement('div');
+            appButtonDiv.setAttribute('data-label', app.label.toLowerCase());
+            appButtonDiv.classList.add('mo-app-button', 'mo-app-base-inactive');
+            const appImage = document.createElement('img');
+            appImage.classList.add('custom-app-button-style');
+            appImage.src = `/resources/images/${app.image_file_name}`;
+            appImage.alt = app.label;
+            appImage.classList.add('ms-3');
+            appImage.width =54;
+            appImage.height = 54;
+            // appImage.style.backgroundColor = '#4C565B';        
+
+            const appTextDiv = document.createElement('div');
+            appTextDiv.classList.add('d-flex');
+
+            const appText = createAppTextDiv(app.label);
+            
+            let optionDiv;
+            if(app.type == "toggle")
+                optionDiv = createToggleDiv(app.id, !!app.additional_app_configurations)
+            if(app.type == "textbox")
+                optionDiv = createTextboxDiv(app.label, app.id)
+
+
+            let configSettingDiv;
+            let subOptionsDiv;
+            if(app.additional_app_configurations){
+                appText.classList.add('parent-toggle');
+                configSettingDiv = document.createElement('div');
+                configSettingDiv.classList.add('settings-icon');
+                
+                const settingIcon = document.createElement('img');
+                settingIcon.src = '/resources/images/setting-logo.png';
+                settingIcon.alt = 'Settings';
+                settingIcon.width = 20;
+                settingIcon.height = 20;
+                configSettingDiv.appendChild(settingIcon);
+
+                subOptionsDiv = document.createElement('div');
+                subOptionsDiv.classList.add('px-4','pb-1','suboptions');
+                
+                app.additional_app_configurations.forEach(app_additional_options => {
+                    const subOptionTextDiv = document.createElement('div');
+                    subOptionTextDiv.classList.add('d-flex','pt-1');
+            
+                    const additionalOptionDiv = createAppTextDiv(app_additional_options.label);
+
+                    let additionalOptionType;
+                    if(app_additional_options.type == "toggle")
+                        additionalOptionType = createToggleDiv(`${app.id}.${app_additional_options.id}`,false, true);
+                    if(app_additional_options.type == "textbox")
+                        additionalOptionType = createTextboxDiv(app_additional_options.label,`${app.id}.${app_additional_options.id}`)
+                    
+                    subOptionTextDiv.appendChild(additionalOptionDiv);
+                    subOptionTextDiv.appendChild(additionalOptionType);
+
+                    subOptionsDiv.appendChild(subOptionTextDiv);
+                });
+            }
+    
+            // Append text and toggle to appTextDiv
+            appTextDiv.appendChild(appText);
+
+            if(configSettingDiv)
+                appTextDiv.appendChild(configSettingDiv);
+
+            appTextDiv.appendChild(optionDiv);
+    
+            // Append image and appTextDiv to appButtonDiv
+            appButtonDiv.appendChild(appImage);
+            appButtonDiv.appendChild(appTextDiv);
+            
+            appConfigContainer.appendChild(appButtonDiv);
+
+            if(subOptionsDiv){
+                appButtonDiv.appendChild(subOptionsDiv);
+            }
+        });
+    }
+
+
+
+    function createAppTextDiv(applabel){
+        const appTextDiv = document.createElement('div');
+        appTextDiv.classList.add('mo-app-text', 'ms-2', 'mt-5');
+
+        if(applabel == 'CASB Solution'){
+            appTextDiv.classList.add('mo-app-text-casb');
+        }
+
+        appTextDiv.innerText = applabel;
+
+        return appTextDiv;
+    }
+
+
+    function createToggleDiv(elementId, isParentElement=false, isChildElement=false){
+
+        const toggleDiv = document.createElement('div');
+        toggleDiv.classList.add('toggle-switch', 'form-check', 'form-switch','mt');
+
+        const toggleInput = document.createElement('input');
+        toggleInput.type = 'checkbox';
+        toggleInput.classList.add('form-check-input', 'custom-toggle');
+        toggleInput.id = elementId;
+        
+        if(isParentElement){
+            toggleInput.classList.add('parent');
+        }
+        if(isChildElement){
+            toggleInput.classList.add('child-option');
+        }
+        
+        const toggleLabel = document.createElement('label');
+        toggleLabel.classList.add('form-check-label');
+        toggleLabel.htmlFor = elementId;
+
+        toggleDiv.appendChild(toggleInput);
+        toggleDiv.appendChild(toggleLabel);
+
+        return toggleDiv;
+    }
+
+    function createTextboxDiv(label, elementId){
+        const txtboxDiv = document.createElement('div');
+        txtboxDiv.classList.add('input-group','custom-input');
+
+        const txtboxInput = document.createElement('input');
+        txtboxInput.type='text';
+        txtboxInput.placeholder=`Enter SSO URL${label} Here...`;
+        txtboxInput.id= elementId;
+        txtboxInput.classList.add('form-control');
+
+        txtboxDiv.appendChild(txtboxInput);
+
+        return txtboxDiv;
+    }    
+
+
+
+    document.getElementById('search-input').addEventListener('input', function () {
+        const searchTerm = this.value.toLowerCase();
+        const appBlocks = document.querySelectorAll('#mo-app-configuration-container .mo-app-button');
+         
+        appBlocks.forEach(block => {
+          const label = block.getAttribute('data-label');
+          if (label.includes(searchTerm)) {
+            block.style.display = 'flex';
+          } else {
+            block.style.display = 'none';
+          }
+        });
+      });
+  }

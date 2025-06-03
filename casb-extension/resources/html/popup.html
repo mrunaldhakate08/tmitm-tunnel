@@ -10,12 +10,44 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" crossorigin="anonymous">
   <script src="/resources/js/workers/worker.js"></script>
   <script src="/resources/js/extension/bootstrap5.js"></script>
+  <script src="/application-constants/application-properties.js"></script>
   <script src="/resources/js/extension/popup.js"></script>
 
 </head>
 
 <body>
-  <!-- displays the os-selector screen here -->
+  <!-- sidebar -->
+  <div class="row">
+    <div id="ham-menu" class="menu" style="display: block;">
+      <ul style="margin-top: 10px;">
+        <li class="home"  data-bs-toggle="tooltip" data-bs-placement="right" data-bs-html="true" title='<img src="/resources/images/miniorange-logo.png" alt="ext-logo" width="110">'>
+          <a href="#" >
+          <img src="/resources/images/mo-icon.png" alt="miniorange"  class="menu-icon"></a>
+        </li>
+        <li class="app-config-tab app-config-link" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-html="true" data-bs-custom-class="custom-tooltip" title="<b>Configure Applications</b>Choose apps for access in workspace">
+          <a href="#">
+            <img src="/resources/images/settings_light.png"  alt="Option 1" class="menu-icon">
+          </a>
+        </li>
+        <li id="app-reselect-link" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-html="true" data-bs-custom-class="custom-tooltip" title="<b>Restart Configure</b>Restart the configure for fresh start">
+          <a href="#">
+            <img src="/resources/images/reset.png"  alt="Option 3" class="menu-icon">
+          </a>
+        </li>
+        <li id="reset-settings" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-html="true" title="<b>Reset Settings</b>Reset the setting for new setup">
+          <a href="#">
+            <img src="/resources/images/redo_light.png"  alt="Option 4" class="menu-icon">
+          </a>
+        </li>
+      </ul>
+      </ul>
+      <ul style="margin-top: 215px;">
+        <li><a href="#" id="mode-toggle"><img src="/resources/images/dark_mode.png"  alt="mode" class="menu-icon" id="mode-icon"></a></li>
+        <li><a href="https://faq.miniorange.com/kb/reverse-proxy/" target="_blank" rel="noopener noreferrer"><img src="/resources/images/qna.png"  class="menu-icon" alt=""></a></li>
+      </ul>
+    </div>
+  </div>
+
   <div id="screen-1" class="configurations">
     <div class="container mo-container">
       <div class="row">
@@ -126,123 +158,32 @@
     <img src="/resources/images/settings.png" alt="Option 1" class="menu-icon" style="
     margin-top: 0.3em;"> <span><p class="mo-font-color mt-2">Configure Apps</p></span>
   </div> -->
-  <div class="app-config-link quick-access-btn d-flex justify-content-center mt-3">
-    <button type="button" class="btn btn-outline-secondary quick-access-button custom-toggle">
-      <img src="/resources/images/settings.png" alt="Option 1" class="button-icon"><span class="align-middle">
-        Configure Applications
-      </span>
-    </button>
-  </div>
-</div>
 
-<!-- display the application configuration screen -->
-<div id="screen-4"  class="configurations" style="display: none;">
-  <div class="row">
-    <div class="d-flex justify-content-center align-items-center pt-2">
-      <img src="/resources/images/mo-extension-logo.webp" alt="ext-logo" width="160" height="auto">
+  <div id="screen-4" class="configurations light_mode">
+    <div class="d-flex align-items-center justify-content-center  back-header">
+      <button type="button" class="btn btn-link " id="app-back-link">
+        <i class="fa-solid fa-chevron-left back-icon"></i>
+      </button>
+      <p class="application-text mb-0 ">Configuration Applications</p>
     </div>
+  
+    <div class="search-wrapper">
+      <img src="/resources/images/search.png" alt="Search" class="search-icon" />
+      <input type="text" id="search-input" placeholder="Search Application..." />
     </div>
-    <hr class="mt-1 mo-hr-color">
-    <button type="button" class="btn btn-outline-secondary back-button custom-toggle ms-4" id="app-back-link">
-      <span class="align-middle">
-        <i class="fas fa-arrow-left"></i>&nbsp; Back
-      </span>
-    </button>
-    <p class="app-text align-items-left">Application Configurations</p>
-    <div class="message-wrapper wrapper mx-4 mb-2" id="configure-app-wrap">
-      <p class="mo-text mo-message align-items-center my-1" id="mo">Select your application configuration</p>
+    
+    <div id="mo-app-configuration-container">
+    <div class="scroll-inner">
     </div>
-    <div class="message-succes-wrapper wrapper mx-4 mb-2" id="configure-app-success-wrap" style="display: none;">
-      <p class="mo-text mo-message align-items-center pt-1" id="mo">Configuration saved sucessfully!</p>
-    </div>
-    <div class="mo-app-configuration-container">
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
-      <img src="/resources/images/atlassian-logo.webp" alt="Atlassian" class="ms-3 mt-2" width="30" height="30">
-      <div class="d-flex">
-        <div class="mo-app-text ms-3 mt-1">Atlassian</div>
-        <div class="toggle-switch form-check form-switch">
-          <input class="form-check-input custom-toggle" type="checkbox" id="atlassian">
-          <label class="form-check-label" for="atlassian"></label>
-        </div>
-      </div>
-    </div> 
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
-      <img src="/resources/images/google.png" alt="google" class="ms-3 mt-2" height="30">
-      <div class="d-flex">
-        <div class="mo-app-text ms-3 mt-1">Google</div>
-        <div class="toggle-switch form-check form-switch">
-          <input class="form-check-input custom-toggle" type="checkbox" id="google">
-          <label class="form-check-label" for="google"></label>
-        </div>
-      </div>
-    </div>
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
-      <img src="/resources/images/office365.png" alt="office365" class="ms-3 mt-2" height="30">
-      <div class="d-flex">
-        <div class="mo-app-text ms-3 mt-1">Office365</div>
-        <div class="toggle-switch form-check form-switch">
-          <input class="form-check-input custom-toggle" type="checkbox" id="office365">
-          <label class="form-check-label" for="office365"></label>
-        </div>
-      </div>
-    </div>
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
-      <img src="/resources/images/shopify.png" alt="Shopify" class="ms-3 mt-2" width="30" height="30">
-      <div class="d-flex">
-        <div class="mo-app-text parent-toggle ms-3 mt-1">Shopify Non Plus</div>
-        <div class="settings-icon">
-          <img src="/resources/images/setting-logo.png" alt="Settings" width="20" height="20">
-        </div>
-        <div class="toggle-switch form-check form-switch">
-          <input class="form-check-input custom-toggle parent" type="checkbox" id="shopify_non_plus">
-          <label class="form-check-label" for="shopify_non_plus"></label>
-        </div>
-      </div>
-      <div class="px-4 pb-1 suboptions">
-        <div class="d-flex pt-1">
-          <div class="mo-app-text ms-3 mt-1">Multi Staff</div>
-          <div class="toggle-switch form-check form-switch">
-            <input class="form-check-input custom-toggle child-option" type="checkbox" id="shopify_non_plus.multi_staff">
-            <label class="form-check-label" for="shopify_non_plus"></label>
-          </div>
-        </div>
-        <div class="d-flex pt-1">
-          <div class="mo-app-text ms-3 mt-1">CASB</div>
-          <div class="toggle-switch form-check form-switch">
-            <input class="form-check-input custom-toggle child-option" type="checkbox" id="shopify_non_plus.casb">
-            <label class="form-check-label" for="shopify_non_plus"></label>
-          </div>
-        </div>
-        <div class="d-flex pt-1">
-          <div class="mo-app-text ms-3 mt-1">SSO URL</div>
-          <div class="input-group custom-input">
-            <input class="form-control" type="text" placeholder="Ex-https://sso-url" id="shopify_non_plus.sso_url">
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="mo-app-button mo-btn-base-inactive ms-4 mt-2 pb-2">
-      <img src="/resources/images/shopify-plus.png" alt="Shopify" class="ms-3 mt-2" width="30" height="30">
-      <div class="d-flex">
-        <div class="mo-app-text parent-toggle ms-3 mt-1">Shopify Plus</div>
-        <div class="toggle-switch form-check form-switch">
-          <input class="form-check-input custom-toggle parent" type="checkbox" id="shopify_plus">
-          <label class="form-check-label" for="shopify_plus"></label>
-        </div>
-      </div>
-    </div>
-    </div>
-    <div class="d-flex justify-content-center align-items-center text-center mt-3" >
-      <button type="button" class="btn btn-outline-secondary save-button custom-toggle ms-4" id="save-conf-link">
+  </div>
+    <div class="save-config-wrapper">
+      <button type="button" class="btn  save-config-btn " id="save-conf-link">
         <span class="align-middle">
-          Save
-        </span>
+        Save Configuration
+      </span>
       </button>
     </div>
-      <br>
   </div>
-  
 
 </body>
-
 </html>

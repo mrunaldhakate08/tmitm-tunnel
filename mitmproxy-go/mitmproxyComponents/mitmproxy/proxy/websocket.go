@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"crypto/tls"
+	"mitmproxy-go/networkManager/middleware"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -32,6 +33,7 @@ func (s *webSocket) ws(conn net.Conn, host string) {
 func (s *webSocket) wss(res http.ResponseWriter, req *http.Request) {
 	log := log.WithField("in", "webSocket.wss").WithField("host", req.Host)
 
+	terminateWssRequest := middleware.WebSocketRequestMiddlewareHandler(req)
 	upgradeBuf, err := httputil.DumpRequest(req, false)
 	if err != nil {
 		log.Errorf("DumpRequest: %v\n", err)
@@ -45,6 +47,11 @@ func (s *webSocket) wss(res http.ResponseWriter, req *http.Request) {
 		res.WriteHeader(502)
 		return
 	}
+
+	if terminateWssRequest {
+		cconn.Close()
+	}
+
 	defer cconn.Close()
 
 	host := req.Host

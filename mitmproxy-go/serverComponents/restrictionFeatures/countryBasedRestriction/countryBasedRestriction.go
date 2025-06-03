@@ -54,7 +54,7 @@ func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, err
 	return body, nil
 }
 
-func EvaluateRestriction(ipAddress string, locations []string) bool {
+func EvaluateRestriction(ipAddress string, locations []string, accessControl bool, uuid string, rcuid string) (bool, string) {
 	var userLocation string
 	remoteAddr := strings.Split(ipAddress, ":")[0]
 
@@ -65,24 +65,24 @@ func EvaluateRestriction(ipAddress string, locations []string) bool {
 		locationData, err := locationRestriction.GetLocation()
 		if err != nil {
 			fmt.Println("Error retrieving location:", err)
-			return false
+			return false, "ERROR_IN_LOCATION_RETRIEVAL"
 		}
 
 		var locationDataJson LocationData
 		err = json.Unmarshal(locationData, &locationDataJson)
 		if err != nil {
 			fmt.Println("Error decoding JSON:", err)
-			return false
+			return false, "ERROR_IN_LOCATION_RETRIEVAL"
 		}
 		userLocation = locationDataJson.Country
 		LocationListSession[remoteAddr] = userLocation
 	}
 
-	for i := 0; i <= len(locations); i++ {
+	for i := 0; i < len(locations); i++ {
 		if locations[i] == userLocation {
-			return true
+			return accessControl, userLocation
 		}
 	}
 
-	return false
+	return !accessControl, userLocation
 }

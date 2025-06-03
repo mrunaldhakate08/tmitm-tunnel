@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string) bool {
+func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string, uuid string, rcuid string) (bool, string) {
 	targetTimeZone, err := time.LoadLocation(timeZoneLocation)
 	if err != nil {
 		log.Println("Error occurred retrieving timezone. ", err)
@@ -16,12 +16,12 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 	lowerBound, err := time.Parse("15:04", startTime)
 	if err != nil {
 		log.Println("Invalid time format encountered in Lower Bound Time.", err)
-		return false
+		return false, currentTime.Format("2006-01-02 15:04:05")
 	}
 	upperBound, err := time.Parse("15:04", endTime)
 	if err != nil {
 		log.Println("Invalid time format encountered in Upper Bound Time.", err)
-		return false
+		return false, currentTime.Format("2006-01-02 15:04:05")
 	}
 
 	// If upperbound lower bound than upper bound is of next day.
@@ -39,11 +39,11 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 	}
 
 	if accessControl == "allow" && withinLimits {
-		return true
+		return true, currentTime.Format("2006-01-02 15:04:05")
 	} else if accessControl == "deny" && !withinLimits {
-		return true
+		return true, currentTime.Format("2006-01-02 15:04:05")
 	}
-	return false
+	return false, currentTime.Format("2006-01-02 15:04:05")
 }
 
 func TruncateToStartOfDay(t time.Time) time.Time {
