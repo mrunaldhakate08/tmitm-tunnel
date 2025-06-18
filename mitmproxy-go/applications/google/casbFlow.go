@@ -21,7 +21,7 @@ import (
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	hostSelector := GoogleApplicationSelector{}
-	appName := hostSelector.SelectApplication(flow.Request.URL.Host)
+	appName := hostSelector.SelectApplication(flow)
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().GoogleAppKey
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().GoogleAppKey, uuid, rcuid)
@@ -56,7 +56,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	hostSelector := GoogleApplicationSelector{}
-	appName := hostSelector.SelectApplication(flow.Request.URL.Host)
+	appName := hostSelector.SelectApplication(flow)
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().GoogleAppKey
 
 	nonce := utility.GetApplicationNonce(flow, "google", uuid, rcuid)
