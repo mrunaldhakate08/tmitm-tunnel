@@ -13,6 +13,7 @@ type ProxyToken struct {
 	Email                      string                    `json:"email,omitempty"`
 	GroupId                    string                    `json:"group-id,omitempty"`
 	TenantId                   string                    `json:"tenant-id,omitempty"`
+	PolicyId                   string                    `json:"policy-id,omitempty"`
 	ApplicationId              string                    `json:"app-id,omitempty"`
 	AuthKey                    string                    `json:"auth-key,omitempty"`
 	UserKey                    string                    `json:"user-key,omitempty"`
@@ -63,6 +64,7 @@ type ApplicationConfig struct {
 }
 
 type AppCustomRestriction struct {
+	RestrictionPolicyId string               `json:"restriction-policy-id,omitempty"`
 	RestrictionPolicies []*RestrictionPolicy `json:"restriction-policies,omitempty"`
 }
 

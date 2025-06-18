@@ -24,6 +24,7 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 				Details:     "",
 				IP:          utility.GetClientIp(flow),
 				Path:        flow.Request.URL.Path,
+				PolicyId:    "",
 				AppAccessed: appName,
 				CasbApp:     casbApp,
 			})
