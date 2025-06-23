@@ -2,16 +2,17 @@ package restrictionHandler
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/jwt_operations"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services/grpcService"
 	"mitmproxy-go/utility"
+	"strings"
 )
 
 func checkApplicationInBlockedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
 	for i := 0; i < len(parsedToken.AppConfig.AppsBlocked); i++ {
 		if appName == parsedToken.AppConfig.AppsBlocked[i] {
-			if parsedToken.Auditing {
+			if parsedToken.Auditing && appName != "public" && !strings.Contains(flow.Request.URL.Path, "favicon.ico") {
 				go grpcService.PrepareAudit(parsedToken, &grpcService.AuditingContext{
 					Status:      restrictionStructures.GetAuditingStatus("BLOCKED"),
 					Details:     "Blocked Application",
@@ -19,6 +20,7 @@ func checkApplicationInBlockedList(flow *proxy.Flow, parsedToken *jwtOperations.
 					Path:        flow.Request.URL.Path,
 					AppAccessed: appName,
 					CasbApp:     casbApp,
+					PolicyId:    parsedToken.PolicyId,
 					Policy:      nil,
 				})
 			}
