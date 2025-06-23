@@ -1,0 +1,121 @@
+package applications
+
+import (
+	"mitmproxy-go/applications/asana"
+	"mitmproxy-go/applications/atlassian"
+	"mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
+	deafult_application "mitmproxy-go/applications/default_application"
+	"mitmproxy-go/applications/dropbox"
+	"mitmproxy-go/applications/figma"
+	"mitmproxy-go/applications/github"
+	"mitmproxy-go/applications/google"
+	"mitmproxy-go/applications/office365"
+	"mitmproxy-go/applications/shopify"
+	"mitmproxy-go/applications/slack"
+	"mitmproxy-go/applications/zoho"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+)
+
+func ApplicationSelectorRequest(flow *proxy.Flow) {
+
+	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
+	switch applicationType {
+	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
+		{
+			shopify.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().AtlassianAppKey:
+		{
+			atlassian.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
+		{
+			office365.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
+		{
+			google.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
+		{
+			slack.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
+		{
+			github.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
+		{
+			asana.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().DropboxAppKey:
+		{
+			dropbox.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			figma.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
+		{
+			zoho.RequestModifier(flow)
+		}
+	default:
+		{
+			deafult_application.RequestModifier(flow)
+		}
+	}
+}
+
+func ApplicationSelectorResponse(flow *proxy.Flow) {
+
+	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
+
+	switch applicationType {
+	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
+		{
+			shopify.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().AtlassianAppKey:
+		{
+			atlassian.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
+		{
+			office365.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
+		{
+			google.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
+		{
+			slack.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
+		{
+			github.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
+		{
+			asana.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().DropboxAppKey:
+		{
+			dropbox.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			figma.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
+		{
+			zoho.ResponseModifier(flow)
+		}
+	default:
+		{
+			deafult_application.ResponseModifier(flow)
+		}
+	}
+}

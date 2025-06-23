@@ -1,0 +1,59 @@
+pipeline {
+    agent any
+    environment {
+        SERVER_IP = "65.1.13.34"
+        APP_DIR = "/home/ec2-user/mo-casb"
+        GIT_URL = "git@bitbucket.org:miniorange/mo-casb.git"
+        GIT_BRANCH_NAME="Development-mitm"
+        DEPLOY_SCRIPT_NAME="auto-deploy.sh"
+
+        MITM_SERVER_IMAGE_NAME="miniorange-rp-mitmproxy-server-go"
+        VULN_REPORT="mitm-vuln-report.txt"
+        BITBUCKET_SSH_KEY_PATH="/opt/bitbucket-keys/.ssh/id_bitbucket"
+    }
+
+    stages {
+        
+        stage('Checkout repo') {
+            steps {
+                checkout scmGit(branches: [[name: '*/Development-mitm']], extensions: [], userRemoteConfigs: [[credentialsId: 'mo-casb-miniorange-bitbucket-key', url: 'git@bitbucket.org:miniorange/mo-casb.git']])
+            } 
+        }
+        stage("Build Docker Images"){
+            steps{
+                script{
+                    sh 'docker system prune -f && docker image prune -af'
+                    sh 'docker build --no-cache -t ${MITM_SERVER_IMAGE_NAME} .'
+                }
+            }   
+        }
+        stage("Docker image vulenerabiltiy Analysis"){
+            steps{
+                script{
+                    sh 'TMPDIR=/var/lib/jenkins/trivy-cache trivy image  --severity HIGH,CRITICAL --cache-dir /var/lib/jenkins/trivy-cache/temp ${MITM_SERVER_IMAGE_NAME}:latest >> ${VULN_REPORT}'
+                }
+            }
+        }
+        
+        stage("Deploy to Staging server"){
+            steps{
+                script{
+                    sshagent(credentials: ['mitm-staging-key']) {
+                        sh """
+                        ssh -o StrictHostKeyChecking=no ec2-user@${SERVER_IP} 'cd ${APP_DIR} && git restore . && sudo ssh-agent sh -c \"ssh-add ${BITBUCKET_SSH_KEY_PATH} && git pull ${GIT_URL} ${GIT_BRANCH_NAME}\" && sh ${DEPLOY_SCRIPT_NAME}'
+                        """
+                    }
+                }
+            }
+        }
+        
+    }
+    post { 
+        always { 
+            emailext attachLog: true,attachmentsPattern: 'mitm-vuln-report.txt', body: 'Application Deployment Status: $BUILD_STATUS\n \n$DEFAULT_CONTENT', subject: 'MTIM Staging Env Deployment- $BUILD_STATUS', to: 'proxysupport@xecurify.com'
+            script{
+                sh 'rm -rf $VULN_REPORT'
+            }
+        }
+    }
+}

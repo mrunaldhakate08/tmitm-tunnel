@@ -1,0 +1,34 @@
+<html>
+
+<head>
+    <link rel="stylesheet" href="https://{{ .ProxyHost }}/resources/css/casb-restriction.css">
+    <link rel="icon" href="https://{{ .ProxyHost }}/resources/media/images/favicon.png">
+    <title>
+        403 - Forbidden
+    </title>
+</head>
+
+<body>
+<div class="container">
+        <span><img src="https://{{ .ProxyHost }}/resources/media/images/casb-restriction.png"
+                   alt="mo-forbidden-page" class="mo-error-image"></span>
+    <div class="content">
+        <label class="mo-error-code">
+            401
+        </label>
+        <label class="mo-error-name">
+            Un-Authorized Access
+        </label>
+    </div>
+    <label class="mo-restriction-message-1">
+        Access to this resource denied due to invalid authentication source!
+    </label>
+
+    <label class="mo-error-message-1">
+        (You are using an invalid access token to access the application. Please re-login and if the issue still persists contact your system admin.)
+    </label>
+</div>
+
+</body>
+
+</html>
