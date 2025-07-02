@@ -6,6 +6,7 @@ import (
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services/grpcService"
 	"mitmproxy-go/utility"
+	"strings"
 )
 
 func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
@@ -15,17 +16,25 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 	case "atlassian":
 		{
 			if flowType == "request" {
-				casbAccess, auditContext = customizedAtlassianRequestRestrictionController(flow, parsedToken, appName,uuid,rcuid)
+				casbAccess, auditContext = customizedAtlassianRequestRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			} else if flowType == "response" {
-				casbAccess, auditContext = customizedAtlassianResponseRestrictionController(flow, parsedToken, appName,uuid,rcuid)
+				casbAccess, auditContext = customizedAtlassianResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			}
 		}
 	case "office365":
 		{
 			if flowType == "request" {
-				casbAccess, auditContext = customizedOffice365RequestRestrictionController(flow, parsedToken, appName,uuid,rcuid)
+				casbAccess, auditContext = customizedOffice365RequestRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			} else if flowType == "response" {
-				casbAccess, auditContext = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName,uuid,rcuid)
+				casbAccess, auditContext = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
+			}
+		}
+	case "dropbox":
+		{
+			if flowType == "request" {
+				casbAccess, auditContext = customizedDropboxRequestRestrictionController(flow, parsedToken, appName, uuid, rcuid)
+			} else if flowType == "response" {
+				casbAccess, auditContext = customizedDropboxResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			}
 		}
 	default:
@@ -35,7 +44,7 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 	}
 
 	if casbAccess != nil && !casbAccess.Access && parsedToken.Auditing {
-		if parsedToken.Auditing && auditContext != nil {
+		if parsedToken.Auditing && auditContext != nil && appName != "public" && !strings.Contains(flow.Request.URL.Path, "favicon.ico") {
 			go grpcService.PrepareAudit(parsedToken, &grpcService.AuditingContext{
 				Status:      auditContext.RestrictionType,
 				Details:     auditContext.Details,
@@ -43,6 +52,7 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 				Path:        flow.Request.URL.Path,
 				AppAccessed: appName,
 				CasbApp:     casbApp,
+				PolicyId:    "",
 				Policy:      nil,
 			})
 		}

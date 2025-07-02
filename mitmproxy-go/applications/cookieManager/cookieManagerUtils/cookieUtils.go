@@ -39,6 +39,15 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 				return false
 			}
 		}
+	case envConfig.RetrieveStaticEnvConfig().DropboxAppKey:
+		{
+			// In case of Dropbox CASB other cookies are required in frontend so we can't encrypt all cookies instead we are encrypting the only required cookie to maintain session
+			if cookieName == "lid" || cookieName == "jar" {
+				return true
+			} else {
+				return false
+			}
+		}
 	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
 		{
 			if cookieName == "d" {
@@ -50,6 +59,22 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
 		{
 			if cookieName == "auth_token" {
+				return true
+			} else {
+				return false
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
+		{
+			if cookieName == "__Host-figma.authn" {
+				return true
+			} else {
+				return false
+			}
+		}
+	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
+		{
+			if cookieName == "_iamadt" || cookieName == "_iambdt" {
 				return true
 			} else {
 				return false

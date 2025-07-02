@@ -10,7 +10,6 @@ require (
 	github.com/fizzywhizbang/gorot v0.0.0-20220825113932-5f966ba4a0c6
 	github.com/go-jose/go-jose/v3 v3.0.1
 	github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da
-	github.com/golang/protobuf v1.5.3
 	github.com/google/brotli/go/cbrotli v0.0.0-20240202112650-c1362a7903dd
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.1
@@ -20,6 +19,7 @@ require (
 	go.mongodb.org/mongo-driver v1.13.1
 	golang.org/x/net v0.28.0
 	google.golang.org/grpc v1.67.0
+	google.golang.org/protobuf v1.34.2
 )
 
 require (
@@ -51,7 +51,6 @@ require (
 	golang.org/x/sys v0.24.0 // indirect
 	golang.org/x/text v0.17.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20240814211410-ddb44dafa142 // indirect
-	google.golang.org/protobuf v1.34.2 // indirect
 	gopkg.in/ini.v1 v1.67.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
