@@ -63,7 +63,7 @@ generate_casb_service_file() {
 build_new_server_build() {
   echo -e "${BOLD}${YELLOW}[-] Started making the new server Build${RESET}"
   go mod tidy
-  go build -o mitmproxy-go main.go
+  go build .
   sudo setcap 'cap_net_bind_service=+ep' mitmproxy-go
   echo -e "${BOLD}${GREEN}[+] Server Build generated successfully.!!${RESET}"
   echo ""

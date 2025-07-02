@@ -21,6 +21,7 @@ message AuditRequest {
   string status = 10;
   map<string, string> details = 11;
   string casbApp = 12;
+  string policyId = 13;
 }
 
 message AuditReply {

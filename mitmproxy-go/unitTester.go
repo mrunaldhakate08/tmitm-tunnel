@@ -2,13 +2,15 @@ package main
 
 import (
 	"fmt"
-
+	dropboxTester "mitmproxy-go/applications/dropbox/_tester"
+	figmaTester "mitmproxy-go/applications/figma/_tester"
+	slackTester "mitmproxy-go/applications/slack/_tester"
+	zohoTester "mitmproxy-go/applications/zoho/_tester"
 	cipherSuiteTest "mitmproxy-go/serverComponents/cipher_suite/_tester"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations/_tester"
 	restrictionFeatures "mitmproxy-go/serverComponents/restrictionFeatures/_tester"
 	utilityTest "mitmproxy-go/utility/_tester"
 	httpUtilityTest "mitmproxy-go/utility/httpUtility/_tester"
-	"mitmproxy-go/applications/slack/_tester"
 	"mitmproxy-go/unitTestUtility"
 	"os"
 )
@@ -18,7 +20,10 @@ func GenerateUnitTestResult() {
 	netPassCount := 0
 
 	testResults := map[string]unitTestUtility.TestResult{
-		`Slack`: {FailedScore: _tester.CasesFailed, PassedScore: _tester.CasesPassed},
+		`Slack`:   {FailedScore: slackTester.CasesFailed, PassedScore: slackTester.CasesPassed},
+		`Figma`:   {FailedScore: figmaTester.CasesFailed, PassedScore: figmaTester.CasesPassed},
+		`Zoho`:    {FailedScore: zohoTester.CasesFailed, PassedScore: zohoTester.CasesPassed},
+		`Dropbox`: {FailedScore: dropboxTester.CasesFailed, PassedScore: dropboxTester.CasesPassed},
 		`Utility Test`: {FailedScore: utilityTest.CasesFailed, PassedScore: utilityTest.CasesPassed},
 		`Http Utility Test`: {FailedScore: httpUtilityTest.CasesFailed, PassedScore: httpUtilityTest.CasesPassed},
 		`Cipher Utility Test`: {FailedScore: cipherSuiteTest.CasesFailed, PassedScore: cipherSuiteTest.CasesPassed},

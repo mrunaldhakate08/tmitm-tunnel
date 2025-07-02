@@ -31,9 +31,15 @@ const app_constants = {
         mo_proxy_token_name :"MOPROXYTOKEN-SHOPIFY",
         mo_proxy_cookie_domain:"shopify.com",
         app_session_cookies:[
-            "_identity_session",
-            "MOPROXYTOKEN-SHOPIFY-INLINE",
-            "koa.sid"
+            {
+                domain:"shopify.com",
+                cookies:[
+                    "_identity_session",
+                    "MOPROXYTOKEN-SHOPIFY-INLINE",
+                    "koa.sid",
+                    "_merchant_essential"
+                ]
+            }
         ],
         app_session_cookie_domain:"shopify.com",
         mo_scap_email_cookie_name:"MO_EMAIL",
@@ -46,18 +52,18 @@ const app_constants = {
         app_configurations_settings:[
             {
                 id:"shopify_non_plus",
-                label:"Shopify Non Plus",
+                label:"Shopify Non-Plus",
                 type:"toggle",
                 image_file_name:"shopify.png",
                 additional_app_configurations:[
                     {
                         id:"casb",
-                        label:"CASB",
+                        label:"CASB Solution",
                         type:"toggle"
                     },
                     {
                         id:"sso_url",
-                        label:"SSO URL",
+                        label:"",
                         type:"textbox"
                     }
                 ]
@@ -151,9 +157,9 @@ const app_constants = {
         app_configurations_settings:[
             {
                 id:"office365",
-                label:"Office 365",
+                label:"MS Office365",
                 type:"toggle",
-                image_file_name:"office365-logo.svg"
+                image_file_name:"office365-logo.png"
             }
         ]
     },
@@ -266,6 +272,93 @@ const app_constants = {
                 label:"Asana",
                 type:"toggle",
                 image_file_name:"asana.png"
+            }
+        ]
+    },
+    figma:{
+        app_name:"Figma",
+        mo_proxy_token_name :"MOPROXYTOKEN-FIGMA",
+        mo_proxy_cookie_domain:"figma.com",
+        app_session_cookies:[
+            {
+                domain:"figma.com",
+                cookies:["__Host-figma.authn"]
+            }
+        ],
+        app_session_cookie_domain:"figma.com",
+        mo_uuid_cookie_name:"MOUUID-FIGMA",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/login",
+        app_logout_endpoint:"/api/session/logout",
+        post_logout_redirect_url:"https://www.figma.com/login",
+        app_domainlist:"*figma.com|figma.com",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"figma",
+                label:"Figma",
+                type:"toggle",
+                image_file_name:"figma.png"
+            }
+        ]
+    },
+    zoho:{
+        app_name:"Zoho",
+        mo_proxy_token_name :"MOPROXYTOKEN-ZOHO",
+        mo_proxy_cookie_domain:"zoho.in",
+        app_session_cookies:[
+            {
+                domain: "zoho.in",
+                cookies: ["_iamadt", "_iambdt"],
+            }
+        ],
+        app_session_cookie_domain:"zoho.in",
+        mo_uuid_cookie_name:"MOUUID-ZOHO",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/signin/samlsp",
+        app_logout_endpoint:"one/logout.html",
+        post_logout_redirect_url:"https://accounts.zoho.in/signin",
+        app_domainlist:"*zoho.in|*one.zoho.in|*accounts.zoho.in|*zoho.com|*zoho.eu|*zohosalesiq.com|*zohopublic.com|*zohostratus.in|*nimbuspop.com|*zohostorecontent.in",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"zoho",
+                label:"Zoho",
+                type:"toggle",
+                image_file_name:"zoho.png"
+            }
+        ]
+    },
+    dropbox:{
+        app_name:"Dropbox",
+        mo_proxy_token_name :"MOPROXYTOKEN-DROPBOX",
+        mo_proxy_cookie_domain:"dropbox.com",
+        app_session_cookies:[
+            {
+            domain:"dropbox.com",
+            cookies:["lid", "jar"]
+        }
+        ],
+        app_session_cookie_domain:"dropbox.com",
+        mo_uuid_cookie_name:"MOUUID-DROPBOX",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/saml_login",
+        app_logout_endpoint:"/logout",
+        post_logout_redirect_url:"https://dropbox.com",
+        app_domainlist:"*dropbox.com|*dropboxstatic.com|*dropboxexperiment.com|*dropboxapi.com|*dropboxusercontent.com|docsend.com|*docsend.com",
+        app_subdomains:[
+            "replay.dropbox.com",
+            "docsend.com"
+        ],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"dropbox",
+                label:"Dropbox",
+                type:"toggle",
+                image_file_name:"dropbox-logo.svg"
             }
         ]
     },
