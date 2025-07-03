@@ -88,7 +88,7 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 		regexp2.MustCompile(`^/launch/OneNote(.*)?`, 0):    "onenote",
 		regexp2.MustCompile(`^/launch/Visio(.*)?`, 0):      "visio",
 		regexp2.MustCompile(`^/launch/Stream(.*)?`, 0):     "stream",
-		regexp2.MustCompile(`^/onedrive(/.*)?`, 0):         "onedrive",
+		regexp2.MustCompile(`^/onedrive(/.*)?(\?.*)?`, 0):  "onedrive",
 	},
 	regexp2.MustCompile(`substrate\.office\.com`, 0): {
 		regexp2.MustCompile(`.*/api/.*&apps=Excel.*`, 0): "excel",
