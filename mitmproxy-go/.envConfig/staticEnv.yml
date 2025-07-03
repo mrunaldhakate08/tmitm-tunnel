@@ -29,3 +29,5 @@ staticEnv:
   invalidTokenUuid: invalid-token
   encryptionMechanismXor : xor
   encryptionMechanismRot13 : rot13
+  encryptionMechanismDynamicRotEncrypt : dynamic-rot-encrypt
+
