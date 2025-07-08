@@ -18,12 +18,7 @@ func (a *RequestModifier) Request(flow *proxy.Flow) {
 		}, "Debugger logs - Before performing operations")
 	}
 
-	if flow.Request.Header.Get("mo-access-auth") == "" {
-		flow.ConnContext.ClientConn.Conn.Close()
-		flow.ConnContext.ServerConn.Conn.Close()
-	} else {
-		applications.ApplicationSelectorRequest(flow)
-	}
+	applications.ApplicationSelectorRequest(flow)
 
 	if envConfig.RetrieveServerConfig().EnableDebuggingMode {
 		go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/requestHandler.go", packageName, funcName, map[string]interface{}{
