@@ -63,6 +63,11 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 		}
 	default:
 		{
+			if flow.Request.Header.Get("mo-access-auth") == "" {
+				flow.ConnContext.ClientConn.Conn.Close()
+				flow.ConnContext.ServerConn.Conn.Close()
+			}
+
 			deafult_application.RequestModifier(flow)
 		}
 	}
@@ -115,6 +120,11 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 		}
 	default:
 		{
+			if flow.Request.Header.Get("mo-access-auth") == "" {
+				flow.ConnContext.ClientConn.Conn.Close()
+				flow.ConnContext.ServerConn.Conn.Close()
+			}
+			
 			deafult_application.ResponseModifier(flow)
 		}
 	}
