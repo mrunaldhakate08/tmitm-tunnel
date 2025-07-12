@@ -1,42 +1,43 @@
 {
-    "manifest_version": 3,
-    "name": "miniOrange CASB",
-    "version": "1.0",
-    "description": "Real-time security for cloud-based SaaS applications, ensuring robust protection and immediate response to threats and vulnerabilities.",
-    "icons": {
-      "128": "/resources/images/mo-icon.png"
-    },
-    "action": {
-      "default_popup": "popup.html"
-    },
-    "permissions": [
-      "proxy",
-      "activeTab",
-      "storage",
-      "declarativeNetRequest",
-      "cookies"
-    ],
-    "background": {
-      "service_worker": "background.js"
-    },
-    "content_scripts": [
-      {
-        "js": ["fetch-access-token.js"],
-        "matches": ["https://admin.shopify.com/*","https://accounts.shopify.com/*"]
-      }, {
-        "js": ["set-access-token.js"],
-        "matches": ["https://accounts.shopify.com/saml/consume/organization/*"]
-        }, 
-        {
-          "js": ["shopify-non-plus-sso.js"],
-          "matches": ["https://accounts.shopify.com/lookup*"]
-        },
-        {
-          "js": ["parent-script.js"],
-          "matches": ["https://accounts.shopify.com/?mojwt*"]
-        }
+  "manifest_version": 3,
+  "name": "miniOrange CASB",
+  "version": "2.12",
+  "description": "Real-time security for cloud-based SaaS applications, ensuring robust protection and swift response to threats and vulnerabilities.",
+  "icons": {
+    "128": "/resources/images/mo-icon.png"
+  },
+  "action": {
+    "default_popup": "resources/html/popup.html"
+  },
+  "permissions": [
+    "proxy",
+    "activeTab",
+    "storage",
+    "declarativeNetRequest",
+    "cookies",
+    "tabs",
+    "webRequest",
+    "webRequestAuthProvider",
+    "alarms",
+    "browsingData"
   ],
-    "host_permissions": [
-      "<all_urls>"
-    ]
-  }
+  "background": {
+    "service_worker": "service-workers/background.js"
+  },
+  "content_scripts": [{
+      "js": ["applications/shopify/non-plus/sso/lookupHandler.js", "application-constants/application-properties.js"],
+      "matches": ["https://accounts.shopify.com/lookup*"]
+    },
+    {
+      "js": ["applications/shopify/non-plus/sso/loginHandler.js", "application-constants/application-properties.js"],
+      "matches": ["https://accounts.shopify.com/login?*"]
+    },
+    {
+      "js": ["applications/common/form-post-data.js"],
+      "matches": ["https://proxy.miniorange.com/set-access-token?isAuthorized=true"]
+    }
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

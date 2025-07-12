@@ -2,22 +2,27 @@
 package proxy
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
+	"fmt"
+	log "github.com/sirupsen/logrus"
 	"io"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 	"net"
 	"net/http"
-
-	log "github.com/sirupsen/logrus"
-	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
+	"strings"
 )
 
 type Options struct {
-	Debug                 int
-	Addr                  string
-	StreamLargeBodies     int64 // When the request or response body is larger then this in bytes, turn into stream model.
-	InsecureSkipVerifyTLS bool
-	CA                    cert.Getter
+	Debug                       int
+	Addr                        string
+	StreamLargeBodies           int64 // When the request or response body is larger then this in bytes, turn into stream model.
+	InsecureSkipVerifyTLS       bool
+	CA                          cert.Getter
+	ProxyAuthenticationUsername string
+	ProxyAuthenticationPassword string
 }
 
 type Proxy struct {
@@ -29,9 +34,43 @@ type Proxy struct {
 	interceptor *middle
 }
 
+func authMiddleware(username, password string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if username == "" && password == "" {
+			// No authentication required
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		auth := r.Header.Get("Proxy-Authorization")
+		if auth == "" {
+			w.Header().Set("Proxy-Authenticate", `Basic realm="Restricted"`)
+			http.Error(w, "Proxy authentication required", http.StatusProxyAuthRequired)
+			return
+		}
+
+		auth = strings.TrimPrefix(auth, "Basic ")
+		authBytes, err := base64.StdEncoding.DecodeString(auth)
+		if err != nil {
+			w.Header().Set("Proxy-Authenticate", `Basic realm="Restricted"`)
+			http.Error(w, "Invalid proxy authentication", http.StatusProxyAuthRequired)
+			return
+		}
+
+		authParts := strings.SplitN(string(authBytes), ":", 2)
+		if len(authParts) != 2 || authParts[0] != username || authParts[1] != password {
+			w.Header().Set("Proxy-Authenticate", `Basic realm="Restricted"`)
+			http.Error(w, "Invalid proxy authentication", http.StatusProxyAuthRequired)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
 func NewProxy(opts *Options) (*Proxy, error) {
 	if opts.StreamLargeBodies <= 0 {
-		opts.StreamLargeBodies = 1024 * 1024 * 5 // default_application: 5mb
+		opts.StreamLargeBodies = 1024 * 1024 * 100000 // default_application: 5mb
 	}
 
 	proxy := &Proxy{
@@ -53,6 +92,9 @@ func NewProxy(opts *Options) (*Proxy, error) {
 			return context.WithValue(ctx, connContextKey, connCtx)
 		},
 	}
+
+	// Add authentication middleware
+	proxy.server.Handler = authMiddleware(opts.ProxyAuthenticationUsername, opts.ProxyAuthenticationPassword, proxy.server.Handler)
 
 	interceptor, err := newMiddle(proxy)
 	if err != nil {
@@ -227,10 +269,46 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	if req.Header.Get("Accept") == "text/event-stream" {
+		for key, values := range proxyRes.Header {
+			for _, value := range values {
+				res.Header().Add(key, value)
+			}
+		}
+
+		// Get the flusher
+		flusher, ok := res.(http.Flusher)
+		if !ok {
+			http.Error(res, "Streaming unsupported", http.StatusInternalServerError)
+			return
+		}
+
+		// Immediately flush headers
+		res.WriteHeader(200)
+		flusher.Flush()
+
+		// Close the connection when done
+		defer proxyRes.Body.Close()
+
+		// Create a scanner to read the response body line by line
+		scanner := bufio.NewScanner(proxyRes.Body)
+		for scanner.Scan() {
+			// Forward each line as SSE data
+			fmt.Fprintf(res, "%s\n", scanner.Text())
+			flusher.Flush()
+		}
+
+		// Store the response for logging
+		f.Response = &Response{
+			StatusCode: proxyRes.StatusCode,
+			Header:     proxyRes.Header,
+		}
+		return
+	}
+
 	if proxyRes.Close {
 		f.ConnContext.closeAfterResponse = true
 	}
-
 	defer proxyRes.Body.Close()
 
 	f.Response = &Response{

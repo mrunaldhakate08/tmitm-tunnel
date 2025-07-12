@@ -1,0 +1,174 @@
+logging:
+  enableDebugLog: false
+
+  applicationDebugLog:
+    shopifyPlusDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+
+    shopifyNonPlusDebugLog:
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+
+    googleDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+
+    office365DebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+
+    atlassianDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+
+    githubDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+    
+    slackDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+
+
+    asanaDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+    
+    figmaDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false
+    
+    zohoDebugLog: 
+      enabled: false
+      enableAll: false
+      samlDebugLog: false
+      cookieDebugLog: false
+      restrictionDebugLog: false
+      casbDebugLog: false
+      ssoDebugLog: false
+      multiStaffDebugLog: false
+      responseDebugLog: false
+      requestDebugLog: false
+      encryptionDebugLog: false
+      decryptionDebugLog: false
+      jwtDebugLog: false
+      mongoDebugLog: false
+      proxyDebugLog: false

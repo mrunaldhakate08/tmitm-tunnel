@@ -1,8 +1,23 @@
 # Log files
 *.log
 
+#ignore 
+mitmproxy-go/go.sum
+mitmproxy-go/resourced/js/mo-cmr.js
+mitmproxy-go/resourced/js/mo-ctr.js
+mitmproxy-go/resourced/js/mo-cr.js
+mitmproxy-go/resourced/js/mo-pu.js
+mitmproxy-go/resourced/js/mo-tsr.js
+mitmproxy-go/resourced/js/mo-pr.js
+
 #Certificate Files
 *.crt
 *.pem
 *.key
 
+#Casb-extension build
+casb-extension/build
+
+#casb-extension extension minifier node_modules
+casb-extension/minify-extension/node_modules
+casb-extension/minify-extension/package-lock.json

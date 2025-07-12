@@ -27,13 +27,12 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 	return unpad(string(plaintext)), nil
 }
 
-func DecryptXOR(encryptedData string) (string, error) {
+func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 	data, err := base64.StdEncoding.DecodeString(encryptedData)
 	if err != nil {
 		fmt.Println("Handle this part")
 		fmt.Println(encryptedData)
 		return encryptedData, err
 	}
-
-	return string(xor(data)), nil
+	return string(xor(data, encryptionKey)), nil
 }

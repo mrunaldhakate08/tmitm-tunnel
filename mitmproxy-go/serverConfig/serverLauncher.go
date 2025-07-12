@@ -3,6 +3,8 @@ package serverConfig
 import (
 	"fmt"
 	log "github.com/sirupsen/logrus"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/addon"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -11,18 +13,34 @@ import (
 	"os"
 )
 
-func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
+func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
+	funcName := "func LaunchMitmServer(config *Config, certificateAuthority *cert.CA)"
 	opts := &proxy.Options{
-		Debug:                 config.Debug,
-		Addr:                  config.Addr,
-		StreamLargeBodies:     1024 * 1024 * 5,
-		InsecureSkipVerifyTLS: config.Ssl_insecure,
-		CA:                    certificateAuthority,
+		Debug:                       config.Debug,
+		Addr:                        config.Addr,
+		StreamLargeBodies:           1024 * 1024 * 100000,
+		InsecureSkipVerifyTLS:       config.Ssl_insecure,
+		CA:                          certificateAuthority,
+		ProxyAuthenticationUsername: envConfig.RetrieveAuthConfig().ProxyAuthenticationUsername,
+		ProxyAuthenticationPassword: envConfig.RetrieveAuthConfig().ProxyAuthenticationPassword,
 	}
+
+	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/serverLauncher.go", packageName, funcName, map[string]interface{}{
+		"Debug-Mode":            config.Debug,
+		"Addr":                  config.Addr,
+		"StreamLargeBodies":     1024 * 1024 * 100000,
+		"InsecureSkipVerifyTLS": config.Ssl_insecure,
+	}, "Certificate Authority loaded on mitm server successfuly.")
 
 	proxyServer, err := proxy.NewProxy(opts)
 	if err != nil {
-		log.Fatal(err)
+		server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/serverLauncher.go", packageName, funcName, map[string]interface{}{
+			"Debug-Mode":            config.Debug,
+			"Addr":                  config.Addr,
+			"StreamLargeBodies":     1024 * 1024 * 100000,
+			"InsecureSkipVerifyTLS": config.Ssl_insecure,
+		}, err.Error(), "Error occurred in parsing the certificate authority.")
+		os.Exit(1)
 	}
 
 	if config.Version {
@@ -48,4 +66,6 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CA) {
 	}
 
 	log.Fatal(proxyServer.Start())
+
+	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/serverLauncher.go", packageName, funcName, map[string]interface{}{}, "MITM proxy server started successfully.")
 }
