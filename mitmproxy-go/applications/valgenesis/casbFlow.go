@@ -51,7 +51,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 				"cycle": "request",
 			}, "Request cookie update flow initiated.")
 		}
-		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13, uuid, rcuid)
+		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
 	}
 }
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
@@ -81,7 +81,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 		}
 	}
-	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismRot13, jwtToken.Expiry, uuid, rcuid)
+	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
