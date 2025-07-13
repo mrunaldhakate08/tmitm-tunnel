@@ -11,6 +11,7 @@ staticEnv:
   zohoAppKey: zoho
   asanaAppKey: asana
   figmaAppKey: figma
+  valgenesisAppKey: valgenesis
   featureNameKeyCasb: casb
   featureNameKeyMultiStaff: multi_staff
   featureNameKeySso: sso
@@ -24,6 +25,7 @@ staticEnv:
   zohoAccessTokenKey: MOPROXYTOKEN-ZOHO
   asanaAccessTokenKey: MOPROXYTOKEN-ASANA
   figmaAccessTokenKey: MOPROXYTOKEN-FIGMA
+  valgenesisAccessTokenKey: MOPROXYTOKEN-VALGENESIS
   serverOperationsId: server-operation
   serverOperationName: mitm-server
   invalidTokenUuid: invalid-token
