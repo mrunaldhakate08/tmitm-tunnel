@@ -12,6 +12,7 @@ import (
 	"mitmproxy-go/applications/office365"
 	"mitmproxy-go/applications/shopify"
 	"mitmproxy-go/applications/slack"
+	"mitmproxy-go/applications/valgenesis"
 	"mitmproxy-go/applications/zoho"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -56,6 +57,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
 		{
 			figma.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey:
+		{
+			valgenesis.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
 		{
@@ -114,6 +119,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 		{
 			figma.ResponseModifier(flow)
 		}
+	case envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey:
+		{
+			valgenesis.ResponseModifier(flow)
+		}
 	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
 		{
 			zoho.ResponseModifier(flow)
@@ -124,7 +133,6 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 				flow.ConnContext.ClientConn.Conn.Close()
 				flow.ConnContext.ServerConn.Conn.Close()
 			}
-			
 			deafult_application.ResponseModifier(flow)
 		}
 	}
