@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"strings"
 )
 
 func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
@@ -35,4 +36,25 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 		return encryptedData, err
 	}
 	return string(xor(data, encryptionKey)), nil
+}
+
+func CustomDecryptCookie(encrypted, browserID string) (string, error) {
+
+	key, err := deriveKey(browserID)
+	if err != nil {
+		return "", err
+	}
+	decrypted := make([]byte, len(encrypted))
+
+	for i, ch := range encrypted {
+		index := strings.IndexByte(allowedChars, byte(ch))
+		if index == -1 {
+			decrypted[i] = byte(ch)
+			continue
+		}
+		shift := key[i%len(key)]
+		newIndex := (index - shift + len(allowedChars)) % len(allowedChars)
+		decrypted[i] = allowedChars[newIndex]
+	}
+	return string(decrypted), nil
 }
