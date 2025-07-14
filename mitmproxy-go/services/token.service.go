@@ -42,7 +42,7 @@ func GetTokenValue(flow *proxy.Flow, cookieName string, authTokenHeaderName stri
 		tokenValue = ""
 	}
 
-	if flow.Request.Header.Get(envConfig.RetrieveAuthConfig().AuthTokenHeaderName) == "default" {
+	if flow.Request.Header.Get(envConfig.RetrieveAuthConfig().AuthTokenHeaderName) == "default" || flow.Request.Header.Get(authTokenHeaderName) == "" {
 		flow.Request.Header.Set(envConfig.RetrieveAuthConfig().AuthTokenHeaderName, tokenValue)
 	}
 
