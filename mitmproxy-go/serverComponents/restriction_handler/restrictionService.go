@@ -1,17 +1,31 @@
 package restrictionHandler
 
 import (
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/jwt_operations"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
+	"mitmproxy-go/services"
 	"mitmproxy-go/services/grpcService"
 	"mitmproxy-go/utility"
 	"strings"
 )
 
+var (
+	// Variables for logs
+	packageName = "serverComponents => restriction_handler => restrictionService"
+	filePath    = utility.GetWorkingDirectory() + "/serverComponents/restriction_handler/restrictionService.go"
+	fileName    = "restrictionService.go"
+	uuid        = envConfig.RetrieveServerConfig().ServerLoggerConstant
+)
+
 func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate) {
+
+	err := services.GetGATToken(parsedJwtToken, uuid, rcuid)
+	go server_log_recorder.WriteDebugLogForFlow(appName, uuid, rcuid, packageName, filePath, fileName, "RestrictionServiceCASB", "Checking CASB Access for App: "+appName+" and CASB App: "+casbApp)
 	sessionAccess := validateCasbSession(parsedJwtToken)
-	if !sessionAccess {
+	if !sessionAccess || err != nil {
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
 			"{ErrorMessage}": "Un-Authorized Access",
