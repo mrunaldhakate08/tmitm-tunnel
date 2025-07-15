@@ -26,9 +26,9 @@ func slackpackageTester() unitTestUtility.TestResult {
 					funcPath += "baseController.go"
 					testCase.testReceivedOutput.baseControllerReceived.flow = testCase.testInput.baseControllerInput.flow
 					slack.BaseControllerSlack(testCase.testReceivedOutput.baseControllerReceived.flow, testCase.testInput.baseControllerInput.webCycleType)
-					if i>0 {
+					if i > 0 {
 						testName = "RequestHandlerSlack"
-					}  
+					}
 				}
 			case "SamlRequestModifierSlack":
 				{

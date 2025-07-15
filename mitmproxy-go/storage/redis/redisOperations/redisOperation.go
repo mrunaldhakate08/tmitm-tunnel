@@ -3,9 +3,13 @@ package redisoperations
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"mitmproxy-go/storage/redis/redisConnection"
 )
+
+// Sliding TTL duration
+const slidingTTL = 24 * time.Hour
 
 func CheckKeyExistsInRedisDb(key string) bool {
 	exists, err := redisConnection.Client.Exists(context.Background(), key).Result()
@@ -35,11 +39,18 @@ func RetriveValueForTheKey(key string) string {
 		fmt.Println("Error getting value:", err)
 		return ""
 	}
+
+	err = redisConnection.Client.Expire(context.Background(), key, slidingTTL).Err()
+	if err != nil {
+		fmt.Println("Error setting expiration:", err)
+		return ""
+	}
+
 	return value
 }
 
 func SetValueForTheKey(key string, value string) bool {
-	err := redisConnection.Client.Set(context.Background(), key, value, 0).Err()
+	err := redisConnection.Client.Set(context.Background(), key, value, slidingTTL).Err()
 	if err != nil {
 		fmt.Println("Error setting value:", err)
 		return false

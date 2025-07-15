@@ -12,6 +12,7 @@ import (
 	"mitmproxy-go/utility"
 
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 const (
@@ -103,9 +104,32 @@ func GetGATToken(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) error {
 
 func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (string, error) {
 	collectionName := fmt.Sprintf("%s%s", jwtToken.CasbApplication, Sessions)
+	groupId, err := primitive.ObjectIDFromHex(jwtToken.GroupId)
+	if err != nil {
+		go server_log_recorder.WriteErrorLog(jwtToken.CasbApplication,
+			uuid, rcuid,
+			filePath, packageName,
+			"GetGATToken",
+			map[string]interface{}{},
+			err.Error(),
+			"Error the hex string is not a valid ObjectID.: "+jwtToken.GroupId)
+		return "", err
+	}
+	tenantId, err := primitive.ObjectIDFromHex(jwtToken.TenantId)
+	if err != nil {
+		go server_log_recorder.WriteErrorLog(jwtToken.CasbApplication,
+			uuid, rcuid,
+			filePath, packageName,
+			"GetGATToken",
+			map[string]interface{}{},
+			err.Error(),
+			"Error the hex string is not a valid ObjectID.: "+jwtToken.TenantId)
+		return "", err
+	}
+
 	filter := bson.M{
-		"tenant_id": jwtToken.TenantId,
-		"group_id":  jwtToken.GroupId,
+		"tenant_id": tenantId,
+		"group_id":  groupId,
 	}
 	go server_log_recorder.WriteDebugLog(jwtToken.CasbApplication,
 		uuid, rcuid,
@@ -113,7 +137,7 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (strin
 		"GetGATToken",
 		filter, "Retrieving GAT token from database for group: "+jwtToken.GroupId)
 
-	projection := bson.M{"_id": 0, "gat_token": 1}
+	projection := bson.M{"_id": 0, "group_access_token": 1}
 	gatData, err := mongoDbQueries.MongoFindOneWithProjection(collectionName, filter, projection)
 	if err != nil {
 		go server_log_recorder.WriteErrorLog(jwtToken.CasbApplication,
@@ -162,7 +186,7 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (strin
 		return "", fmt.Errorf("GAT token not found in database for group: %s", jwtToken.GroupId)
 	}
 
-	return result["gat_token"].(string), nil
+	return result["group_access_token"].(string), nil
 }
 
 func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.ProxyGroupToken) {
