@@ -21,7 +21,6 @@ const (
 
 var (
 	// Variables for loservicesgs
-	//mitmproxy-go//token.service.go
 	packageName = "services => token.service"
 	filePath    = utility.GetWorkingDirectory() + "/services/token.service.go"
 	fileName    = "token.service.go"
@@ -53,12 +52,17 @@ func GetTokenValue(flow *proxy.Flow, cookieName string, authTokenHeaderName stri
 // GetGATToken retrieves the GAT token from the redis cache or db storage if not found in the cache.
 func GetGATToken(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) error {
 	var err error
+
+	// GAT tokens are stored in Redis using a key format that ensures efficient retrieval
+	// based on the associated tenant, CASB application, and group.
+	// <tenant_id>:<casb_application>:<group_id> is the essential format.Tenant123:casbApp456:group789,
+	// for instance Using the generated key, retrieve the GAT token from the Redis cache.
+
 	gatRedisKey := fmt.Sprintf("%s:%s:%s", jwtToken.TenantId, jwtToken.CasbApplication, jwtToken.GroupId)
 	gatToken := redisoperations.RetriveValueForTheKey(gatRedisKey)
 
 	if gatToken == "" { // fallback to database if GAT token is not found in the cache.
 		go server_log_recorder.WriteDebugLogForFlow(jwtToken.CasbApplication, uuid, rcuid, packageName, filePath, fileName, "services", "GAT token not found in cache or database for group:"+jwtToken.GroupId)
-		fmt.Println("GAT token not found in cache or database for group:", jwtToken.GroupId)
 		// Log the error if GAT token is not found in the cache.
 		// If GAT token is not found in the cache, retrieve it from the database.
 		gatToken, err = getGATFromDB(jwtToken, uuid, rcuid)
@@ -81,7 +85,7 @@ func GetGATToken(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) error {
 				map[string]interface{}{},
 				err.Error(),
 				"Error setting GAT token in Redis cache for group: "+jwtToken.GroupId)
-			return fmt.Errorf("error setting GAT token in Redis cache: %v", err)
+			return err
 		}
 	}
 
@@ -94,7 +98,7 @@ func GetGATToken(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) error {
 			map[string]interface{}{},
 			err.Error(),
 			"Error parsing GAT token for group: "+jwtToken.GroupId)
-		return fmt.Errorf("error parsing GAT token: %v", err)
+		return err
 	}
 
 	buildToken(jwtToken, parsedGAT) // Build the token with the parsed GAT data.

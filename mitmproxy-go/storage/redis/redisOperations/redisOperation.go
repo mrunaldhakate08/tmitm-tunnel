@@ -39,13 +39,6 @@ func RetriveValueForTheKey(key string) string {
 		fmt.Println("Error getting value:", err)
 		return ""
 	}
-
-	err = redisConnection.Client.Expire(context.Background(), key, slidingTTL).Err()
-	if err != nil {
-		fmt.Println("Error setting expiration:", err)
-		return ""
-	}
-
 	return value
 }
 
