@@ -4,6 +4,8 @@ import (
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	"mitmproxy-go/storage/mongoDb/connection"
+	"mitmproxy-go/storage/redis/redisConnection"
 	"mitmproxy-go/unitTestUtility"
 )
 
@@ -66,7 +68,8 @@ type TestCasesStructure struct {
 func init() {
 
 	server_log_recorder.InitializeServerLogStream()
-
+	connection.EstablishConnection()
+	redisConnection.EstablishConnection()
 	testResult := figmapackageTester()
 	CasesPassed += testResult.PassedScore
 	CasesFailed += testResult.FailedScore
