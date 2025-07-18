@@ -2,7 +2,6 @@ package redisoperations
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"mitmproxy-go/envConfig"
@@ -60,7 +59,6 @@ func RetriveAllHashValuesForTheKey(key string) map[string]string {
 func RetriveValueForTheKey(key string) string {
 	value, err := redisConnection.Client.Get(context.Background(), key).Result()
 	if err != nil {
-		fmt.Println("Error getting value:", err)
 		go server_log_recorder.WriteErrorLog(key,
 			uuid, rcuid,
 			filePath, packageName,
@@ -76,7 +74,6 @@ func RetriveValueForTheKey(key string) string {
 func SetValueForTheKey(key string, value string) bool {
 	err := redisConnection.Client.Set(context.Background(), key, value, slidingTTL).Err()
 	if err != nil {
-		fmt.Println("Error setting value:", err)
 		go server_log_recorder.WriteErrorLog(key,
 			uuid, rcuid,
 			filePath, packageName,
@@ -92,7 +89,6 @@ func SetValueForTheKey(key string, value string) bool {
 func DeleteKeyFromRedisDb(key string) bool {
 	deleted, err := redisConnection.Client.Del(context.Background(), key).Result()
 	if err != nil {
-		fmt.Println("Error deleting key:", err)
 		go server_log_recorder.WriteErrorLog(key,
 			uuid, rcuid,
 			filePath, packageName,

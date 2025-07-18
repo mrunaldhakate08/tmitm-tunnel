@@ -12,7 +12,6 @@ import (
 var Client *redis.Client
 
 var (
-	// Path to the AWS CA file
 
 	// DB Details To connect
 	username           = envConfig.RetrieveRedisConfig().RedisUsername
@@ -23,8 +22,6 @@ var (
 	// Variables for logs
 	packageName = "storage => redis => redisConnection"
 	filePath    = utility.GetWorkingDirectory() + "/storage/redis/redisConnection/connection.go"
-	fileName    = "connection.go"
-	uuid        = envConfig.RetrieveServerConfig().ServerLoggerConstant
 )
 
 func EstablishConnection() {
