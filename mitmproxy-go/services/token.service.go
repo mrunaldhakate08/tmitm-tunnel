@@ -206,12 +206,12 @@ func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.Pro
 		jwtToken.DropboxCustomRestriction = parsedGAT.DropboxCustomRestriction
 	}
 
-	jwtToken.DeviceRestrictionData.Enable = parsedGAT.DeviceRestrictionData.Enable
-	jwtToken.DeviceRestrictionData.NetworkWhitelisting = parsedGAT.DeviceRestrictionData.NetworkWhitelisting
-	jwtToken.DeviceRestrictionData.PolicyID = parsedGAT.DeviceRestrictionData.PolicyID
-	jwtToken.DeviceRestrictionData.TenantID = parsedGAT.DeviceRestrictionData.TenantID
-	jwtToken.DeviceRestrictionData.PoolWhitelisting = parsedGAT.DeviceRestrictionData.PoolWhitelisting
-	jwtToken.DeviceRestrictionData.WhitelistedIPAddresses = parsedGAT.DeviceRestrictionData.WhitelistedIPAddresses
-	jwtToken.DeviceRestrictionData.WhitelistedMacAddresses = parsedGAT.DeviceRestrictionData.WhitelistedMacAddresses
+	jwtToken.DeviceRestrictionData.Enable = parsedGAT.DeviceRestrictionData.DeviceRestriction.Enable
+	jwtToken.DeviceRestrictionData.NetworkWhitelisting = parsedGAT.DeviceRestrictionData.DeviceRestriction.NetworkWhitelisting
+	jwtToken.DeviceRestrictionData.PolicyID = parsedGAT.DeviceRestrictionData.DeviceRestriction.PolicyID
+	jwtToken.DeviceRestrictionData.TenantID = parsedGAT.DeviceRestrictionData.DeviceRestriction.TenantID
+	jwtToken.DeviceRestrictionData.PoolWhitelisting = parsedGAT.DeviceRestrictionData.DeviceRestriction.PoolWhitelisting
+	jwtToken.DeviceRestrictionData.WhitelistedIPAddresses = parsedGAT.DeviceRestrictionData.DeviceRestriction.WhitelistedIPAddresses
+	jwtToken.DeviceRestrictionData.WhitelistedMacAddresses = parsedGAT.DeviceRestrictionData.DeviceRestriction.WhitelistedMacAddresses
 
 }
