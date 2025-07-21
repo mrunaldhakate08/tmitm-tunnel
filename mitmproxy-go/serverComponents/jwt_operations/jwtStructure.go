@@ -31,15 +31,20 @@ type ProxyToken struct {
 }
 
 type ProxyGroupToken struct {
-	GroupId                    string                    `json:"group-id,omitempty"`
-	AtlassianCustomRestriction *AtlassianCustomPolicy    `json:"atlassian-custom-restriction"`
-	Office365CustomRestriction *Office365CustomPolicy    `json:"office365-custom-restriction"`
-	DeviceRestrictionData      DeviceRestrictionDataType `json:"device-restriction"`
-	DropboxCustomRestriction   *DropboxCustomPolicy      `json:"dropbox-custom-restriction"`
-	RestrictionPolicies        []*RestrictionPolicy      `json:"restriction-policies,omitempty"`
-	AppConfig                  *ApplicationConfig        `json:"app-config,omitempty"`
-	Auditing                   bool                      `json:"auditing,omitempty"`
-	Expiry                     int64                     `json:"exp"`
+	GroupId                    string                     `json:"group-id,omitempty"`
+	AtlassianCustomRestriction *AtlassianCustomPolicy     `json:"atlassian-custom-restriction"`
+	Office365CustomRestriction *Office365CustomPolicy     `json:"office365-custom-restriction"`
+	DeviceRestrictionData      DeviceRestrictionTokenData `json:"device-restriction"`
+	DropboxCustomRestriction   *DropboxCustomPolicy       `json:"dropbox-custom-restriction"`
+	RestrictionPolicies        []*RestrictionPolicy       `json:"restriction-policies,omitempty"`
+	AppConfig                  *ApplicationConfig         `json:"app-config,omitempty"`
+	Auditing                   bool                       `json:"auditing,omitempty"`
+	Expiry                     int64                      `json:"exp"`
+}
+
+type DeviceRestrictionTokenData struct {
+	Type              string                    `json:"type,omitempty"`
+	DeviceRestriction DeviceRestrictionDataType `json:"data,omitempty"`
 }
 
 type DeviceRestrictionDataType struct {
