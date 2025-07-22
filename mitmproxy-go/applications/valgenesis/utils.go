@@ -8,7 +8,7 @@ import (
 )
 
 func loginCondition(flow *proxy.Flow) bool {
-	if strings.HasSuffix(flow.Request.URL.Path, "/SSO/SSOService.aspx") && flow.Request.Method == http.MethodPost {
+	if strings.HasSuffix(flow.Request.URL.Path, "/SSO/SSOService.aspx") && flow.Request.Method == http.MethodPost && flow.Request.Header.Get("x-requested-with") != "XMLHttpRequest" {
 		return true
 	}
 	return false
