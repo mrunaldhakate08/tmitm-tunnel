@@ -75,7 +75,8 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		sessionKey = flow.Request.Header.Get("mo-x-session-key")
 		flow.Request.CustomParameters["sessionKey"] = sessionKey
 
-		tokenValue = services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+		token := services.AuthToken{Flow: flow}
+		tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 		flow.Request.CustomParameters["jwt-token"] = tokenValue
 
 		flow.Request.CustomParameters["Macaddress"] = flow.Request.Header.Get("Macaddress")

@@ -14,10 +14,11 @@ import (
 
 func BaseControllerGithub(flow *proxy.Flow, webCycleType string) {
 	funcName := "func BaseControllerGithub(flow *proxy.Flow, webCycleType string)"
-	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().GithubAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	token := services.AuthToken{Flow: flow}
+	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().GithubAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
-	
+
 	var uuid string
 	var updateUuid bool
 
