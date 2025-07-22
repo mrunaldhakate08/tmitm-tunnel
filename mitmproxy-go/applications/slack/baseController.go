@@ -23,7 +23,8 @@ var (
 
 func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 	funcName := "BaseControllerSlack(flow *proxy.Flow, webCycleType string)"
-	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().SlackAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	token := services.AuthToken{Flow: flow}
+	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().SlackAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 

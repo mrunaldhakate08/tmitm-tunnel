@@ -26,31 +26,38 @@ var (
 	fileName    = "token.service.go"
 )
 
+// AuthToken encapsulates the authentication context for a request,
+// combining proxy flow data and the parsed JWT token.
+type AuthToken struct {
+	Flow        *proxy.Flow
+	ParsedToken *jwtOperations.ProxyToken
+}
+
 /*
 	acsDomain and acsPathPrefix is used for the endpoint where the SAML will be received and we can extract token first time from there.
 */
 
-func GetTokenValue(flow *proxy.Flow, cookieName string, authTokenHeaderName string) string {
+func (authToken *AuthToken) GetTokenValue(cookieName string, authTokenHeaderName string) string {
 	var tokenValue string
-	cookieMap := utility.ParseCookieString(flow.Request.Header.Get("Cookie"))
+	cookieMap := utility.ParseCookieString(authToken.Flow.Request.Header.Get("Cookie"))
 
 	if tokenString, exists := cookieMap[cookieName]; exists {
 		tokenValue = tokenString
-	} else if flow.Request.Header.Get(authTokenHeaderName) != "default" && flow.Request.Header.Get(authTokenHeaderName) != "" {
-		tokenValue = flow.Request.Header.Get(authTokenHeaderName)
+	} else if authToken.Flow.Request.Header.Get(authTokenHeaderName) != "default" && authToken.Flow.Request.Header.Get(authTokenHeaderName) != "" {
+		tokenValue = authToken.Flow.Request.Header.Get(authTokenHeaderName)
 	} else {
 		tokenValue = ""
 	}
 
-	if flow.Request.Header.Get(envConfig.RetrieveAuthConfig().AuthTokenHeaderName) == "default" || flow.Request.Header.Get(authTokenHeaderName) == "" {
-		flow.Request.Header.Set(envConfig.RetrieveAuthConfig().AuthTokenHeaderName, tokenValue)
+	if authToken.Flow.Request.Header.Get(envConfig.RetrieveAuthConfig().AuthTokenHeaderName) == "default" || authToken.Flow.Request.Header.Get(authTokenHeaderName) == "" {
+		authToken.Flow.Request.Header.Set(envConfig.RetrieveAuthConfig().AuthTokenHeaderName, tokenValue)
 	}
 
 	return tokenValue
 }
 
 // GetGATToken retrieves the GAT token from the redis cache or db storage if not found in the cache.
-func GetGATToken(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) error {
+func (authToken *AuthToken) GetGATToken(uuid, rcuid string) error {
 	var err error
 
 	// GAT tokens are stored in Redis using a key format that ensures efficient retrieval
@@ -58,50 +65,53 @@ func GetGATToken(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) error {
 	// <tenant_id>:<casb_application>:<group_id> is the essential format.Tenant123:casbApp456:group789,
 	// for instance Using the generated key, retrieve the GAT token from the Redis cache.
 
-	gatRedisKey := fmt.Sprintf("%s:%s:%s", jwtToken.TenantId, jwtToken.CasbApplication, jwtToken.GroupId)
+	gatRedisKey := fmt.Sprintf("%s:%s:%s", authToken.ParsedToken.TenantId, authToken.ParsedToken.CasbApplication, authToken.ParsedToken.GroupId)
 	gatToken := redisoperations.RetriveValueForTheKey(gatRedisKey)
 
 	if gatToken == "" { // fallback to database if GAT token is not found in the cache.
-		go server_log_recorder.WriteDebugLogForFlow(jwtToken.CasbApplication, uuid, rcuid, packageName, filePath, fileName, "services", "GAT token not found in cache or database for group:"+jwtToken.GroupId)
+		go server_log_recorder.WriteDebugLogForFlow(authToken.ParsedToken.CasbApplication,
+			uuid, rcuid,
+			packageName, filePath,
+			fileName, "services", "GAT token not found in cache or database for group:"+authToken.ParsedToken.GroupId)
 		// Log the error if GAT token is not found in the cache.
 		// If GAT token is not found in the cache, retrieve it from the database.
-		gatToken, err = getGATFromDB(jwtToken, uuid, rcuid)
+		gatToken, err = getGATFromDB(authToken.ParsedToken, uuid, rcuid)
 		if err != nil {
-			go server_log_recorder.WriteErrorLog(jwtToken.CasbApplication,
+			go server_log_recorder.WriteErrorLog(authToken.ParsedToken.CasbApplication,
 				uuid, rcuid,
 				filePath, packageName,
 				"GetGATToken",
 				map[string]interface{}{},
 				err.Error(),
-				"Error retrieving GAT token from database for group: "+jwtToken.GroupId)
+				"Error retrieving GAT token from database for group: "+authToken.ParsedToken.GroupId)
 			return err
 		}
 		// Set the GAT token in the redis cache for future use.
 		if !redisoperations.SetValueForTheKey(gatRedisKey, gatToken) {
-			go server_log_recorder.WriteErrorLog(jwtToken.CasbApplication,
+			go server_log_recorder.WriteErrorLog(authToken.ParsedToken.CasbApplication,
 				uuid, rcuid,
 				filePath, packageName,
 				"GetGATToken",
 				map[string]interface{}{},
 				err.Error(),
-				"Error setting GAT token in Redis cache for group: "+jwtToken.GroupId)
+				"Error setting GAT token in Redis cache for group: "+authToken.ParsedToken.GroupId)
 			return err
 		}
 	}
 
 	parsedGAT, err := jwtOperations.ParseGroupJWTToken(gatToken) // Parse the GAT token to ensure it's valid.
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(jwtToken.CasbApplication,
+		go server_log_recorder.WriteErrorLog(authToken.ParsedToken.CasbApplication,
 			uuid, rcuid,
 			filePath, packageName,
 			"GetGATToken",
 			map[string]interface{}{},
 			err.Error(),
-			"Error parsing GAT token for group: "+jwtToken.GroupId)
+			"Error parsing GAT token for group: "+authToken.ParsedToken.GroupId)
 		return err
 	}
 
-	buildToken(jwtToken, parsedGAT) // Build the token with the parsed GAT data.
+	buildToken(authToken.ParsedToken, parsedGAT) // Build the token with the parsed GAT data.
 
 	return nil
 }
