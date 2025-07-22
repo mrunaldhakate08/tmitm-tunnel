@@ -14,7 +14,8 @@ import (
 func BaseControllerAsana(flow *proxy.Flow, webCycleType string) {
 	funcName := "func BaseControllerAsana(flow *proxy.Flow, webCycleType string)"
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().AsanaAppKey
-	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().AsanaAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	token := services.AuthToken{Flow: flow}
+	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().AsanaAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 

@@ -9,6 +9,7 @@ import (
 	"mitmproxy-go/serverConfig"
 	"mitmproxy-go/services/grpcService"
 	"mitmproxy-go/storage/mongoDb/connection"
+	"mitmproxy-go/storage/redis/redisConnection"
 )
 
 func main() {
@@ -23,6 +24,9 @@ func main() {
 
 	// Initializing the database connection
 	connection.EstablishConnection()
+
+	//Connection to Redis Server
+	redisConnection.EstablishConnection()
 
 	// Initialize GRPC connection for Auditing
 	grpcService.EstablishGrpcConnection()
