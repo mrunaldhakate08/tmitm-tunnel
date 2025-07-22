@@ -89,7 +89,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 				"cycle": "request",
 			}, "Valgenesis SAML Request Modifier flow initiated.")
 		}
-		//SamlRequestModifier(flow, uuid, rcuid)
+		SamlRequestModifier(flow, uuid, rcuid)
 	}
 	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Casb") {
 		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
