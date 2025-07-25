@@ -89,7 +89,7 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 
 var applicationDomainAndKeys = map[*regexp2.Regexp]string{
 	regexp2.MustCompile(`takeout-download-drive(?:-[a-z]{2})?\.usercontent\.google\.com`, 0): "drive",
-	regexp2.MustCompile(`doc-0k-(\d+)-sheets\.googleusercontent\.com`, 0):                    "sheets",
+	regexp2.MustCompile(`^.*.sheets.googleusercontent.com$`, 0):                              "sheets",
 }
 
 func (g GoogleApplicationSelector) SelectApplication(flow *proxy.Flow) string {
