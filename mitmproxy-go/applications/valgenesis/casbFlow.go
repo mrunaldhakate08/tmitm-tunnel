@@ -128,6 +128,8 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			}, "SAML Response is rotated successfully.")
 		}
 
+		fmt.Println("New Updated SAML- ", strings.Join(samlResponseRotated, ""))
+		
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
 			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
