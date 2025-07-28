@@ -1,7 +1,7 @@
 mongoDbConfig:
   mongoDbProtocol: mongodb://
-  mongoDbUsername: rpuser
-  mongoDbPassword: rpuser
+  mongoDbUsername: node
+  mongoDbPassword: password
   mongoDbURI: localhost:27017
   mongoDbTlsMethod: false
   mongoDbTlsFilePath: fds
