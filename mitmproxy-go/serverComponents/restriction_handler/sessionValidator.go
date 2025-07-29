@@ -9,10 +9,10 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
+func validateCasbSession(parsedToken *jwtOperations.ProxyToken) (bool, bool) {
 	// Session By-Pass key for development purpouse
 	if parsedToken.AuthKey == "4c73c8be28f92ac42e4f0af4ac69fcf383484b57" || envConfig.RetrieveServerConfig().BypassDatabaseSessionCheck {
-		return true
+		return true, true
 	}
 
 	groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
@@ -49,64 +49,64 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) bool {
 
 			}
 			data, _ := mongoDbQueries.MongoFindOneWithProjection(shopifyColletionName, filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "shopify_plus":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("shopifyplussessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "office365":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("office365sessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "google":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("googlesessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "atlassian":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("atlassiansessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "slack":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "github":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "asana":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("asanasessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "dropbox":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("dropboxsessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "figma":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("figmasessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "valgenesis":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("valgenesissessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	case "zoho":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("zohosessions", filter, bson.M{"users.sessions.$": 1})
-			return data != nil
+			return data != nil, false
 		}
 	default:
-		return false
+		return false, false
 	}
 }
