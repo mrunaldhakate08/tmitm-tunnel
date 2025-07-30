@@ -91,8 +91,6 @@ func (g DropboxApplicationSelector) SelectApplication(flow *proxy.Flow) string {
 	if appname == "" {
 		appname = getAppNameWithDomain(flow.Request.URL.Host)
 		server_log_recorder.Debug("Application selected from domain - App: %s", appname)
-	} else {
-		server_log_recorder.Debug("Application selected from path pattern - App: %s", appname)
 	}
 	
 	server_log_recorder.Info("Dropbox application selection completed - Selected app: %s", appname)

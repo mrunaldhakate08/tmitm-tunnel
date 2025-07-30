@@ -19,7 +19,6 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	// Set request ID for logging
 	server_log_recorder.SetRequestID(uuid)
 	
 	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
@@ -62,7 +61,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	// Set request ID for logging
 	server_log_recorder.SetRequestID(uuid)
 	
 	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
@@ -79,7 +77,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().DropboxAppKey, uuid, rcuid)
 
 	if !access {
-		server_log_recorder.Warn("Access restricted for Dropbox response - Host: %s", flow.Request.URL.Host)
 		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Restriction") {
 			server_log_recorder.Debug("Response access restriction details - Host: %s, Cycle: response", flow.Request.URL.Host)
 		}
@@ -110,7 +107,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	// Set request ID for logging
 	server_log_recorder.SetRequestID(uuid)
 	
 	funcName := "func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string)"
@@ -151,14 +147,11 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		} else {
 			server_log_recorder.Error("Failed to update SAML response in request body")
 		}
-	} else {
-		server_log_recorder.Debug("No SAML response found in request body")
 	}
 	server_log_recorder.Info("SAML request modification completed for Dropbox")
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
-	// Set request ID for logging
 	server_log_recorder.SetRequestID(uuid)
 	
 	funcName := "func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte,uuid string,rcuid string)"
@@ -180,10 +173,6 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			}
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			server_log_recorder.Info("Body substitution and re-encoding completed for Dropbox")
-		} else {
-			server_log_recorder.Debug("Empty response body, skipping substitution")
 		}
-	} else {
-		server_log_recorder.Debug("Content type check failed, skipping body substitution - Content-Type: %s", headerInfo.ContentType)
 	}
 }

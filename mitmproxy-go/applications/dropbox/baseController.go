@@ -100,10 +100,6 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 					server_log_recorder.Debug("Added UUID cookie to response - Value length: %d", len(uuidCookieValue))
 				}
 			}
-		default:
-			{
-				server_log_recorder.Warn("Unknown web cycle type: %s", webCycleType)
-			}
 		}
 	}
 
@@ -125,8 +121,6 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 		
 		server_log_recorder.Debug("Dropbox SAML Request Modifier flow initiated - App: %s, Cycle: request", appNameForFlow)
 		SamlRequestModifier(flow, uuid, rcuid)
-	} else {
-		server_log_recorder.Debug("Login condition not met - Skipping SAML request modification")
 	}
 
 	server_log_recorder.Debug("Dropbox CASB Request flow initiated - App: %s, Cycle: request", appNameForFlow)
