@@ -71,13 +71,13 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
-		server_log_recorder.Info("Initiating response body injection for Dropbox - Host: %s", flow.Request.URL.Host)
 		server_log_recorder.Info("Response body substitution flow initiated - Host: %s, Cycle: response", flow.Request.URL.Host)
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 			server_log_recorder.Debug("Applying clipboard restriction script - Content-Type: %s", headerInfo.ContentType)
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
+			server_log_recorder.Info("Body substitution completed successfully for Dropbox")
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 		}
 	}
