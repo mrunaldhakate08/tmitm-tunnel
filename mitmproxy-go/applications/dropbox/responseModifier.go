@@ -6,7 +6,6 @@ import (
 )
 
 func ResponseModifier(flow *proxy.Flow) {
-	server_log_recorder.SetRequestID("pending")
 	
 	server_log_recorder.Info("Starting Dropbox response modification - Status: %d, URL: %s", 
 		flow.Response.StatusCode, flow.Request.URL.String())

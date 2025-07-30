@@ -7,8 +7,6 @@ import (
 )
 
 func RequestModifier(flow *proxy.Flow) {
-	server_log_recorder.SetRequestID("pending")
-	
 	server_log_recorder.Info("Starting Dropbox request modification - Method: %s, URL: %s", 
 		flow.Request.Method, flow.Request.URL.String())
 	

@@ -12,8 +12,6 @@ import (
 )
 
 func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
-	server_log_recorder.SetRequestID("pending")
-
 	server_log_recorder.Info("Starting Dropbox base controller for %s cycle - Method: %s, URL: %s", 
 		webCycleType, flow.Request.Method, flow.Request.URL.String())
 
@@ -112,18 +110,12 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 	server_log_recorder.Info("Starting Dropbox request handler - User: %s, Request ID: %s", 
 		jwtToken.Email, uuid)
 
-	appNameForFlow := envConfig.RetrieveStaticEnvConfig().DropboxAppKey
-	
-	server_log_recorder.Debug("Dropbox Request flow initiated - App: %s, Cycle: request", appNameForFlow)
-
 	if loginCondition(flow) {
 		server_log_recorder.Info("Login condition met - Initiating SAML request modification")
-		
-		server_log_recorder.Debug("Dropbox SAML Request Modifier flow initiated - App: %s, Cycle: request", appNameForFlow)
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
-	server_log_recorder.Debug("Dropbox CASB Request flow initiated - App: %s, Cycle: request", appNameForFlow)
+	server_log_recorder.Info("Dropbox CASB Request flow initiated - Cycle: request")
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 
 	server_log_recorder.Info("Completed Dropbox request handler processing")
@@ -134,10 +126,6 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid 
 
 	server_log_recorder.Info("Starting Dropbox response handler - User: %s, Request ID: %s", 
 		jwtToken.Email, uuid)
-
-	appNameForflow := envConfig.RetrieveStaticEnvConfig().DropboxAppKey
-	
-	server_log_recorder.Debug("Dropbox CASB Response flow initiated - App: %s, Cycle: response", appNameForflow)
 	
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 
