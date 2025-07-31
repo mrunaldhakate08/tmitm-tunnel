@@ -80,16 +80,24 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		if exists {
 			logger.Info("Clipboard restriction script exists for Dropbox")
 			logger.Debug("Clipboard restriction script: %+v", clipboardScriptBody)
+
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
+
 			logger.Debug("Applying clipboard restriction script - Content-Type: %s", headerInfo.ContentType)
+
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
+		
 			logger.Info("Body substitution completed successfully for Dropbox")
+			logger.Debug("Updating content length for Dropbox - ContentLength: %d", headerInfo.ContentLength)
+	
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
+
+			logger.Info("Content length updated successfully for Dropbox")
 		}
 	}
 
-	logger.Info("Response cookie update flow initiated - Host: %s", flow.Request.URL.Host)
-	logger.Debug("Response headers for response cookie update flow for Dropbox: %+v", flow.Response.Header)
+	logger.Info("Response cookie update flow initiated for Dropbox")
+	logger.Debug("Updating response cookies for Dropbox - Response Headers: %+v", flow.Response.Header)
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().DropboxAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
 	logger.Info("CASB response handling completed successfully for Dropbox")
 }
@@ -104,12 +112,12 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		logger.Info("Found SAML response in request body, processing...")
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
-			logger.Debug("Error occurred in partitioning SAML response: %+v", err)
+			logger.Debug("Error occurred in partitioning SAML response: %+v", err, "SAML Response: %s", samlResponse)
 			logger.ErrorWithErr(err, "Error occurred in partitioning SAML response")
 		}
 		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4, uuid, rcuid)
 		if err != nil {
-			logger.Debug("Error occurred in rotating SAML response parts: %+v", err)
+			logger.Debug("Error occurred in rotating SAML response parts: %+v", err, "SAML Response Parts: %s", samlResponseParts)
 			logger.ErrorWithErr(err, "Error occurred in rotating SAML response parts")
 		}
 		logger.Info("SAML response rotated successfully")
@@ -138,15 +146,20 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
-			logger.Debug("Error occurred reading response body for substitution: %+v", err)
+			logger.Debug("Error occurred while reading response body for substitution - Header Info: %+v", headerInfo)
 			logger.ErrorWithErr(err, "Error occurred reading response body for substitution")
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Debug("Processing body substitution - Body size: %d bytes", len(bodyBytes))
+			logger.Info("Processing body substitution for Dropbox")
+			logger.Debug("Applying script injections for Dropbox - Find Bytes: %s, Replacement Body Byte Arr: %+v", findBytes, replacementBodyByteArr)
+
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Body substitution completed successfully for Dropbox, BodyBytes: %s", string(bodyBytes))
+
+			logger.Debug("Script injections applied successfully for Dropbox - BodyBytes: %s", string(bodyBytes))
 			logger.Info("Body substitution completed successfully for Dropbox")
+			logger.Debug("Re-encoding response body for Dropbox - BodyBytes: %s", string(bodyBytes))
+
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Body substitution and re-encoding completed for Dropbox")
 		}
