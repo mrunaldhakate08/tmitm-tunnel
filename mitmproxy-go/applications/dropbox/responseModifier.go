@@ -7,10 +7,10 @@ import (
 
 func ResponseModifier(flow *proxy.Flow) {
 	
-	logger.Info("Starting Dropbox response modification - Status: %d, URL: %s", 
+	logger.Debug("Starting Dropbox response modification - Status: %d, URL: %s", 
 		flow.Response.StatusCode, flow.Request.URL.String())
 	
-	logger.Debug("Calling dropbox base controller for response cycle")
+	logger.Info("Calling dropbox base controller for response cycle")
 	BaseControllerDropbox(flow, "response")
 	
 	logger.Info("Dropbox response modification completed")

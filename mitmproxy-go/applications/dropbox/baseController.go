@@ -108,15 +108,14 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.SetRequestID(uuid)
 
-	logger.Info("Starting Dropbox request handler - Method: %s, URL: %s, User: %s, Request ID: %s", 
-		flow.Request.Method, flow.Request.URL.String(), jwtToken.Email, uuid)
+	logger.Info("Dropbox request handler flow initiated")
 
 	if loginCondition(flow) {
 		logger.Info("Login condition met - Initiating SAML request modification")
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
-	logger.Info("Dropbox CASB Request flow initiated - Cycle: request")
+	logger.Info("Dropbox CASB Request flow initiated")
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 
 	logger.Info("Completed Dropbox request handler processing")
@@ -125,8 +124,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.SetRequestID(uuid)
 
-	logger.Info("Starting Dropbox response handler - Method: %s, URL: %s, User: %s, Request ID: %s", 
-		flow.Request.Method, flow.Request.URL.String(), jwtToken.Email, uuid)
+	logger.Info("Dropbox response handler flow initiated")
 	
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 
