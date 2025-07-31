@@ -70,12 +70,6 @@ func ObfuscateJavaScriptCodes() {
 		}
 		server_log_recorder.Debug("API response parsed for %s - Status: %s, Code: %d", fileName, apiResp.Status, apiResp.Code)
 
-		// Check API response status
-		if apiResp.Status != "success" || apiResp.Code != 200 {
-			server_log_recorder.Warn("API returned non-success status for %s - Status: %s, Code: %d, Message: %s", 
-				fileName, apiResp.Status, apiResp.Code, apiResp.Message)
-		}
-
 		// Write new content to the file (overwrite existing content)
 		err = ioutil.WriteFile(filePath, []byte(apiResp.Data), 0644)
 		if err != nil {
