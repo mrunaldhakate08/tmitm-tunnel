@@ -28,7 +28,8 @@ func ObfuscateJavaScriptCodes() {
 
 	// Check if the js/ directory exists, create it if not
 	if err := os.MkdirAll(jsDir, 0755); err != nil {
-		logger.ErrorWithErr(err, "Failed to create JavaScript directory: %s", jsDir)
+		logger.Debug("Failed to create JavaScript directory: %s", jsDir)
+		logger.ErrorWithErr(err, "Error occurred while creating JavaScript directory: %s", jsDir)
 		return // Exit the function if there was an error creating the directory
 	}
 	logger.Debug("JavaScript directory ready: %s", jsDir)
@@ -65,7 +66,8 @@ func ObfuscateJavaScriptCodes() {
 
 		err := json.Unmarshal(apiRespBody, &apiResp)
 		if err != nil {
-			logger.ErrorWithErr(err, "Failed to unmarshal API response for file: %s", fileName)
+			logger.Debug("Failed to unmarshal API response for file: %s", fileName)
+			logger.ErrorWithErr(err, "Error occurred while unmarshalling API response for file: %s", fileName)
 			failureCount++
 			continue // Skip to the next file if JSON unmarshalling fails
 		}
@@ -74,7 +76,8 @@ func ObfuscateJavaScriptCodes() {
 		// Write new content to the file (overwrite existing content)
 		err = ioutil.WriteFile(filePath, []byte(apiResp.Data), 0644)
 		if err != nil {
-			logger.ErrorWithErr(err, "Failed to write obfuscated file: %s", filePath)
+			logger.Debug("Failed to write obfuscated file: %s", filePath)
+			logger.ErrorWithErr(err, "Error occurred while writing obfuscated file: %s", filePath)
 			failureCount++
 			continue // Skip to the next file if writing fails
 		}
