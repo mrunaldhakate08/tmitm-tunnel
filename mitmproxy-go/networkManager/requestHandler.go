@@ -3,28 +3,26 @@ package networkManager
 import (
 	"mitmproxy-go/applications"
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 )
 
 func (a *RequestModifier) Request(flow *proxy.Flow) {
-	funcName := "func (a *RequestModifier) Request(flow *proxy.Flow)"
-	// global debugger mode logger
-	if envConfig.RetrieveServerConfig().EnableDebuggingMode {
-		go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/requestHandler.go", packageName, funcName, map[string]interface{}{
-			"url":             flow.Request.URL,
-			"request-headers": flow.Request.Header,
-			"request-body":    string(flow.Request.Body),
-		}, "Debugger logs - Before performing operations")
-	}
+	logger.SetRequestID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
+	
+	logger.Info("Starting request handler processing")
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s", 
+		flow.Request.Method, 
+		flow.Request.URL.String(), 
+		flow.Request.URL.Host)
 
+	logger.Debug("Request details before operations - Request headers: %+v, Request body: %s", flow.Request.Header, string(flow.Request.Body))
+
+	logger.Info("Calling application selector for request processing")
 	applications.ApplicationSelectorRequest(flow)
+	logger.Info("Application selector request processing completed")
 
-	if envConfig.RetrieveServerConfig().EnableDebuggingMode {
-		go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/requestHandler.go", packageName, funcName, map[string]interface{}{
-			"url":             flow.Request.URL,
-			"request-headers": flow.Request.Header,
-			"request-body":    string(flow.Request.Body),
-		}, "Debugger logs - After performing operations")
-	}
+	logger.Debug("Request details after operations - Request headers: %+v, Request body: %s", flow.Request.Header, string(flow.Request.Body))
+
+	logger.Info("Request handler processing completed successfully")
 }
