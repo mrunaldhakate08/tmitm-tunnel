@@ -72,7 +72,7 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 	logger.Debug("Response details - Status: %s, StatusCode: %d, Response headers: %+v", apiResp.Status, apiResp.StatusCode, apiResp.Header)
 
 	// Read the response body
-	logger.Debug("Reading response body")
+	logger.Debug("Reading response body- %+v", apiResp.Body)
 	apiRespBody, err := io.ReadAll(apiResp.Body)
 	if err != nil {
 		logger.Debug("Failed to read response body for URL: %s", urlStr)

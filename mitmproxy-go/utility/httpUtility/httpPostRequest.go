@@ -53,7 +53,7 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 	logger.Debug("Response details - Status: %s, StatusCode: %d, Response headers: %+v", apiResp.Status, apiResp.StatusCode, apiResp.Header)
 
 	// Read the response apiRespBody
-	logger.Debug("Reading response body")
+	logger.Debug("Reading response body- %+v", apiResp.Body)
 	apiRespBody, err := ioutil.ReadAll(apiResp.Body)
 	if err != nil {
 		logger.Debug("Failed to read response body for URL: %s", url)

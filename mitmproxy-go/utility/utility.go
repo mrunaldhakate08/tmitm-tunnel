@@ -100,7 +100,7 @@ func ParseCookieString(cookieString string) map[string]string {
 		logger.Debug("Parsed cookie - Key: %s, Value: %s", key, value)
 	}
 
-	logger.Debug("Cookie parsing completed - Total cookies: %d", len(cookieMap))
+	logger.Debug("Cookie parsing completed - Total cookies: %+v", cookieMap)
 	logger.Info("Cookie parsing completed successfully")
 	return cookieMap
 }

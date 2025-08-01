@@ -187,10 +187,6 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 			logger.Debug("Office365 host detected - Extracting nonce from CSP")
 			nonce = extractNonceFromCSP(flow, uuid, rcuid)
 			logger.Debug("Office365 CSP nonce extracted: %s", nonce)
-		} else {
-			logger.Debug("Office365 URL but not in extraction list - Using default CSP extraction")
-			nonce = extractNonceFromCSP(flow, uuid, rcuid)
-			logger.Debug("Office365 default CSP nonce extracted: %s", nonce)
 		}
 		
 	case "google", "atlassian":
