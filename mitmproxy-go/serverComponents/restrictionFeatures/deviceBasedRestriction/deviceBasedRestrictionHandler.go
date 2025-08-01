@@ -55,17 +55,16 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			}
 		case "unverified-device":
 			{
-				return false, &restrictionStructures.RestrictionTemplate{
-					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionDeniedCasbTemplate,
-					RestrictionContext:      nil,
-					BodyInjection:           nil,
-					IsBodyInjection:         false,
+				return false, &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
+					RestrictionContext: nil,
+					BodyInjection:      nil,
+					IsBodyInjection:    false,
 				}
 			}
 		default:
 			{
 				return false, &restrictionStructures.RestrictionTemplate{
-					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionDeniedCasbTemplate,
+					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
 					RestrictionContext:      nil,
 					BodyInjection:           nil,
 					IsBodyInjection:         false,
