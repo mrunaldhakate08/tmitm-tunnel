@@ -112,18 +112,16 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string) error {
 	parsedGAT, err := jwtOperations.ParseGroupJWTToken(gatToken) // Parse the GAT token to ensure it's valid.
 	if err != nil {
 		logger.ErrorWithErr(err, "Failed to parse GAT token")
-		logger.Debug("GAT token parsing failed - GroupId: %s, Token length: %d",
-			authToken.ParsedToken.GroupId, len(gatToken))
+		logger.Debug("GAT token parsing failed - GatToken: %s", gatToken)
 		return err
 	}
-	logger.Debug("GAT token parsed successfully - GroupId: %s", authToken.ParsedToken.GroupId)
+	logger.Debug("GAT token parsed successfully - ParsedGAT: %v", parsedGAT)
 
-	logger.Debug("Building token with parsed GAT data")
+	logger.Info("Building token with parsed GAT data")
 	buildToken(authToken.ParsedToken, parsedGAT) // Build the token with the parsed GAT data.
-	logger.Debug("Token built successfully with GAT data - GroupId: %s", authToken.ParsedToken.GroupId)
+	logger.Debug("Token built successfully with GAT data - AuthToken: %v, ParsedGAT: %v", authToken.ParsedToken, parsedGAT)
 
-	logger.Info("GAT token retrieval completed successfully - GroupId: %s, TenantId: %s",
-		authToken.ParsedToken.GroupId, authToken.ParsedToken.TenantId)
+	logger.Info("GAT token retrieval completed successfully")
 	return nil
 }
 
