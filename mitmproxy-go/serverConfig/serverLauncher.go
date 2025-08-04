@@ -14,6 +14,7 @@ import (
 )
 
 func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
+	logger.SetRequestID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 	logger.Info("Starting MITM server launch process")
 	logger.Debug("Server launch details - Debug: %d, Addr: %s, WebAddr: %s, Ssl_insecure: %t", 
 		config.Debug, config.Addr, config.WebAddr, config.Ssl_insecure)
@@ -29,8 +30,8 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		ProxyAuthenticationPassword: envConfig.RetrieveAuthConfig().ProxyAuthenticationPassword,
 	}
 	logger.Debug("Proxy server options created successfully")
-	logger.Debug("Proxy options details - Debug: %d, Addr: %s, StreamLargeBodies: %d, InsecureSkipVerifyTLS: %t, AuthUsername: %s", 
-		opts.Debug, opts.Addr, opts.StreamLargeBodies, opts.InsecureSkipVerifyTLS, opts.ProxyAuthenticationUsername)
+	logger.Debug("Proxy options details - Debug: %d, Addr: %s, StreamLargeBodies: %d, InsecureSkipVerifyTLS: %t, AuthUsername: %s, ServerOperationName: %s, ServerOperationsId: %s", 
+		opts.Debug, opts.Addr, opts.StreamLargeBodies, opts.InsecureSkipVerifyTLS, opts.ProxyAuthenticationUsername, envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 
 	logger.Info("Creating new proxy server instance")
 	proxyServer, err := proxy.NewProxy(opts)
@@ -50,7 +51,6 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 	}
 
 	log.Infof("go-mitmproxy version %v\n", proxyServer.Version)
-	logger.Info("MITM proxy server version displayed")
 
 	logger.Debug("Adding network manager addons to proxy server")
 	proxyServer.AddAddon(&networkManager.RequestModifier{})
@@ -85,5 +85,5 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 	log.Fatal(proxyServer.Start())
 	
 	logger.Info("MITM proxy server started successfully")
-	logger.Debug("Server startup completed - All addons configured and server running")
+	logger.Debug("Server startup completed - All addons configured and server running, ServerOperationName: %s, ServerOperationsId: %s", envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 }

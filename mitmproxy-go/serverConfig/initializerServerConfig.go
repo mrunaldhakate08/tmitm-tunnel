@@ -25,6 +25,7 @@ type Config struct {
 }
 
 func LoadServerConfig() *Config {
+	logger.SetRequestID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 	logger.Info("Starting server configuration loading")
 	logger.Debug("Server config loading details - FilePath: %s, PackageName: %s", filePath, packageName)
 	
@@ -65,8 +66,8 @@ func LoadServerConfig() *Config {
 	logger.Debug("Command line flags parsed successfully")
 
 	logger.Info("Server configuration loaded successfully")
-	logger.Debug("Final server configuration - Debug: %d, Version: %t, Addr: %s, WebAddr: %s, Ssl_insecure: %t, Dump: %s, DumpLevel: %d, MapperDir: %s, CertPath: %s", 
-		config.Debug, config.Version, config.Addr, config.WebAddr, config.Ssl_insecure, config.Dump, config.DumpLevel, config.MapperDir, config.CertPath)
+	logger.Debug("Final server configuration - Debug: %d, Version: %t, Addr: %s, WebAddr: %s, Ssl_insecure: %t, Dump: %s, DumpLevel: %d, MapperDir: %s, CertPath: %s, ServerOperationName: %s, ServerOperationsId: %s", 
+		config.Debug, config.Version, config.Addr, config.WebAddr, config.Ssl_insecure, config.Dump, config.DumpLevel, config.MapperDir, config.CertPath, envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 
 	return config
 }
