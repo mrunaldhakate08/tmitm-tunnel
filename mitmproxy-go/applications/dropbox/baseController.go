@@ -14,23 +14,23 @@ import (
 func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 	logger.Info("Starting Dropbox base controller for %s cycle", webCycleType)
 
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v, Body: %s", 
-		flow.Request.Method, 
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v, Body: %s",
+		flow.Request.Method,
 		flow.Request.URL.String(),
-		flow.Request.URL.Host, 
+		flow.Request.URL.Host,
 		flow.Request.Header,
 		flow.Request.Body)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().DropboxAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
-	
-	logger.Debug("Extracted token value - Token: %s, AccessTokenKey: %s", 
+
+	logger.Debug("Extracted token value - Token: %s, AccessTokenKey: %s",
 		tokenValue, envConfig.RetrieveStaticEnvConfig().DropboxAccessTokenKey)
 
-	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)	
+	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 
-	logger.Debug("Session key extracted - Session Key: %s", sessionKey)
+	logger.Debug("Session key extracted - SessionKey: %s, SessionKeyLength: %d", sessionKey, len(sessionKey))
 
 	var uuid string
 	var updateUuid bool
@@ -38,12 +38,12 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 	if jwtToken != nil {
 		jwtToken.SessionKey = sessionKey
 		uuid, updateUuid = server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
-		
-		logger.Debug("JWT token valid - JWTToken: %v, UUID: %s, UpdateUUID: %v", 
+
+		logger.Debug("JWT token valid - JWTToken: %v, UUID: %s, UpdateUUID: %v",
 			jwtToken, uuid, updateUuid)
 	} else {
 		uuid, updateUuid = "", false
-		logger.Debug("No JWT token found, UUID processing skipped")
+		logger.Debug("No JWT token found, UUID processing skipped - TokenValue: %s", tokenValue)
 	}
 
 	if uuid != "" {
@@ -53,7 +53,10 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 	if updateUuid {
 		flow.Request.Header.Set("MOUUID", uuid)
 		flow.Request.Header.Set("MOUUID-Set-Value", "true")
-		logger.Debug("Updated request headers with new UUID: %s", uuid)
+		logger.Debug("Updated request headers with new UUID - UUID: %s, HeadersUpdated: %v", uuid, map[string]string{
+			"MOUUID":           flow.Request.Header.Get("MOUUID"),
+			"MOUUID-Set-Value": flow.Request.Header.Get("MOUUID-Set-Value"),
+		})
 	}
 
 	var rcuid string
@@ -62,14 +65,16 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
-		logger.Debug("Updated request headers with new RCUID: %s", rcuid)
+		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
+			"MORCUID": flow.Request.Header.Get("MORCUID"),
+		})
 	}
 
 	if err != nil {
 		jwtToken = nil
 		logger.Debug("JWT token validation failed - Token: %s", tokenValue)
 		logger.ErrorWithErr(err, "Invalid JWT Access token found in the request - Token: %s", tokenValue)
-		
+
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
 			"{ErrorMessage}": "Un-Authorized Access",
@@ -77,7 +82,8 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().DropboxAppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 
-		logger.Info("JWT validation failed due to invalid or expired JWT token")
+		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
+		logger.Debug("Error context for unauthorized access - ErrorContext: %+v", errContextMap)
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
@@ -100,7 +106,8 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
 				if uuidCookieValue != "" {
 					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
-					logger.Debug("Added UUID cookie to response - Value: %s", uuidCookieValue)
+					logger.Debug("Added UUID cookie to response - CookieValue: %s, ResponseHeaders: %+v",
+						uuidCookieValue, flow.Response.Header.Get("Set-Cookie"))
 				}
 			}
 		}
@@ -129,7 +136,7 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid 
 	logger.SetRequestID(uuid)
 
 	logger.Info("Dropbox response handler flow initiated")
-	
+
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 
 	logger.Info("Completed Dropbox response handler processing")
