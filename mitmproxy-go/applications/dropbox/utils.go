@@ -21,6 +21,7 @@ type ApplicationSelector interface {
 type DropboxApplicationSelector struct{}
 
 func loginCondition(flow *proxy.Flow) bool {
+	logger.Info("Checking login condition")
 	logger.Debug("Checking login condition - URL: %s", flow.Request.URL.String())
 	if strings.Contains(flow.Request.URL.String(), "/saml_login") {
 		logger.Debug("Login condition met - URL contains /saml_login")
@@ -44,6 +45,7 @@ var applicationKeys = map[string]string{
 }
 
 func getAppNameWithDomain(host string) string {
+	logger.Info("Looking up application by domain")
 	logger.Debug("Looking up application by domain - Host: %s", host)
 	if val, ok := applicationKeys[host]; ok {
 		logger.Debug("Application found by domain - Host: %s, App: %s", host, val)
@@ -54,13 +56,13 @@ func getAppNameWithDomain(host string) string {
 }
 
 func getAppNameFromOrigin(flow *proxy.Flow) string {
+	logger.Info("Extracting application from Origin header")
 	origin := flow.Request.Header.Get("Origin")
 	logger.Debug("Extracting application from Origin header - Origin: %s", origin)
 
 	parsedURL, err := url.Parse(origin)
 	if err != nil {
-		logger.Debug("Failed to parse Origin header, using 'public' - Origin: %s", origin)
-		logger.ErrorWithErr(err, "Failed to parse Origin header - Origin: %s", origin)
+		logger.Error("Failed to parse Origin header - Origin: %s, Error: %v", origin, err)
 		return "public"
 	}
 	host := parsedURL.Hostname()
@@ -68,10 +70,12 @@ func getAppNameFromOrigin(flow *proxy.Flow) string {
 
 	appname := getAppNameWithDomain(host)
 	logger.Debug("Application determined from Origin - Origin: %s, Host: %s, App: %s", origin, host, appname)
+	logger.Info("Application name determined from Origin")
 	return appname
 }
 
 func getAppNameWithPathPatterns(flow *proxy.Flow) string {
+	logger.Info("Extracting application from path patterns")
 	urlSegments := strings.Split(strings.Trim(flow.Request.URL.Path, "/"), "/")
 	if len(urlSegments) > 0 {
 		if val, ok := applicationKeys[urlSegments[0]]; ok {
@@ -80,10 +84,12 @@ func getAppNameWithPathPatterns(flow *proxy.Flow) string {
 		}
 	}
 	logger.Debug("No application found by path pattern - Path: %s", flow.Request.URL.Path)
+	logger.Info("No application found by path pattern, returning empty string")
 	return ""
 }
 
 func (g DropboxApplicationSelector) SelectApplication(flow *proxy.Flow) string {
+	logger.Info("Selecting application for Dropbox")
 	logger.Debug("Selecting application for Dropbox - Host: %s, Path: %s", flow.Request.URL.Host, flow.Request.URL.Path)
 
 	if flow.Request.URL.Host == "api.dropboxapi.com" {
@@ -95,13 +101,16 @@ func (g DropboxApplicationSelector) SelectApplication(flow *proxy.Flow) string {
 		logger.Debug("No specific application found in Origin for API host, falling back to path patterns")
 	}
 
+	logger.Info("Extracting application from path patterns")
 	appname := getAppNameWithPathPatterns(flow)
 	if appname == "" {
 		logger.Debug("No application found by path patterns, falling back to domain lookup")
+		logger.Info("Extracting application from domain")
 		appname = getAppNameWithDomain(flow.Request.URL.Host)
 		logger.Debug("Application selected from domain - App: %s", appname)
 	}
 
-	logger.Info("Dropbox application selection completed - Selected app: %s", appname)
+	logger.Info("Dropbox application selection completed")
+	logger.Debug("Selected app for dropbox: %s", appname)
 	return appname
 }

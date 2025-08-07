@@ -71,8 +71,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	nonce := utility.GetApplicationNonce(flow, "dropbox", uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
-	logger.Debug("Generated nonce for Dropbox response - Nonce: %s, NonceLength: %d", nonce, len(nonce))
+	logger.Debug("Generated nonce for Dropbox response - Nonce: %s", nonce)
 
+	logger.Info("CASB response restriction check initiated")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().DropboxAppKey, uuid, rcuid)
 
 	logger.Debug("CASB response restriction check result - Access: %v, RestrictionTemplate: %v", access, RestrictionTemplate)
@@ -124,14 +125,12 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		logger.Debug("Splitting SAML response into parts - SAMLResponse: %s, Parts: %d", samlResponse, len(samlResponse)/10)
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
-			logger.Debug("Error occurred in partitioning SAML response: %+v, SAML Response: %s", err, samlResponse)
-			logger.ErrorWithErr(err, "Error occurred in partitioning SAML response")
+			logger.Error("Error occurred in partitioning SAML response - Error: %v, SAML Response: %s", err, samlResponse)
 		}
 		logger.Debug("Shifting SAML response parts backward - SAMLResponseParts: %s, Parts: %d", samlResponseParts, len(samlResponseParts))
 		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4, uuid, rcuid)
 		if err != nil {
-			logger.Debug("Error occurred in rotating SAML response parts: %+v, SAML Response Parts: %s", err, samlResponseParts)
-			logger.ErrorWithErr(err, "Error occurred in rotating SAML response parts")
+			logger.Error("Error occurred in rotating SAML response parts - SAML Response Parts: %s, Error: %v", samlResponseParts, err)
 		}
 		logger.Info("SAML response rotated successfully")
 		logger.Debug("SAML Response rotated successfully - OriginalLength: %d, RotatedLength: %d, Parts: %d",
@@ -163,8 +162,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		logger.Info("Decoding response body for substitution")
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
-			logger.Debug("Error occurred while reading response body for substitution - Header Info: %+v", headerInfo)
-			logger.ErrorWithErr(err, "Error occurred reading response body for substitution")
+			logger.Error("Error occurred while reading response body for substitution - Header Info: %+v, Error: %v", headerInfo, err)
 			return
 		}
 		if len(bodyBytes) > 0 {

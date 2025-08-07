@@ -30,7 +30,7 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 
-	logger.Debug("Session key extracted - SessionKey: %s, SessionKeyLength: %d", sessionKey, len(sessionKey))
+	logger.Debug("Session key extracted - SessionKey: %s", sessionKey)
 
 	var uuid string
 	var updateUuid bool
@@ -39,7 +39,7 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 		jwtToken.SessionKey = sessionKey
 		uuid, updateUuid = server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
 
-		logger.Debug("JWT token valid - JWTToken: %v, UUID: %s, UpdateUUID: %v",
+		logger.Debug("JWT token fetched successfully - JWTToken: %v, UUID: %s, UpdateUUID: %v",
 			jwtToken, uuid, updateUuid)
 	} else {
 		uuid, updateUuid = "", false
@@ -72,8 +72,7 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 
 	if err != nil {
 		jwtToken = nil
-		logger.Debug("JWT token validation failed - Token: %s", tokenValue)
-		logger.ErrorWithErr(err, "Invalid JWT Access token found in the request - Token: %s", tokenValue)
+		logger.Error("Invalid JWT Access token found in the request - Token: %s, Error: %v", tokenValue, err)
 
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
