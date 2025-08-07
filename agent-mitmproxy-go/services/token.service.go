@@ -57,9 +57,6 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string) error {
 	if GetSession(authToken.SessionKey) != nil {
 		gatToken = GetSession(authToken.SessionKey).Data.Gat
 	} else {
-		fmt.Println("GAT token not found in cache for group: ", authToken.ParsedToken.GroupId)
-		fmt.Println("authToken.SessionKey  --> ", authToken.SessionKey)
-		fmt.Println("authToken.ParsedToken --> ", authToken.ParsedToken.UserKey)
 		gatToken, err = getGATFromDB(authToken.ParsedToken, authToken.SessionKey)
 		if err != nil {
 			go server_log_recorder.WriteErrorLog(authToken.ParsedToken.CasbApplication,
