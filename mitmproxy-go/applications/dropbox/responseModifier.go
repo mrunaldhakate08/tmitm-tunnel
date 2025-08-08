@@ -14,6 +14,5 @@ func ResponseModifier(flow *proxy.Flow) {
 	logger.Info("Calling dropbox base controller for response cycle")
 	BaseControllerDropbox(flow, "response")
 	logger.Debug("Response Header after dropbox BaseController call: %v", flow.Response.Header)
-	
 	logger.Info("Dropbox response modification completed")
 }

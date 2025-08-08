@@ -21,8 +21,8 @@ type ApplicationSelector interface {
 type DropboxApplicationSelector struct{}
 
 func loginCondition(flow *proxy.Flow) bool {
-	logger.Info("Checking login condition")
-	logger.Debug("Checking login condition - URL: %s", flow.Request.URL.String())
+	logger.Info("Checking Dropbox login condition")
+	logger.Debug("Request URL: %s", flow.Request.URL.String())
 	if strings.Contains(flow.Request.URL.String(), "/saml_login") {
 		logger.Debug("Login condition met - URL contains /saml_login")
 		return true
@@ -46,7 +46,8 @@ var applicationKeys = map[string]string{
 
 func getAppNameWithDomain(host string) string {
 	logger.Info("Looking up application by domain")
-	logger.Debug("Looking up application by domain - Host: %s", host)
+	logger.Debug("Host: %s", host)
+
 	if val, ok := applicationKeys[host]; ok {
 		logger.Debug("Application found by domain - Host: %s, App: %s", host, val)
 		return val
@@ -58,11 +59,11 @@ func getAppNameWithDomain(host string) string {
 func getAppNameFromOrigin(flow *proxy.Flow) string {
 	logger.Info("Extracting application from Origin header")
 	origin := flow.Request.Header.Get("Origin")
-	logger.Debug("Extracting application from Origin header - Origin: %s", origin)
+	logger.Debug("Origin: %s", origin)
 
 	parsedURL, err := url.Parse(origin)
 	if err != nil {
-		logger.Error("Failed to parse Origin header - Origin: %s, Error: %v", origin, err)
+		logger.Error("Failed to parse Origin - Origin: %s, Error: %v", origin, err)
 		return "public"
 	}
 	host := parsedURL.Hostname()
@@ -90,7 +91,7 @@ func getAppNameWithPathPatterns(flow *proxy.Flow) string {
 
 func (g DropboxApplicationSelector) SelectApplication(flow *proxy.Flow) string {
 	logger.Info("Selecting application for Dropbox")
-	logger.Debug("Selecting application for Dropbox - Host: %s, Path: %s", flow.Request.URL.Host, flow.Request.URL.Path)
+	logger.Debug("Host: %s, Path: %s", flow.Request.URL.Host, flow.Request.URL.Path)
 
 	if flow.Request.URL.Host == "api.dropboxapi.com" {
 		appname := getAppNameFromOrigin(flow)

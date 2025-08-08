@@ -84,24 +84,27 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
 		logger.Debug("Error context for unauthorized access - ErrorContext: %+v", errContextMap)
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+
+		logger.Info("Applying unauthorized access restriction response handler")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
 		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
-
 		logger.Debug("JWT token details - JWTToken: %v", jwtToken)
 
 		switch webCycleType {
 		case "request":
 			{
 				logger.Info("Request handler flow initiated")
-				logger.Debug("Request handler details - JWTToken: %v, UUID: %s, RCUID: %s", jwtToken, uuid, rcuid)
+				logger.Debug("Request handler details - JWTToken: %v", jwtToken)
 				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
 				logger.Info("Response handler flow initiated")
-				logger.Debug("Response handler details - JWTToken: %v, UUID: %s, RCUID: %s", jwtToken, uuid, rcuid)
+				logger.Debug("Response handler details - JWTToken: %v", jwtToken)
 				responseHandler(flow, jwtToken, uuid, rcuid)
+
+				logger.Info("Setting UUID cookie in response header")
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
 				if uuidCookieValue != "" {
 					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
@@ -117,8 +120,8 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.SetRequestID(uuid)
-
 	logger.Info("Dropbox request handler flow initiated")
+	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
 	if loginCondition(flow) {
 		logger.Info("Login condition met - Initiating SAML request modification")

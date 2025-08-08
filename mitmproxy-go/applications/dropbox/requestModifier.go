@@ -12,6 +12,7 @@ func RequestModifier(flow *proxy.Flow) {
 	
 	logger.Debug("Adding X-Forwarded-For header - RemoteAddress: %s", flow.Request.Raw().RemoteAddr)
 	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
+	logger.Debug("Request headers after modification - Headers: %v", flow.Request.Header)
 	
 	logger.Info("Calling dropbox base controller for request cycle")
 	BaseControllerDropbox(flow, "request")
@@ -19,6 +20,6 @@ func RequestModifier(flow *proxy.Flow) {
 	
 	logger.Info("Removing access token from request headers")
 	cookieManager.RemoveAccessTokenFromRequest(flow)
-	
-	logger.Info("Dropbox request modification completed")
+	logger.Info("Access token removed from request and request modifier flow completed for Dropbox")
+	logger.Debug("Request details after modification - Method: %s, URL: %s, RequestHeader: %v", flow.Request.Method, flow.Request.URL.String(), flow.Request.Header)
 }

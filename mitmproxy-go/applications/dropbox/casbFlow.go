@@ -73,7 +73,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Generated nonce for Dropbox response - Nonce: %s", nonce)
 
-	logger.Info("CASB response restriction check initiated")
+	logger.Info("Evaluating CASB response restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().DropboxAppKey, uuid, rcuid)
 
 	logger.Debug("CASB response restriction check result - Access: %v, RestrictionTemplate: %v", access, RestrictionTemplate)
@@ -86,7 +86,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
-		logger.Info("Response body substitution flow initiated")
+		logger.Info("Response body substitution flow initiated for Dropbox")
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			logger.Info("Clipboard restriction script exists for Dropbox")
@@ -104,6 +104,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 				headerInfo.ContentLength, len(flow.Response.Body))
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 			logger.Info("Content length updated successfully for Dropbox")
+			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
 		}
 	}
 
@@ -118,6 +119,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	logger.SetRequestID(uuid)
 
 	logger.Info("Starting SAML request modification for Dropbox")
+	logger.Debug("Request body before SAML modification - Body: %s", string(flow.Request.Body))
 
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
@@ -125,7 +127,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		logger.Debug("Splitting SAML response into parts - SAMLResponse: %s, Parts: %d", samlResponse, len(samlResponse)/10)
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
-			logger.Error("Error occurred in partitioning SAML response - Error: %v, SAML Response: %s", err, samlResponse)
+			logger.Error("Error occurred in partitioning SAML response , SAML Response: %s, Error: %v", samlResponse, err)
 		}
 		logger.Debug("Shifting SAML response parts backward - SAMLResponseParts: %s, Parts: %d", samlResponseParts, len(samlResponseParts))
 		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4, uuid, rcuid)
@@ -138,15 +140,16 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			len(strings.Join(samlResponseRotated, "")),
 			len(samlResponseRotated)/10)
 
-		logger.Debug("Updating query parameter - QueryParam: SAMLResponse, UpdatedValue: %s", strings.Join(samlResponseRotated, ""))
+		logger.Debug("Updating query parameter - QueryParam: SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
 			logger.Info("SAML Response updated successfully in request body")
+			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
+
 			flow.Request.Body = []byte(updatedValue)
 			logger.Debug("Updated request body - RequestBody: %s", string(flow.Request.Body))
 		} else {
-			logger.Debug("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
-			logger.Error("Failed to update SAML response in request body")
+			logger.Error("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
 		}
 	}
 	logger.Info("SAML request modification completed for Dropbox")
