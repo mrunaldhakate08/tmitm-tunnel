@@ -33,3 +33,24 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 
 	return parsedToken, nil
 }
+
+// ParseGroupJWTToken parses a JWT token string and returns the claims.
+func ParseGroupJWTToken(tokenString string) (*ProxyGroupToken, error) {
+	if tokenString == "" {
+		return nil, fmt.Errorf("invalid token")
+	}
+
+	token, err := jwt.ParseSigned(tokenString)
+	if err != nil {
+		return nil, err
+	}
+
+	parsedGroupToken := &ProxyGroupToken{}
+
+	err = token.Claims([]byte(AccessKeyJWT), parsedGroupToken)
+	if err != nil {
+		return nil, err
+	}
+
+	return parsedGroupToken, nil
+}

@@ -13,6 +13,7 @@ var (
 	ProxyAuthenticationUsername    = ""
 	ProxyAuthenticationPassword    = ""
 	DeviceRestrictionEncryptionKey = ""
+	AgentApiKey                    = ""
 )
 
 type AuthConfig struct {
@@ -26,6 +27,7 @@ type AuthConfig struct {
 	ProxyAuthenticationUsername    string `mapstructure:"proxyAuthenticationUsername"`
 	ProxyAuthenticationPassword    string `mapstructure:"proxyAuthenticationPassword"`
 	DeviceRestrictionEncryptionKey string `mapstructure:"deviceRestrictionEncryptionKey"`
+	AgentApiKey                    string `mapstructure:"agentApiKey"`
 }
 
 // RetrieveAuthConfig returns the globally configured auth configuration
@@ -46,5 +48,6 @@ func init() {
 		ProxyAuthenticationUsername:    ProxyAuthenticationUsername,
 		ProxyAuthenticationPassword:    ProxyAuthenticationPassword,
 		DeviceRestrictionEncryptionKey: DeviceRestrictionEncryptionKey,
+		AgentApiKey:                    AgentApiKey,
 	}
 }

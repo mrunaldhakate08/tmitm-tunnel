@@ -261,6 +261,10 @@ func (p *PathLoader) dhFile() string {
 	return filepath.Join(p.StorePath, "mitmproxy-dhparam.pem")
 }
 
+func (p *PathLoader) caCrtFile() string {
+	return filepath.Join(p.StorePath, "mitmproxy-ca.crt")
+}
+
 func (p *PathLoader) Load() (*rsa.PrivateKey, *x509.Certificate, error) {
 	caFile := p.caFile()
 	if _, err := os.Stat(caFile); os.IsNotExist(err) {
@@ -338,6 +342,19 @@ func (p *PathLoader) Create() error {
 	}
 
 	dhFile := p.dhFile()
+
+	//create ca.crt file with PEM encoding
+	caCrtFile := p.caCrtFile()
+	caFile, err := os.Create(caCrtFile)
+	if err != nil {
+		return err
+	}
+	defer caFile.Close()
+
+	if err := pem.Encode(caFile, &pem.Block{Type: "CERTIFICATE", Bytes: cert.Raw}); err != nil {
+		return err
+	}
+
 	return os.WriteFile(dhFile, DefaultDHParams, 0644)
 }
 
