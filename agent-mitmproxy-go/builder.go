@@ -63,8 +63,11 @@ type BuildCertConfig struct {
 
 // Build function - rename to main to use this file
 func main() {
-	fmt.Println("🔨 Configuration-based Go Builder")
-	fmt.Println("==================================")
+	fmt.Println("🔨 Configuration-based Go Builder with Cross-Platform Support")
+	fmt.Println("=============================================================")
+
+	// Parse command line arguments for OS and architecture
+	goos, goarch := parseCommandLineArgs()
 
 	// Read config.json file
 	config, err := readBuildConfig("config.json")
@@ -73,6 +76,7 @@ func main() {
 	}
 
 	fmt.Println("✅ Configuration loaded successfully")
+	fmt.Printf("🌍 Target Platform: %s/%s\n", goos, goarch)
 
 	// Generate ldflags from config
 	ldflags := generateBuildLdflags(config)
@@ -87,15 +91,23 @@ func main() {
 		fmt.Printf("  -X %s\n", flag)
 	}
 
-	// Fallback to direct go build
-	fmt.Println("\n🔨 Nodemon not found, building with go build...")
-	fmt.Println("==============================================")
+	// Build with cross-compilation support
+	fmt.Println("\n🔨 Building with cross-compilation...")
+	fmt.Println("=====================================")
+
+	// Determine output filename based on platform
+	binaryName, sourceFile := getCompilationFileName(goos, goarch)
 
 	// Print the full command for reference
 	fmt.Printf("\n📋 Full command being executed:\n")
-	fmt.Printf("go build -ldflags \"%s\" -o agent-mitmproxy-go ./main.go\n\n", ldflags)
+	fmt.Printf("GOOS=%s GOARCH=%s go build -ldflags \"%s\" -o %s ./main.go\n\n", goos, goarch, ldflags, binaryName)
 
-	cmd := exec.Command("go", "build", "-ldflags", ldflags, "-o", "agent-mitmproxy-go", "./main.go")
+	// Set environment variables for cross-compilation
+	cmd := exec.Command("go", "build", "-ldflags", ldflags, "-o", binaryName, sourceFile)
+	cmd.Env = append(os.Environ(),
+		fmt.Sprintf("GOOS=%s", goos),
+		fmt.Sprintf("GOARCH=%s", goarch),
+	)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
@@ -105,8 +117,34 @@ func main() {
 		log.Fatalf("❌ Error building: %v", err)
 	}
 
-	fmt.Println("✅ Build successful! Binary created: agent-mitmproxy-go")
-	fmt.Println("🚀 Run with: ./agent-mitmproxy-go")
+	fmt.Printf("✅ Build successful! Binary created: %s\n", binaryName)
+	fmt.Printf("🚀 Run with: ./%s\n", binaryName)
+}
+
+// parseCommandLineArgs parses OS and architecture from command line arguments
+func parseCommandLineArgs() (string, string) {
+	// Default values
+	goos := "linux"
+	goarch := "amd64"
+
+	// Check if arguments are provided
+	if len(os.Args) >= 2 {
+		goos = os.Args[1]
+	}
+	if len(os.Args) >= 3 {
+		goarch = os.Args[2]
+	}
+	return goos, goarch
+}
+
+// getOutputFilename returns the appropriate output filename based on platform
+func getCompilationFileName(goos, goarch string) (string, string) {
+	switch goos {
+	case "windows":
+		return "miniorange-mitmproxy-go.exe", "windows-service.go"
+	default:
+		return "miniorange-mitmproxy-go", "main.go"
+	}
 }
 
 func readBuildConfig(filename string) (*BuildConfig, error) {

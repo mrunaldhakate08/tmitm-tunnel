@@ -43,6 +43,7 @@ type AuthConfig struct {
 	ProxyAuthenticationUsername    string `json:"proxyAuthenticationUsername"`
 	ProxyAuthenticationPassword    string `json:"proxyAuthenticationPassword"`
 	DeviceRestrictionEncryptionKey string `json:"deviceRestrictionEncryptionKey"`
+	AgentApiKey                    string `json:"agentApiKey"`
 }
 
 type StaticEnv struct {
@@ -194,6 +195,7 @@ func generateLdflags(config *Config) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ProxyAuthenticationUsername=%s'", config.Auth.ProxyAuthenticationUsername))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ProxyAuthenticationPassword=%s'", config.Auth.ProxyAuthenticationPassword))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.DeviceRestrictionEncryptionKey=%s'", config.Auth.DeviceRestrictionEncryptionKey))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.AgentApiKey=%s'", config.Auth.AgentApiKey))
 
 	// Certificate Configuration
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.CertificateAuthorityPath=%s'", config.Cert.CaFolderPath))
