@@ -48,8 +48,9 @@ type AuthConfig struct {
 
 type StaticEnv struct {
 	GoogleAppKey                         string `json:"googleAppKey"`
+	WrikeAppKey                          string `json:"wrikeAppKey"`
 	FeatureNameKeyCasb                   string `json:"featureNameKeyCasb"`
-	GoogleAccessTokenKey                 string `json:"googleAccessTokenKey"`
+	AccessTokenKey                       string `json:"accessTokenKey"`
 	ServerOperationsId                   string `json:"serverOperationsId"`
 	ServerOperationName                  string `json:"serverOperationName"`
 	InvalidTokenUuid                     string `json:"invalidTokenUuid"`
@@ -202,8 +203,9 @@ func generateLdflags(config *Config) string {
 
 	// Static Environment Configuration
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.GoogleAppKey=%s'", config.StaticEnv.GoogleAppKey))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.WrikeAppKey=%s'", config.StaticEnv.WrikeAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.FeatureNameKeyCasb=%s'", config.StaticEnv.FeatureNameKeyCasb))
-	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.GoogleAccessTokenKey=%s'", config.StaticEnv.GoogleAccessTokenKey))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.AccessTokenKey=%s'", config.StaticEnv.AccessTokenKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ServerOperationsId=%s'", config.StaticEnv.ServerOperationsId))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ServerOperationName=%s'", config.StaticEnv.ServerOperationName))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.InvalidTokenUuid=%s'", config.StaticEnv.InvalidTokenUuid))

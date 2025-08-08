@@ -5,7 +5,7 @@
 *.log
 
 #ignore 
-go.sum
+**/go.mod
 mitmproxy-go/resourced/js/mo-cmr.js
 mitmproxy-go/resourced/js/mo-ctr.js
 mitmproxy-go/resourced/js/mo-cr.js
