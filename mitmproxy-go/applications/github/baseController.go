@@ -114,6 +114,7 @@ func BaseControllerGithub(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	logger.SetRequestID(uuid)
 	logger.Info("Starting Github request handler")
 	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 

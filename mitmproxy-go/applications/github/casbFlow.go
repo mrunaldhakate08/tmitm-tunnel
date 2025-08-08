@@ -18,6 +18,7 @@ import (
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
+	logger.SetRequestID(uuid)
 	logger.Info("Starting CASB request handling for Github application")
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
@@ -58,6 +59,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
+	logger.SetRequestID(uuid)
 	logger.Info("Starting CASB response handling for Github application")
 	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
 		jwtToken, flow.Response.StatusCode, flow.Response.Header)
