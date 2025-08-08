@@ -101,6 +101,11 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) (bool, bool) {
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("valgenesissessions", filter, bson.M{"users.sessions.$": 1})
 			return data != nil, false
 		}
+	case "wrike":
+		{
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("wrikesessions", filter, bson.M{"users.sessions.$": 1})
+			return data != nil, false
+		}
 	case "zoho":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("zohosessions", filter, bson.M{"users.sessions.$": 1})
