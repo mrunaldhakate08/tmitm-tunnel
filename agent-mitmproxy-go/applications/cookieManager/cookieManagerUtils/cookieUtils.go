@@ -22,6 +22,15 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 				return false
 			}
 		}
+	case envConfig.RetrieveStaticEnvConfig().WrikeAppKey:
+		{
+			// In case of Google CASB other cookies are required in frontend so we can't encrypt all cookies instead we are encrypting the only required cookie to maintain session
+			if cookieName == "ai" {
+				return true
+			} else {
+				return false
+			}
+		}
 	default:
 		{
 			// In case of other applications all cookies can be encrypted so we are just returning true.

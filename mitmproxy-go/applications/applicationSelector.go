@@ -13,6 +13,7 @@ import (
 	"mitmproxy-go/applications/shopify"
 	"mitmproxy-go/applications/slack"
 	"mitmproxy-go/applications/valgenesis"
+	"mitmproxy-go/applications/wrike"
 	"mitmproxy-go/applications/zoho"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -61,6 +62,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey:
 		{
 			valgenesis.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().WrikeAppKey:
+		{
+			wrike.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
 		{
@@ -122,6 +127,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey:
 		{
 			valgenesis.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().WrikeAppKey:
+		{
+			wrike.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
 		{

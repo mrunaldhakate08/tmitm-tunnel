@@ -17,6 +17,7 @@ var (
 	FigmaDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?figma\.com$`)
 	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.zohosalesiq\.com|\.zohopublic\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in)$`)
 	ValgenesisPattern      = regexp.MustCompile(`^[a-zA-Z0-9-]+\.valgenesis\.net$`)
+	WrikeDomainPattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.wrike\.com$|^[a-zA-Z0-9-]+www\.wrike\.com$`)
 )
 
 func GetApplicationType(host string) string {
@@ -41,6 +42,8 @@ func GetApplicationType(host string) string {
 		return envConfig.RetrieveStaticEnvConfig().FigmaAppKey
 	case ValgenesisPattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey
+	case WrikeDomainPattern.MatchString(host):
+		return envConfig.RetrieveStaticEnvConfig().WrikeAppKey
 	case ZohoDomainPattern.MatchString(host):
 		return envConfig.RetrieveStaticEnvConfig().ZohoAppKey
 	default:

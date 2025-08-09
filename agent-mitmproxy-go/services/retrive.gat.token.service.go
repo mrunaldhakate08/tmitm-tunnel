@@ -55,7 +55,6 @@ func RetriveGatTokenFromCentralizedStore(requestObj *TokenRetrievalObject) *Toke
 	apiHeaders["Content-Type"] = "application/json"
 
 	apiRespBody := httpUtility.PostRequest(requestUrl, payload, apiHeaders)
-
 	var dataJson TokenRetrievalResponseObject
 
 	err := json.Unmarshal(apiRespBody, &dataJson)
