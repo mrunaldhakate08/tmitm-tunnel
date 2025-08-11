@@ -59,15 +59,15 @@ func LoadServerConfig() *Config {
 	logger.Debug("MapperDir flag configured - Default: empty, Description: mapper files dirpath")
 	
 	flag.StringVar(&config.CertPath, "cert_path", envConfig.RetrieveCertConfig().CertificateAuthorityPath, "path of generate cert files")
-	logger.Debug("CertPath flag configured - Default: %s, Description: path of generate cert files", envConfig.RetrieveCertConfig().CertificateAuthorityPath)
+	logger.Debug("CertPath flag configured - Description: path of generate cert files")
 
 	logger.Info("Parsing command line flags")
 	flag.Parse()
 	logger.Debug("Command line flags parsed successfully")
 
 	logger.Info("Server configuration loaded successfully")
-	logger.Debug("Final server configuration - Debug: %d, Version: %t, Addr: %s, WebAddr: %s, Ssl_insecure: %t, Dump: %s, DumpLevel: %d, MapperDir: %s, CertPath: %s, ServerOperationName: %s, ServerOperationsId: %s", 
-		config.Debug, config.Version, config.Addr, config.WebAddr, config.Ssl_insecure, config.Dump, config.DumpLevel, config.MapperDir, config.CertPath, envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
+	logger.Debug("Final server configuration - Debug: %d, Version: %t, Addr: %s, WebAddr: %s, Ssl_insecure: %t, Dump: %s, DumpLevel: %d, MapperDir: %s, ServerOperationName: %s, ServerOperationsId: %s", 
+		config.Debug, config.Version, config.Addr, config.WebAddr, config.Ssl_insecure, config.Dump, config.DumpLevel, config.MapperDir, envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 
 	return config
 }

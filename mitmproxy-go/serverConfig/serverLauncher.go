@@ -30,15 +30,13 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		ProxyAuthenticationPassword: envConfig.RetrieveAuthConfig().ProxyAuthenticationPassword,
 	}
 	logger.Debug("Proxy server options created successfully")
-	logger.Debug("Proxy options details - Debug: %d, Addr: %s, StreamLargeBodies: %d, InsecureSkipVerifyTLS: %t, AuthUsername: %s, ServerOperationName: %s, ServerOperationsId: %s", 
-		opts.Debug, opts.Addr, opts.StreamLargeBodies, opts.InsecureSkipVerifyTLS, opts.ProxyAuthenticationUsername, envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
+	logger.Debug("Proxy options details - Debug: %d, Addr: %s, StreamLargeBodies: %d, InsecureSkipVerifyTLS: %t, AuthUsername Configured: %t, ServerOperationName: %s, ServerOperationsId: %s", 
+		opts.Debug, opts.Addr, opts.StreamLargeBodies, opts.InsecureSkipVerifyTLS, opts.ProxyAuthenticationUsername != "", envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 
 	logger.Info("Creating new proxy server instance")
 	proxyServer, err := proxy.NewProxy(opts)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to create proxy server instance")
-		logger.Debug("Proxy server creation failed - Debug: %d, Addr: %s, StreamLargeBodies: %d, InsecureSkipVerifyTLS: %t", 
-			config.Debug, config.Addr, 1024*1024*100000, config.Ssl_insecure)
+		logger.Error("Failed to create proxy server instance - Error: %s", err)
 		os.Exit(1)
 	}
 	logger.Debug("Proxy server instance created successfully")
