@@ -24,7 +24,7 @@ func RequestModifier(flow *proxy.Flow) {
 
 	// Read existing cookies
 	cookies := flow.Request.Header.Get("Cookie")
-	logger.Debug("Original cookies fetched for shopify - Cookies: %v", cookies)
+	logger.Info("Original cookies fetched for shopify")
 	var newCookies []string
 
 	for _, cookie := range strings.Split(cookies, "; ") {
@@ -35,7 +35,7 @@ func RequestModifier(flow *proxy.Flow) {
 
 	// Set the updated cookies back in the request
 	flow.Request.Header.Set("Cookie", strings.Join(newCookies, "; "))
-	logger.Debug("Updated cookies for shopify - Cookies: %v", flow.Request.Header.Get("Cookie"))
+	logger.Info("Updated original cookies for shopify")
 
 	logger.Debug("Request headers before removing headers - Headers: %v", flow.Request.Header)
 	flow.Request.Header.Del("MOUUID")
