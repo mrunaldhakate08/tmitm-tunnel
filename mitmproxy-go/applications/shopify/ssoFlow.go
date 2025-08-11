@@ -59,11 +59,11 @@ func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, r
 	logger.Debug("Converting group ID from string to ObjectID for shopify-non-plus - GroupId: %s", jwtToken.GroupId)
 	groupId, err := primitive.ObjectIDFromHex(jwtToken.GroupId)
 	if err != nil {
-		logger.Error("Error occurred in converting the group ID from string to ObjectID for shopify-non-plus: %v", jwtToken.GroupId)
+		logger.Error("Error occurred in converting the group ID from string to ObjectID for shopify-non-plus: %v, Error: %v", jwtToken.GroupId, err)
 	}
 	logger.Debug("Successfully converted groupID into objectId so fetching group data for shopify-non-plus - GroupId: %v", groupId)
 	groupData := mongoDbQueries.MongoFindOne("shopifynonplusgroups", bson.M{"_id": groupId})
-	logger.Debug("Group data fetched for shopify-non-plus, GroupId: %v, GroupDataContains for : %v", groupId, groupData != nil)
+	logger.Debug("Group data fetched for shopify-non-plus, GroupId: %v, GroupDataContains: %v", groupId, groupData != nil)
 
 	logger.Debug("Converting group data to ShopifyNonPlusGroupsStruct for shopify-non-plus, GroupId: %v", groupId)
 	groupDataJson := utility.ConvertToShopifyNonPlusGroupsStruct(groupData)
@@ -72,12 +72,12 @@ func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, r
 	logger.Debug("Converting application ID from string to ObjectID for shopify-non-plus - ApplicationId: %v", jwtToken.ApplicationId)
 	appId, err := primitive.ObjectIDFromHex(jwtToken.ApplicationId)
 	if err != nil {
-		logger.Error("Error occurred in converting the application ID from string to ObjectID for shopify-non-plus: %v", jwtToken.ApplicationId)
+		logger.Error("Error occurred in converting the application ID from string to ObjectID for shopify-non-plus: %v, Error: %v", jwtToken.ApplicationId, err)
 	}
 	logger.Debug("Successfully converted applicationID into objectId so fetching user data for shopify-non-plus - AppId: %v, GroupDataJson.Identifier: %v", appId, groupDataJson.Identifier)
 	data, err := mongoDbQueries.MongoFindOneWithProjection("shopifynonplusproxies", bson.M{"_id": appId, "users.group_name": groupDataJson.Identifier}, bson.M{"customer_id": 1, "users.$": 1})
 	if err != nil {
-		logger.Error("Error occurred while retrieving the user data from database for shopify-non-plus - AppId: %v, GroupDataJson.Identifier: %v", appId, groupDataJson.Identifier)
+		logger.Error("Error occurred while retrieving the user data from database for shopify-non-plus - AppId: %v, GroupDataJson.Identifier: %v, Error: %v", appId, groupDataJson.Identifier, err)
 		return "", ""
 	}
 	logger.Debug("Successfully retrieved user data from database for shopify-non-plus, groupEmail: %v appId: %v, proxyDataContains: %v", groupDataJson.Identifier, appId, data != nil)
