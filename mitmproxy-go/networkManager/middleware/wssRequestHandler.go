@@ -18,16 +18,16 @@ func UpdateCASBWebsocketRequestCookies(request *http.Request, encryptionMechanis
 
 	// Access Restriction Flow Needed to be added in it
 	if len(request.Header["Cookie"]) > 0 {
-		logger.Debug("Original cookie header: %s", request.Header.Get("Cookie"))
+		logger.Debug("Original cookie header found")
 		
 		CookiesMap := cookieManagerUtils.ConvertRequestCookieStringToMapCASB(request.Header.Get("Cookie"))
-		logger.Debug("Converted cookie map contents: %+v", CookiesMap)
+		logger.Debug("Converted cookie map contents")
 		
 		sessionKey := request.Header.Get("mo-x-session-key")
-		logger.Debug("Session key: %s", sessionKey)
+		logger.Debug("Session key found - %s", sessionKey)
 		
 		finalCookieValue := cookieManagerUtils.DecryptRequestCookiesStringCASB(CookiesMap, encryptionMechanism, sessionKey)
-		logger.Debug("Decrypted cookie value: %s", finalCookieValue)
+		logger.Debug("Decrypted cookie value")
 		
 		request.Header.Del("Cookie")
 		logger.Debug("Deleted original cookie header")
@@ -37,22 +37,25 @@ func UpdateCASBWebsocketRequestCookies(request *http.Request, encryptionMechanis
 		
 		logger.Info("CASB WebSocket request cookies updated successfully")
 	} else {
-		logger.Debug("No cookies found in request - Skipping cookie processing")
+		logger.Debug("No cookies found in request - Skipping cookie processing, Request URL: %s, Request Headers: %+v", request.URL.String(), request.Header)
 	}
 }
 
 func WebSocketRequestMiddlewareHandler(req *http.Request) bool {
+	logger.SetRequestID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 	logger.Info("Starting WebSocket request middleware handler")
-	logger.Debug("Request details - Host: %s, URL: %s, Method: %s", 
+	logger.Debug("Request details - Host: %s, URL: %s, Method: %s, Headers: %+v", 
 		req.Host, 
 		req.URL.String(), 
-		req.Method)
+		req.Method,
+		req.Header,
+	)
 	
 	if req.Header.Get("mo-access-auth") == "" {
 		logger.Debug("No mo-access-auth header found")
 		return true
 	} else {
-		logger.Debug("mo-access-auth header found - ", req.Header.Get("mo-access-auth"))
+		logger.Debug("mo-access-auth header found - %s", req.Header.Get("mo-access-auth"))
 		
 		var encryptionMechanism string
 		casbApp := applicationDomainSelectorUtility.GetApplicationType(req.Host)
@@ -68,13 +71,11 @@ func WebSocketRequestMiddlewareHandler(req *http.Request) bool {
 			logger.Debug("Default application detected - Using XOR encryption mechanism")
 		}
 
-		logger.Debug("Selected encryption mechanism: %s", encryptionMechanism)
+		logger.Debug("Selected %s encryption mechanism for application - %s", encryptionMechanism, casbApp)
 
-		logger.Info("Calling UpdateCASBWebsocketRequestCookies")
 		UpdateCASBWebsocketRequestCookies(req, encryptionMechanism)
-		logger.Info("UpdateCASBWebsocketRequestCookies completed")
 		
-		logger.Info("WebSocket request middleware processing completed - Request blocked")
+		logger.Info("WebSocket request middleware processing completed for application - %s", casbApp)
 		return false
 	}
 }

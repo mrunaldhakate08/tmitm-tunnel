@@ -11,19 +11,16 @@ func (a *ResponseModifier) Response(flow *proxy.Flow) {
 	logger.SetRequestID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 	
 	logger.Info("Starting response handler processing")
-	logger.Debug("Response details - Method: %s, URL: %s, Host: %s, StatusCode: %d", 
+	logger.Debug("Response details - Method: %s, URL: %s, Host: %s, Headers: %+v", 
 		flow.Request.Method, 
 		flow.Request.URL.String(), 
 		flow.Request.URL.Host,
-		flow.Response.StatusCode)
+		flow.Response.Header,
+	)
 
-	logger.Debug("Response details before operations - Response headers: %+v, Response body: %s", flow.Response.Header, string(flow.Response.Body))
-
-	logger.Info("Calling application selector for response processing")
 	applications.ApplicationSelectorResponse(flow)
-	logger.Info("Application selector response processing completed")
 
-	logger.Debug("Response details after operations - Response headers: %+v, Response body: %s", flow.Response.Header, string(flow.Response.Body))
+	logger.Debug("Response details after operations - Response headers: %+v", flow.Response.Header)
 
-	logger.Info("Response handler processing completed successfully - StatusCode: %d", flow.Response.StatusCode)
+	logger.Info("Response handler processing completed successfully")
 }
