@@ -64,8 +64,7 @@ func deriveKey(browserID string) ([]int, error) {
 	logger.Debug("Starting key derivation - BrowserID: %s", browserID)
 
 	if len(browserID) == 0 {
-		logger.ErrorWithErr(fmt.Errorf("browserID is missing in request header"), "BrowserID is empty")
-		logger.Debug("Key derivation failed - BrowserID: %s", browserID)
+		logger.Error("browserID is missing in request header")
 		return nil, fmt.Errorf("browserID is missing in request header")
 	}
 

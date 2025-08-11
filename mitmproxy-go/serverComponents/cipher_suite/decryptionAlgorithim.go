@@ -17,8 +17,7 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 	logger.Debug("Creating AES cipher block")
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to create AES cipher block")
-		logger.Debug("AES cipher creation failed - Key Contains: %v, Error: %v", key != nil, err)
+		logger.Error("Failed to create AES cipher block, Key Contains: %v, Error: %v", key != nil, err)
 		return "", err
 	}
 	logger.Info("AES cipher block created successfully")
@@ -30,8 +29,7 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 	logger.Debug("Decoding hex string to ciphertext")
 	ciphertext, err := hex.DecodeString(encrypted)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to decode hex string to ciphertext")
-		logger.Debug("Hex decoding failed - Encrypted: %s, Error: %v", encrypted, err)
+		logger.Error("Failed to decode hex string to ciphertext, Encrypted: %s, Error: %v", encrypted, err)
 		return "", err
 	}
 	logger.Debug("Hex decoding completed - Ciphertext: %s", string(ciphertext))
@@ -55,9 +53,7 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 	logger.Debug("Decoding base64 encrypted data")
 	data, err := base64.StdEncoding.DecodeString(encryptedData)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to decode base64 encrypted data")
-		logger.Debug("Base64 decoding failed - EncryptedData: %s, Error: %v", encryptedData, err)
-		logger.Debug("Returning original encrypted data due to base64 decode failure")
+		logger.Error("Failed to decode base64 encrypted data, EncryptedData: %s, Error: %v", encryptedData, err)
 		return encryptedData, err
 	}
 	logger.Debug("Base64 decoding completed - Data: %s", string(data))
@@ -76,8 +72,7 @@ func CustomDecryptCookie(encrypted, browserID string) (string, error) {
 	logger.Debug("Deriving key from browserID")
 	key, err := deriveKey(browserID)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to derive key from browserID")
-		logger.Debug("Key derivation failed - BrowserID: %s, Error: %v", browserID, err)
+		logger.Error("Failed to derive key from browserID, BrowserID: %s, Error: %v", browserID, err)
 		return "", err
 	}
 	logger.Debug("Key derivation completed - Key Contains: %v", key != nil)

@@ -40,8 +40,7 @@ func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName 
 	logger.Debug("Starting API response JSON unmarshaling")
 	err := json.Unmarshal(apiRespBody, &apiResponseJson)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to unmarshal JWT generation API response")
-		logger.Debug("JSON unmarshaling failed - Response: %s, Error: %v", string(apiRespBody), err)
+		logger.Error("Failed to unmarshal JWT generation API response, Response: %s, Error: %v", string(apiRespBody), err)
 		return ""
 	}
 

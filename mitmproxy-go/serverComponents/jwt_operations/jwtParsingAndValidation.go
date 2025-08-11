@@ -14,16 +14,14 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	logger.Debug("JWT parsing details - Token: %s", tokenString)
 
 	if tokenString == "" {
-		logger.ErrorWithErr(fmt.Errorf("invalid token"), "Empty token string provided for parsing")
-		logger.Debug("JWT parsing failed - EmptyToken: true")
+		logger.Error("Empty token string provided for parsing")
 		return nil, fmt.Errorf("invalid token")
 	}
 
 	logger.Debug("Parsing signed JWT token")
 	token, err := jwt.ParseSigned(tokenString)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to parse signed JWT token")
-		logger.Debug("JWT token parsing failed - Token: %s, Error: %v", tokenString, err)
+		logger.Error("Failed to parse signed JWT token, Token: %s, Error: %v", tokenString, err)
 		return nil, err
 	}
 	logger.Debug("JWT token parsed successfully - ParsedToken: %+v", token)
@@ -35,8 +33,7 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	logger.Debug("Claims extraction details - AccessKey Contains: %v, ParsedToken: %+v", AccessKeyJWT != "", parsedToken)
 	err = token.Claims([]byte(AccessKeyJWT), parsedToken)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to extract JWT claims")
-		logger.Debug("JWT claims extraction failed - Token: %s, AccessKey Contains: %v, Error: %v",
+		logger.Error("Failed to extract JWT claims, Token: %s, AccessKey Contains: %v, Error: %v",
 			tokenString, AccessKeyJWT != "", err)
 		return nil, err
 	}
@@ -44,8 +41,7 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 
 	// Check token expiration
 	if parsedToken.Expiry != 0 && time.Unix(parsedToken.Expiry, 0).Before(time.Now()) {
-		logger.ErrorWithErr(fmt.Errorf("expired token"), "Expired token")
-		logger.Debug("JWT token expired - Token: %s, Expiry: %d", tokenString, parsedToken.Expiry)
+		logger.Error("Expired token, Token: %s, Expiry: %d", tokenString, parsedToken.Expiry)
 		return nil, fmt.Errorf("expired token")
 	}
 
@@ -60,16 +56,14 @@ func ParseGroupJWTToken(tokenString string) (*ProxyGroupToken, error) {
 	logger.Debug("Group JWT parsing details - Token: %s", tokenString)
 
 	if tokenString == "" {
-		logger.ErrorWithErr(fmt.Errorf("invalid token"), "Empty token string provided for group JWT parsing")
-		logger.Debug("Group JWT parsing failed - EmptyToken: true")
+		logger.Error("Empty token string provided for group JWT parsing")
 		return nil, fmt.Errorf("invalid token")
 	}
 
 	logger.Debug("Parsing signed group JWT token")
 	token, err := jwt.ParseSigned(tokenString)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to parse signed group JWT token")
-		logger.Debug("Group JWT token parsing failed - TokenString: %s, Error: %v", tokenString, err)
+		logger.Error("Failed to parse signed group JWT token, TokenString: %s, Error: %v", tokenString, err)
 		return nil, err
 	}
 	logger.Debug("Group JWT token parsed successfully - ParsedToken: %+v", token)
@@ -81,8 +75,7 @@ func ParseGroupJWTToken(tokenString string) (*ProxyGroupToken, error) {
 	logger.Debug("Group claims extraction details - AccessKeyJWT Contains: %v, ParsedGroupToken: %+v", AccessKeyJWT != "", parsedGroupToken)
 	err = token.Claims([]byte(AccessKeyJWT), parsedGroupToken)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to extract group JWT claims")
-		logger.Debug("Group JWT claims extraction failed - TokenString: %s, AccessKeyJWT Contains: %v, Error: %v",
+		logger.Error("Failed to extract group JWT claims, TokenString: %s, AccessKeyJWT Contains: %v, Error: %v",
 			tokenString, AccessKeyJWT != "", err)
 		return nil, err
 	}

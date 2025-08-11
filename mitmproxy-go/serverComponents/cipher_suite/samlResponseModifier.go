@@ -11,9 +11,7 @@ func SplitSamlXmlIntoParts(xmlString string, partLength int, uuid string, rcuid 
 	logger.Debug("Starting SAML XML splitting - XML: %s, PartLength: %d", xmlString, partLength)
 
 	if len(xmlString) < partLength*9 {
-		logger.ErrorWithErr(fmt.Errorf("XML string too short to be split into 9 parts of length %d", partLength),
-			"XML string too short for splitting")
-		logger.Debug("XML splitting failed - XMLLength: %d, RequiredLength: %d", len(xmlString), partLength*9)
+		logger.Error("XML string too short for splitting, XMLLength: %d, RequiredLength: %d", len(xmlString), partLength*9)
 		return nil, fmt.Errorf("XML string too short to be split into 9 parts of length %d", partLength)
 	}
 
@@ -42,9 +40,7 @@ func ShiftSamlResponsePartsForward(elements []string, shiftAmount int, uuid stri
 	logger.Debug("Starting SAML response parts forward shift - Elements: %+v, ShiftAmount: %d", elements, shiftAmount)
 
 	if len(elements) != 10 {
-		logger.ErrorWithErr(fmt.Errorf("array must contain exactly 10 elements"),
-			"Invalid elements count for forward shift")
-		logger.Debug("Forward shift failed - ElementsCount: %d, Expected: 10", len(elements))
+		logger.Error("Invalid elements count for forward shift, ElementsCount: %d, Expected: 10", len(elements))
 		return nil, fmt.Errorf("array must contain exactly 10 elements")
 	}
 
@@ -74,9 +70,7 @@ func ShiftSamlResponsePartsBackward(elements []string, shiftAmount int, uuid str
 	logger.Debug("Starting SAML response parts backward shift - Elements: %+v, ShiftAmount: %d", elements, shiftAmount)
 
 	if len(elements) != 10 {
-		logger.ErrorWithErr(fmt.Errorf("array must contain exactly 10 elements"),
-			"Invalid elements count for backward shift")
-		logger.Debug("Backward shift failed - ElementsCount: %d, Expected: 10", len(elements))
+		logger.Error("Invalid elements count for backward shift, ElementsCount: %d, Expected: 10", len(elements))
 		return nil, fmt.Errorf("array must contain exactly 10 elements")
 	}
 

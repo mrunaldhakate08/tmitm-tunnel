@@ -16,8 +16,7 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 	logger.Info("Creating AES cipher block")
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to create AES cipher block")
-		logger.Debug("AES cipher creation failed - Key Contains: %v, Error: %v", key != nil, err)
+		logger.Error("Failed to create AES cipher block, Key Contains: %v, Error: %v", key != nil, err)
 		return "", err
 	}
 	logger.Debug("AES cipher block created successfully - BlockSize: %d, Block Contains: %v", block.BlockSize(), block != nil)
@@ -65,8 +64,7 @@ func CustomEncryptCookie(cookie, browserID string) (string, error) {
 	logger.Debug("Deriving key from browserID")
 	key, err := deriveKey(browserID)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to derive key from browserID")
-		logger.Debug("Key derivation failed - BrowserID: %s, Error: %v", browserID, err)
+		logger.Error("Failed to derive key from browserID, BrowserID: %s, Error: %v", browserID, err)
 		return "", err
 	}
 	logger.Debug("Key derivation completed - Key Contains: %v", key != nil)
