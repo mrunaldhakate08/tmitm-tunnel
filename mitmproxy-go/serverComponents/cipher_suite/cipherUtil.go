@@ -15,14 +15,13 @@ func pad(src string, blockSize int) []byte {
 	logger.Debug("Starting padding operation - Source: %s, BlockSize: %d", src, blockSize)
 
 	padding := blockSize - len(src)%blockSize
-	logger.Debug("Calculated padding - Padding: %d, SourceLength: %d, BlockSize: %d", padding, len(src), blockSize)
+	logger.Debug("Calculated padding - Padding: %d", padding)
 
 	padtext := bytes.Repeat([]byte{byte(padding)}, padding)
 	result := append([]byte(src), padtext...)
 
 	logger.Info("Padding operation completed")
-	logger.Debug("Padding operation completed - OriginalLength: %d, PaddedLength: %d, Result: %s",
-		len(src), len(result), string(result))
+	logger.Debug("Padding operation completed - Padding Result: %s", string(result))
 
 	return result
 }
@@ -30,7 +29,7 @@ func pad(src string, blockSize int) []byte {
 // unpad removes padding from the plaintext
 func unpad(src string) string {
 	logger.Info("Starting unpadding operation")
-	logger.Debug("Starting unpadding operation - src: %s, SourceLength: %d", src, len(src))
+	logger.Debug("Starting unpadding operation - src: %s", src)
 
 	length := len(src)
 	unpadding := int(src[length-1])
@@ -39,15 +38,14 @@ func unpad(src string) string {
 
 	result := src[:(length - unpadding)]
 	logger.Info("Unpadding operation completed")
-	logger.Debug("Unpadding operation completed - OriginalLength: %d, UnpaddedLength: %d, Result: %s",
-		length, len(result), string(result))
+	logger.Debug("Unpadding operation completed - Unpadding Result: %s", string(result))
 
 	return result
 }
 
 func xor(data []byte, key string) []byte {
 	logger.Info("Starting XOR operation")
-	logger.Debug("Starting XOR operation - Data: %s, Key: %s", string(data), key)
+	logger.Debug("Starting XOR operation - Data: %s, Key Contains: %v", string(data), key != "")
 
 	keyLen := len(key)
 	output := make([]byte, len(data))
@@ -57,14 +55,13 @@ func xor(data []byte, key string) []byte {
 	}
 
 	logger.Info("XOR operation completed")
-	logger.Debug("XOR operation completed - InputLength: %d, OutputLength: %d, KeyLength: %d, Output: %s",
-		len(data), len(output), keyLen, string(output))
+	logger.Debug("XOR operation completed - input: %s, output: %s", string(data), string(output))
 	return output
 }
 
 func deriveKey(browserID string) ([]int, error) {
 	logger.Info("Starting key derivation")
-	logger.Debug("Starting key derivation - BrowserID: %s, BrowserIDLength: %d", browserID, len(browserID))
+	logger.Debug("Starting key derivation - BrowserID: %s", browserID)
 
 	if len(browserID) == 0 {
 		logger.ErrorWithErr(fmt.Errorf("browserID is missing in request header"), "BrowserID is empty")
@@ -75,10 +72,10 @@ func deriveKey(browserID string) ([]int, error) {
 	logger.Debug("Computing SHA256 hash of browserID")
 	hash := sha256.Sum256([]byte(browserID))
 	hexHash := hex.EncodeToString(hash[:])
-	logger.Debug("SHA256 hash computed - HashLength: %d, HexHash: %s", len(hash), hexHash)
+	logger.Debug("SHA256 hash computed - HexHash: %s", hexHash)
 
 	key := make([]int, len(hexHash))
-	logger.Debug("Converting hex hash to integer key - HexHashLength: %d", len(hexHash))
+	logger.Debug("Converting hex hash to integer key")
 
 	for i, ch := range hexHash {
 		if ch >= '0' && ch <= '9' {
@@ -88,6 +85,6 @@ func deriveKey(browserID string) ([]int, error) {
 		}
 	}
 	logger.Info("Key derivation completed")
-	logger.Debug("Key derivation completed - KeyLength: %d, Key: %+v", len(key), key)
+	logger.Debug("Key derivation completed - Key Contains: %v", key != nil)
 	return key, nil
 }

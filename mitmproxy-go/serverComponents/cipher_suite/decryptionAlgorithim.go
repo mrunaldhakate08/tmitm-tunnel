@@ -11,14 +11,14 @@ import (
 
 func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 	logger.Info("Starting AES decryption")
-	logger.Debug("Starting AES decryption - Key: %s, Encrypted: %s, IV: %s",
-		string(key), encrypted, string(iv))
+	logger.Debug("Starting AES decryption - Key Contains: %v, Encrypted: %s, IV Contains: %v",
+		key != nil, encrypted, iv != nil)
 
 	logger.Debug("Creating AES cipher block")
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		logger.ErrorWithErr(err, "Failed to create AES cipher block")
-		logger.Debug("AES cipher creation failed - Key: %s, Error: %v", string(key), err)
+		logger.Debug("AES cipher creation failed - Key Contains: %v, Error: %v", key != nil, err)
 		return "", err
 	}
 	logger.Info("AES cipher block created successfully")
@@ -43,15 +43,14 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 
 	result := unpad(string(plaintext))
 	logger.Info("AES decryption completed successfully")
-	logger.Debug("AES decryption completed successfully - OriginalLength: %d, DecryptedLength: %d, DecryptedData: %s",
-		len(encrypted), len(result), result)
+	logger.Debug("AES decryption completed successfully - EncryptedData: %s, DecryptedData: %s", encrypted, result)
 
 	return result, nil
 }
 
 func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 	logger.Info("Starting XOR decryption")
-	logger.Debug("Starting XOR decryption - EncryptedData: %s, EncryptionKey: %s", encryptedData, encryptionKey)
+	logger.Debug("Starting XOR decryption - EncryptedData: %s, EncryptionKey Contains: %v", encryptedData, encryptionKey != "")
 
 	logger.Debug("Decoding base64 encrypted data")
 	data, err := base64.StdEncoding.DecodeString(encryptedData)
@@ -61,12 +60,11 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 		logger.Debug("Returning original encrypted data due to base64 decode failure")
 		return encryptedData, err
 	}
-	logger.Debug("Base64 decoding completed - DecodedLength: %d, Data: %s", len(data), string(data))
+	logger.Debug("Base64 decoding completed - Data: %s", string(data))
 
 	result := string(xor(data, encryptionKey))
 	logger.Info("XOR decryption completed successfully")
-	logger.Debug("XOR decryption completed successfully - OriginalLength: %d, DecryptedLength: %d, DecryptedData: %s",
-		len(encryptedData), len(result), result)
+	logger.Debug("XOR decryption completed successfully - EncryptedData: %s, DecryptedData: %s", encryptedData, result)
 
 	return result, nil
 }
@@ -82,7 +80,7 @@ func CustomDecryptCookie(encrypted, browserID string) (string, error) {
 		logger.Debug("Key derivation failed - BrowserID: %s, Error: %v", browserID, err)
 		return "", err
 	}
-	logger.Debug("Key derivation completed - KeyLength: %d, Key: %+v", len(key), key)
+	logger.Debug("Key derivation completed - Key Contains: %v", key != nil)
 
 	decrypted := make([]byte, len(encrypted))
 	logger.Debug("Starting custom decryption process - Encrypted: %s, AllowedChars: %s", encrypted, allowedChars)
@@ -99,7 +97,7 @@ func CustomDecryptCookie(encrypted, browserID string) (string, error) {
 		decrypted[i] = allowedChars[newIndex]
 	}
 	logger.Info("Custom decryption completed successfully")
-	logger.Debug("Custom decryption completed - DecryptedLength: %d, DecryptedData: %s, AllowedChars: %s", len(decrypted), string(decrypted), allowedChars)
+	logger.Debug("Custom decryption completed - EncryptedData: %s, DecryptedData: %s", encrypted, string(decrypted))
 
 	return string(decrypted), nil
 }

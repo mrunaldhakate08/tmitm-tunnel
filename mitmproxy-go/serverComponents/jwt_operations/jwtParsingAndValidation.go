@@ -11,7 +11,7 @@ import (
 // ParseJWTToken parses a JWT token string and returns the claims.
 func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	logger.Info("Starting JWT token parsing and validation")
-	logger.Debug("JWT parsing details - TokenLength: %d, Token: %s", len(tokenString), tokenString)
+	logger.Debug("JWT parsing details - Token: %s", tokenString)
 
 	if tokenString == "" {
 		logger.ErrorWithErr(fmt.Errorf("invalid token"), "Empty token string provided for parsing")
@@ -32,12 +32,12 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	parsedToken := &ProxyToken{}
 
 	logger.Debug("Extracting JWT claims using access key")
-	logger.Debug("Claims extraction details - AccessKey: %s, ParsedToken: %+v", AccessKeyJWT, parsedToken)
+	logger.Debug("Claims extraction details - AccessKey Contains: %v, ParsedToken: %+v", AccessKeyJWT != "", parsedToken)
 	err = token.Claims([]byte(AccessKeyJWT), parsedToken)
 	if err != nil {
 		logger.ErrorWithErr(err, "Failed to extract JWT claims")
-		logger.Debug("JWT claims extraction failed - Token: %s, AccessKey: %s, Error: %v",
-			tokenString, AccessKeyJWT, err)
+		logger.Debug("JWT claims extraction failed - Token: %s, AccessKey Contains: %v, Error: %v",
+			tokenString, AccessKeyJWT != "", err)
 		return nil, err
 	}
 	logger.Debug("JWT claims extracted successfully - ParsedToken: %+v", parsedToken)
@@ -57,7 +57,7 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 // ParseGroupJWTToken parses a JWT token string and returns the claims.
 func ParseGroupJWTToken(tokenString string) (*ProxyGroupToken, error) {
 	logger.Info("Starting group JWT token parsing and validation")
-	logger.Debug("Group JWT parsing details - TokenLength: %d, Token: %s", len(tokenString), tokenString)
+	logger.Debug("Group JWT parsing details - Token: %s", tokenString)
 
 	if tokenString == "" {
 		logger.ErrorWithErr(fmt.Errorf("invalid token"), "Empty token string provided for group JWT parsing")
@@ -78,12 +78,12 @@ func ParseGroupJWTToken(tokenString string) (*ProxyGroupToken, error) {
 	parsedGroupToken := &ProxyGroupToken{}
 
 	logger.Debug("Extracting group JWT claims using access key")
-	logger.Debug("Group claims extraction details - AccessKeyJWT: %s, ParsedGroupToken: %+v", AccessKeyJWT, parsedGroupToken)
+	logger.Debug("Group claims extraction details - AccessKeyJWT Contains: %v, ParsedGroupToken: %+v", AccessKeyJWT != "", parsedGroupToken)
 	err = token.Claims([]byte(AccessKeyJWT), parsedGroupToken)
 	if err != nil {
 		logger.ErrorWithErr(err, "Failed to extract group JWT claims")
-		logger.Debug("Group JWT claims extraction failed - TokenString: %s, AccessKeyJWT: %s, Error: %v",
-			tokenString, AccessKeyJWT, err)
+		logger.Debug("Group JWT claims extraction failed - TokenString: %s, AccessKeyJWT Contains: %v, Error: %v",
+			tokenString, AccessKeyJWT != "", err)
 		return nil, err
 	}
 	logger.Debug("Group JWT claims extracted successfully - ParsedGroupToken: %+v", parsedGroupToken)

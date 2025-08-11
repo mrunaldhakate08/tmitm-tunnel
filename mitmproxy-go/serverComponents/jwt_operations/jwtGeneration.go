@@ -15,7 +15,7 @@ func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName 
 
 	logger.Debug("Retrieving internal API authorization key")
 	authorization := envConfig.RetrieveAuthConfig().InternalApiKey
-	logger.Debug("Authorization key retrieved - Authorization: %s", authorization)
+	logger.Debug("Authorization key retrieved - Authorization Contains: %v", authorization != "")
 
 	var apiResponseJson apiResponseJsonAccessJWT
 	apiHeaders := make(map[interface{}]interface{})
