@@ -1,9 +1,7 @@
 package shopify
 
 import (
-	"mitmproxy-go/envConfig"
-	loggerUtility "mitmproxy-go/loggerComponents/loggerUtility"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -14,123 +12,97 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string, appNameForFlow string) {
-	funcName := "func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	logger.SetRequestID(uuid)
+	logger.Info("Starting SSO credentials injection for shopify-non-plus")
+	logger.Debug("SSO credentials injection details - JWTToken: %v, RequestHeader: %v, RequestURL: %s, RequestMethod: %s",
+		jwtToken, flow.Request.Header, flow.Request.URL.String(), flow.Request.Method)
 
 	// started SSO Credentials Injections
-	groupEmail, groupPassword := GetUserMappedCredentials(jwtToken, uuid, rcuid, appNameForFlow)
+	logger.Info("Fetching user mapped credentials for shopify-non-plus")
+	groupEmail, groupPassword := GetUserMappedCredentials(jwtToken, uuid, rcuid)
 	if groupPassword == "" || groupEmail == "" {
-		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-			"groupEmail":    groupEmail,
-			"groupPassword": groupPassword,
-		}, "Error occurred in updating the group Email.", "Error occurred while retrieving the SSO credentials.")
+		logger.Error("Error occurred while retrieving the SSO credentials for shopify-non-plus , GroupEmail: %s", groupEmail)
 	} else {
-		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-				"groupEmail":    groupEmail,
-				"groupPassword": "****************",
-			}, "Retrieved the groupEmail and groupPassword.")
-		}
+		logger.Info("Updating SSO credentials for shopify-non-plus ")
+
+		logger.Debug("Updating group email for shopify-non-plus - GroupEmail: %s, RequestBody: %s", groupEmail, string(flow.Request.Body))
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "account[email]", groupEmail, uuid, rcuid)
 		if update {
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-					"groupEmail": groupEmail,
-				}, "Group Email has been successfully updated.")
-			}
+			logger.Info("Group Email has been successfully updated for shopify-non-plus")
+			logger.Debug("Updated group email for shopify-non-plus - RequestBody: %s", string(updatedValue))
 			flow.Request.Body = []byte(updatedValue)
 		} else {
-			go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-				"groupEmail": groupEmail,
-			}, "Error occurred in updating the group Email.", "Invalid group ID received in token to fetch mapped email or 'account[email]' form field name is changed.")
+			logger.Error("Error occurred in updating the group Email for shopify-non-plus , GroupEmail: %s", groupEmail)
 		}
 
+		logger.Debug("Updating group password for shopify-non-plus - RequestBody: %s", string(flow.Request.Body))
 		updatedValue, update = utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", groupPassword, uuid, rcuid)
 		if update {
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{}, "Group Password has been successfully updated.")
-			}
+			logger.Info("Group Password has been successfully updated for shopify-non-plus")
+			logger.Debug("Updated group password for shopify-non-plus - RequestBody: %s", string(updatedValue))
 			flow.Request.Body = []byte(updatedValue)
 		} else {
-			go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-				"groupEmail": groupEmail,
-			}, "Error occurred in updating the group Email.", "Invalid group ID received in token to fetch password or 'account[password]' form field name is changed.")
+			logger.Error("Error occurred in updating the group Password for shopify-non-plus")
 		}
 	}
+	logger.Info("SSO credentials injection completed for shopify-non-plus")
 }
 
-func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string, appNameForFlow string) (string, string) {
-	funcName := "func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) (string, string)"
+func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) (string, string) {
+	logger.SetRequestID(uuid)
+	logger.Info("Starting user mapped credentials fetching for shopify-non-plus")
+	logger.Debug("User mapped credentials fetching details - JWTToken: %v", jwtToken)
 
 	var err error
 	groupPassword := ""
 	groupEmail := ""
-	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-			"jwtToken.GroupId": jwtToken.GroupId,
-		}, "User mapping credentials fetching flow initiated.")
-	}
+
+	logger.Debug("Converting group ID from string to ObjectID for shopify-non-plus	 - GroupId: %v", jwtToken.GroupId)
 	groupId, err := primitive.ObjectIDFromHex(jwtToken.GroupId)
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-			"groupEmail":       groupEmail,
-			"jwtToken.GroupId": jwtToken.GroupId,
-		}, err.Error(), "Invalid group ID format.")
+		logger.Error("Error occurred in converting the group ID from string to ObjectID for shopify-non-plus: %v", jwtToken.GroupId)
 	}
+	logger.Debug("Successfully converted groupID into objectId so fetching group data for shopify-non-plus - GroupId: %v", groupId)
 	groupData := mongoDbQueries.MongoFindOne("shopifynonplusgroups", bson.M{"_id": groupId})
-	groupDataJson := utility.ConvertToShopifyNonPlusGroupsStruct(groupData)
+	logger.Debug("Group data fetched for shopify-non-plus - GroupData: %v", groupData)
 
-	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-			"groupDataJson.Identifier": groupDataJson.Identifier,
-		}, "Group identifier fetched successfully.")
-	}
+	logger.Debug("Converting group data to ShopifyNonPlusGroupsStruct for shopify-non-plus - GroupData: %v", groupData)
+	groupDataJson := utility.ConvertToShopifyNonPlusGroupsStruct(groupData)
+	logger.Debug("Group data converted to ShopifyNonPlusGroupsStruct for shopify-non-plus - GroupDataJson: %v", groupDataJson)
+
+	logger.Debug("Converting application ID from string to ObjectID for shopify-non-plus - ApplicationId: %v", jwtToken.ApplicationId)
 	appId, err := primitive.ObjectIDFromHex(jwtToken.ApplicationId)
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-			"groupEmail":             groupEmail,
-			"jwtToken.GroupId":       jwtToken.GroupId,
-			"jwtToken.ApplicationId": jwtToken.ApplicationId,
-		}, err.Error(), "Invalid application ID format.")
+		logger.Error("Error occurred in converting the application ID from string to ObjectID for shopify-non-plus: %v", jwtToken.ApplicationId)
 	}
-	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-			"application-id": appId,
-		}, "Application ID fetched successfully.")
-	}
+	logger.Debug("Successfully converted applicationID into objectId so fetching proxy data for shopify-non-plus - AppId: %v, GroupDataJson.Identifier: %v", appId, groupDataJson.Identifier)
 	data, err := mongoDbQueries.MongoFindOneWithProjection("shopifynonplusproxies", bson.M{"_id": appId, "users.group_name": groupDataJson.Identifier}, bson.M{"customer_id": 1, "users.$": 1})
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-			"groupEmail":             groupEmail,
-			"jwtToken.GroupId":       jwtToken.GroupId,
-			"jwtToken.ApplicationId": jwtToken.ApplicationId,
-		}, err.Error(), "Error occurred while retrieving the credentials from database.")
+		logger.Error("Error occurred while retrieving the user data from database for shopify-non-plus - AppId: %v, GroupDataJson.Identifier: %v", appId, groupDataJson.Identifier)
 		return "", ""
 	}
+	logger.Debug("Successfully retrieved user data from database for shopify-non-plus - Data: %v", data)
 
-	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{}, "SSO credentials data retrieved successfully.")
-	}
-
+	logger.Debug("Converting user data to ShopifyNonPlusProxiesStruct for shopify-non-plus - Data: %v", data)
 	dataJson := utility.ConvertToShopifyNonPlusProxiesStruct(data)
+	logger.Debug("Converting user data to CustomerStruct for shopify-non-plus - DataJson: %v", dataJson)
 	customerData := mongoDbQueries.MongoFindOne("customers", bson.M{"_id": dataJson.CustomerID})
+	logger.Debug("Customer data fetched for shopify-non-plus converting into CustomerStruct- CustomerData: %v", customerData)
 	customerDataJson := utility.ConvertToCustomerStruct(customerData)
+	logger.Debug("Customer data converted to CustomerStruct for shopify-non-plus - CustomerDataJson: %v", customerDataJson)
 	customersArr := dataJson.Users
+	logger.Debug("Customers array fetched for shopify-non-plus - CustomersArr: %v", customersArr)
 	groupEmail = customersArr[0].Username
+	logger.Debug("Group email fetched for shopify-non-plus - GroupEmail: %v", groupEmail)
 
-	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{
-			"customersArr[0].Username": customersArr[0].Username,
-			"customersArr[0].Password": "*************",
-			"customersArr[0].IvKey":    "*************",
-			"customerDataJson.APIKey":  "*************",
-		}, "Accessing SSO credentials data.")
-	}
+	logger.Debug("Decrypting password for shopify")
 	groupPassword, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[0].Password, []byte(customersArr[0].IvKey))
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/ssoFlow.go", packageName, funcName, map[string]interface{}{}, err.Error(), "Error occurred while decrypting the password.")
+		logger.Error("Error occurred while decrypting the password for shopify for group email: %v - Error: %v", groupEmail, err)
 		groupPassword = ""
 	}
-
+	logger.Debug("Password decrypted successfully for shopify-non-plus for group email: %v", groupEmail)
+	logger.Info("User mapped credentials fetched successfully for shopify-non-plus")
 	return groupEmail, groupPassword
 }

@@ -3,7 +3,7 @@ package shopify
 import (
 	"mitmproxy-go/applications/applicationCustomResponseHandler"
 	"mitmproxy-go/envConfig"
-	loggerUtility "mitmproxy-go/loggerComponents/loggerUtility"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -11,6 +11,7 @@ import (
 	"mitmproxy-go/services"
 	"mitmproxy-go/utility"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -33,7 +34,8 @@ func getApplicationFlowConfigShopifyNonPlus(jwtToken *jwtOperations.ProxyToken, 
 }
 
 func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
-	funcName := "BaseControllerShopify(flow *proxy.Flow, webCycleType string)"
+	logger.Info("Starting base controller for shopify")
+	logger.Debug("Base controller details - WebCycleType: %s, RequestHeader: %v", webCycleType, flow.Request.Header)
 
 	/*
 		[+] Conditions:
@@ -55,51 +57,83 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 	var err error
 	var jwtToken *jwtOperations.ProxyToken
 
+	logger.Debug("Checking if custom parameters are present for shopify")
 	if flow.Request.CustomParameters != nil {
+		logger.Debug("Custom parameters are present for shopify - CustomParameters: %v", flow.Request.CustomParameters)
 		sessionKey = flow.Request.CustomParameters["sessionKey"].(string)
+		logger.Debug("SessionKey: " + sessionKey)
 		tokenValue = flow.Request.CustomParameters["jwt-token"].(string)
+		logger.Debug("TokenValue: " + tokenValue)
 		flow.Request.Header.Set("Macaddress", flow.Request.CustomParameters["Macaddress"].(string))
+		logger.Debug("Request Header after adding Macaddress: " + flow.Request.Header.Get("Macaddress"))
 		flow.Request.Header.Set("Ostype", flow.Request.CustomParameters["Ostype"].(string))
+		logger.Debug("Request Header after adding Ostype: " + flow.Request.Header.Get("Ostype"))
 		jwtToken, err = jwtOperations.ParseJWTToken(tokenValue)
 		if jwtToken != nil {
 			jwtToken.SessionKey = sessionKey
 			uuid, updateUuid = flow.Request.CustomParameters["uuid"].(string), flow.Request.CustomParameters["updateUuid"].(bool)
+			logger.Debug("JWT token fetched successfully - JWTToken: %v, UUID: %s, UpdateUUID: %v", jwtToken, uuid, updateUuid)
 		} else {
 			uuid, updateUuid = "", false
+			logger.Debug("No JWT token found, UUID processing skipped - TokenValue: %s", tokenValue)
 		}
 
 		morcuid = flow.Request.CustomParameters["morcuid"].(string)
 
 	} else {
+		logger.Debug("No custom parameters found for shopify, fetching from request header")
 		flow.Request.CustomParameters = make(map[string]interface{})
 		sessionKey = flow.Request.Header.Get("mo-x-session-key")
+		logger.Debug("SessionKey fetched from request header for shopify - SessionKey: " + sessionKey)
 		flow.Request.CustomParameters["sessionKey"] = sessionKey
+		logger.Debug("SessionKey added to custom parameters for shopify - SessionKey: " + sessionKey)
 
 		token := services.AuthToken{Flow: flow}
 		tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+		logger.Debug("TokenValue fetched from request header for shopify - TokenValue: " + tokenValue)
 		flow.Request.CustomParameters["jwt-token"] = tokenValue
+		logger.Debug("TokenValue added to custom parameters for shopify - TokenValue: " + tokenValue)
 
 		flow.Request.CustomParameters["Macaddress"] = flow.Request.Header.Get("Macaddress")
+		logger.Debug("Macaddress fetched from request header for shopify - Macaddress: " + flow.Request.Header.Get("Macaddress"))
 		flow.Request.CustomParameters["Ostype"] = flow.Request.Header.Get("Ostype")
+		logger.Debug("Ostype fetched from request header for shopify - Ostype: " + flow.Request.Header.Get("Ostype"))
+		logger.Debug("Custom parameters for shopify - CustomParameters: %v", flow.Request.CustomParameters)
 
+		logger.Debug("Parsing JWT token for shopify - TokenValue: " + tokenValue)
 		jwtToken, err = jwtOperations.ParseJWTToken(tokenValue)
 
 		if jwtToken != nil {
 			jwtToken.SessionKey = sessionKey
 			uuid, updateUuid = server_log_recorder.GetUuidValue(flow.Request.Header.Get("Cookie"), jwtToken.Email)
+			logger.Debug("JWT token fetched successfully - JWTToken: %v, UUID: %s, UpdateUUID: %v", jwtToken, uuid, updateUuid)
 		} else {
 			uuid, updateUuid = "", false
+			logger.Debug("No JWT token found, UUID processing skipped - TokenValue: %s", tokenValue)
 		}
+
+		if uuid != "" {
+			logger.SetRequestID(uuid)
+		}
+
+		logger.Debug("Adding UUID to custom parameters for shopify - UUID: " + uuid)
 		flow.Request.CustomParameters["uuid"] = uuid
+		logger.Debug("Adding updateUuid to custom parameters for shopify - UpdateUUID: " + strconv.FormatBool(updateUuid))
 		flow.Request.CustomParameters["updateUuid"] = updateUuid
 
 		morcuid = flow.Request.Header.Get("MORCUID")
+		logger.Debug("MORCUID fetched from request header for shopify and adding to custom parameters - MORCUID: " + morcuid)
 		flow.Request.CustomParameters["morcuid"] = morcuid
+		logger.Debug("Custom parameters for shopify - CustomParameters: %v", flow.Request.CustomParameters)
 	}
 
 	if updateUuid {
 		flow.Request.Header.Set("MOUUID", uuid)
 		flow.Request.Header.Set("MOUUID-Set-Value", "true")
+		logger.Debug("Updated request headers with new UUID - UUID: %s, HeadersUpdated: %v", uuid, map[string]string{
+			"MOUUID":           flow.Request.Header.Get("MOUUID"),
+			"MOUUID-Set-Value": flow.Request.Header.Get("MOUUID-Set-Value"),
+		})
 	}
 
 	var rcuid string
@@ -108,12 +142,12 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(morcuid)
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
+		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
+			"MORCUID": flow.Request.Header.Get("MORCUID"),
+		})
 	}
 	if err != nil {
-
-		go server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-			"jwtToken": jwtToken,
-		}, err.Error(), "Invalid JWT Access token found in the request.")
+		logger.Error("Invalid JWT Access token found in the request - Token: %s, Error: %v", tokenValue, err)
 
 		errContextMap := map[string]string{
 			"{ErrorCode}":    "401",
@@ -122,45 +156,59 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().ShopifyAppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 
+		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
+		logger.Debug("Error context for unauthorized access - ErrorContext: %+v", errContextMap)
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+
+		logger.Info("Applying unauthorized access restriction template for shopify")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 
 	} else {
+		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
+		logger.Debug("JWT token details - JWTToken: %v", jwtToken)
 
 		switch webCycleType {
 		case "request":
 			{
+				logger.Info("Request handler flow initiated for shopify")
+				logger.Debug("Request handler details - JWTToken: %v", jwtToken)
 				requestHandler(flow, jwtToken, jwtToken.AppType.AppName, uuid, rcuid)
 			}
 		case "response":
 			{
+				logger.Info("Response handler flow initiated for shopify")
+				logger.Debug("Response handler details - JWTToken: %v", jwtToken)
 				responseHandler(flow, jwtToken, jwtToken.AppType.AppName, uuid, rcuid)
+				logger.Info("Setting UUID cookie in response header for shopify")
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
 				if uuidCookieValue != "" {
 					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
+					logger.Debug("Added UUID cookie to response header - CookieValue: %s, ResponseHeaders: %+v",
+						uuidCookieValue, flow.Response.Header.Get("Set-Cookie"))
 				}
 			}
 		}
 	}
-
+	logger.Info("Completed Shopify base controller processing for %s cycle", webCycleType)
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string) {
-	funcName := "func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string)"
+	logger.SetRequestID(uuid)
+	logger.Info("Starting shopify request handler")
+	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
+
 	switch flowType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 		{
+			logger.Info("Shopify non-plus request handler initiated")
+			logger.Debug("Shopify non-plus request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
+
+			logger.Info("Fetching flow configuration for shopify non-plus")
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken, uuid, rcuid)
 			appNameForFlow := envConfig.RetrieveStaticEnvConfig().ShopifyAppKey + "NonPlus"
 
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Request") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "request",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Shopify non-plus Request flow initiated.")
-			}
 			if flowConfig == nil {
+				logger.Error("Invalid flow configuration found in the access token for shopify non-plus")
 				errContextMap := map[string]string{
 					"{ErrorCode}":    "502",
 					"{ErrorMessage}": "Internal Server Error",
@@ -169,84 +217,43 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 				}
 
 				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				logger.Info("Applying application restricted response handler for shopify")
 				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
-
-				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "request",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Invalid flow configuration found in the access token.", "Misconfigurations found on the Reverse Proxy Server.")
-
 			}
+			logger.Debug("Flow configuration for shopify non-plus - FlowConfig: %v", flowConfig)
+			logger.Info("Checking if CASB and SSO are enabled for shopify non-plus")
+
 			if flowConfig.cloudAccessSecurityBroker && flowConfig.singleSignOn {
-				if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Casb") && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-					go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-						"cycle":      "request",
-						"flowType":   flowType,
-						"flowConfig": flowConfig,
-					}, "Single Sign On with CASB flow initiated.")
-				}
+				logger.Info("Single Sign On with CASB flow initiated for shopify")
+				logger.Debug("Single Sign On with CASB flow details - JWTToken: %v, RequestHeader: %v, Path: %v, Host: %v, Method: %v", jwtToken, flow.Request.Header, flow.Request.URL.Path, flow.Request.URL.Host, flow.Request.Method)
+
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-						go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-							"cycle":      "request",
-							"flowType":   flowType,
-							"flowConfig": flowConfig,
-						}, "Started the SSO credential Injection flow.")
-					}
-					InjectSSOCredentials(flow, jwtToken, uuid, rcuid, appNameForFlow)
+					logger.Info("Started the SSO credential Injection flow for shopify")
+					logger.Debug("SSO credential Injection flow details - JWTToken: %v, RequestHeader: %v, Path: %v, Host: %v, Method: %v", jwtToken, flow.Request.Header, flow.Request.URL.Path, flow.Request.URL.Host, flow.Request.Method)
+					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
 				}
-				if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Casb") {
-					go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-						"cycle":      "request",
-						"flowType":   flowType,
-						"flowConfig": flowConfig,
-					}, "Started the CASB flow.")
-				}
+				logger.Info("Started the CASB flow for shopify")
+				logger.Debug("CASB flow details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 				HandleShopifyCASBRequest(flow, jwtToken, uuid, rcuid, appNameForFlow)
 
 			} else if flowConfig.singleSignOn {
-				if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-					go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-						"cycle":      "request",
-						"flowType":   flowType,
-						"flowConfig": flowConfig,
-					}, "Single Sign On flow initiated.")
-				}
+				logger.Info("Single Sign On flow initiated for shopify non-plus")
+				logger.Debug("Single Sign On flow details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-						go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-							"cycle":      "request",
-							"flowType":   flowType,
-							"flowConfig": flowConfig,
-						}, "Started the SSO credential Injection flow.")
-					}
-					InjectSSOCredentials(flow, jwtToken, uuid, rcuid, appNameForFlow)
+					logger.Info("Started the SSO credential injection flow for shopify non-plus")
+					logger.Debug("SSO credential injection request details - URL: %s, Method: %s, Headers: %v", flow.Request.URL.String(), flow.Request.Method, flow.Request.Header)
+					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
 				}
 			} else if flowConfig.multiStaffLogin && flowConfig.singleSignOn {
-				if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "MultiStaff") {
-					go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-						"cycle":      "request",
-						"flowType":   flowType,
-						"flowConfig": flowConfig,
-					}, "Single Sign On with Multi-Staff flow initiated.")
-				}
+				logger.Info("Single Sign On with Multi-Staff flow initiated for shopify non-plus")
+				logger.Debug("Multi-Staff SSO flow details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Sso") {
-						go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-							"cycle":      "request",
-							"flowType":   flowType,
-							"flowConfig": flowConfig,
-						}, "Started the SSO credential Injection flow.")
-					}
-					InjectSSOCredentials(flow, jwtToken, uuid, rcuid, appNameForFlow)
+					logger.Info("Started the SSO credential injection flow for multi-staff shopify")
+					logger.Debug("Multi-staff SSO credential injection request details - URL: %s, Method: %s, Headers: %v", flow.Request.URL.String(), flow.Request.Method, flow.Request.Header)
+					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
 				}
 			} else {
-				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "request",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Invalid flow configuration found in the access token.", "Invalid flow combination found.")
+				logger.Error("Invalid flow configuration found for shopify non-plus - FlowConfig: %v, FlowType: %s", flowConfig, flowType)
 
 				errContextMap := map[string]string{
 					"{ErrorCode}":    "401",
@@ -256,33 +263,22 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 				}
 
 				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				logger.Info("Applying unauthorized access restriction for invalid flow configuration for shopify non-plus")
 				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 			}
 		}
 	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
 		{
 			appNameForFlow := envConfig.RetrieveStaticEnvConfig().ShopifyAppKey + "Plus"
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Request") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":    "request",
-					"flowType": flowType,
-				}, "Shopify plus flow initiated.")
-			}
+			logger.Info("Shopify plus flow initiated")
+			logger.Debug("Shopify plus flow details - FlowType: %s, RequestHeader: %v", flowType, flow.Request.Header)
 			if strings.HasPrefix(flow.Request.URL.Path, "/saml/consume/organization/") {
-				if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
-					go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-						"cycle":    "request",
-						"flowType": flowType,
-					}, "Saml Request Modifier flow initiated.")
-				}
+				logger.Info("SAML Request Modifier flow initiated for shopify plus")
+				logger.Debug("SAML request details - URL: %s, Path: %s, Headers: %v", flow.Request.URL.String(), flow.Request.URL.Path, flow.Request.Header)
 				SamlRequestModifier(flow, uuid, rcuid, appNameForFlow)
 			}
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Casb") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":    "request",
-					"flowType": flowType,
-				}, "CASB flow initiated.")
-			}
+			logger.Info("CASB flow initiated for shopify plus")
+			logger.Debug("CASB flow details - FlowType: %s, RequestHeader: %v", flowType, flow.Request.Header)
 			HandleShopifyCASBRequest(flow, jwtToken, uuid, rcuid, appNameForFlow)
 		}
 	}
@@ -290,19 +286,19 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string) {
-	funcName := "func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string)"
+	logger.SetRequestID(uuid)
+	logger.Info("Starting shopify response handler")
+	logger.Debug("Response handler details - JWTToken: %v, FlowType: %s", jwtToken, flowType)
 	switch flowType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 		{
 			appNameForFlow := envConfig.RetrieveStaticEnvConfig().ShopifyAppKey + "NonPlus"
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Response") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":    "response",
-					"flowType": flowType,
-				}, "Shopify non-plus response flow initiated.")
-			}
+			logger.Info("Shopify non-plus response flow initiated")
+			logger.Debug("Shopify non-plus response flow details - FlowType: %s, ResponseStatus: %d", flowType, flow.Response.StatusCode)
+
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken, uuid, rcuid)
 			if flowConfig == nil {
+				logger.Error("Invalid flow configuration found in the access token for shopify non-plus response")
 				errContextMap := map[string]string{
 					"{ErrorCode}":    "502",
 					"{ErrorMessage}": "Internal Server Error",
@@ -311,32 +307,18 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 				}
 
 				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				logger.Info("Applying application restricted response handler for configuration error")
 				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 
-				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "response",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Invalid flow configuration found in the access token.", "Misconfigurations found on the Reverse Proxy Server.")
-
 			} else if flowConfig.cloudAccessSecurityBroker {
-				if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Casb") {
-					go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-						"cycle":      "response",
-						"flowType":   flowType,
-						"flowConfig": flowConfig,
-					}, "Started the CASB flow.")
-				}
+				logger.Info("Started the CASB response flow for shopify non-plus")
+				logger.Debug("CASB response flow details - FlowConfig: %v, ResponseStatus: %d", flowConfig, flow.Response.StatusCode)
 				HandleShopifyCASBResponse(flow, jwtToken, uuid, rcuid, appNameForFlow)
 			} else if flowConfig.singleSignOn || flowConfig.multiStaffLogin {
+				logger.Debug("SSO or Multi-Staff response flow - no additional processing required")
 				// Do nothing in this case
 			} else {
-
-				go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":      "response",
-					"flowType":   flowType,
-					"flowConfig": flowConfig,
-				}, "Invalid flow configuration found in the access token.", "Invalid flow combintaion found.")
+				logger.Error("Invalid flow configuration found in response handler - FlowConfig: %v, FlowType: %s", flowConfig, flowType)
 
 				errContextMap := map[string]string{
 					"{ErrorCode}":    "401",
@@ -346,20 +328,17 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 				}
 
 				templatePath := utility.GetWorkingDirectory() + restrictionHandler.UnAuthorizedRestrictionCasbTemplate
+				logger.Info("Applying unauthorized access restriction for invalid response flow configuration")
 				applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 			}
 		}
 	case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
 		{
 			appNameForFlow := envConfig.RetrieveStaticEnvConfig().ShopifyAppKey + "Plus"
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Casb") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
-					"cycle":    "response",
-					"flowType": flowType,
-				}, "Started the CASB flow.")
-			}
+			logger.Info("Started the CASB response flow for shopify plus")
+			logger.Debug("Shopify plus CASB response flow details - FlowType: %s, ResponseStatus: %d", flowType, flow.Response.StatusCode)
 			HandleShopifyCASBResponse(flow, jwtToken, uuid, rcuid, appNameForFlow)
 		}
 	}
-
+	logger.Info("Completed shopify response handler processing")
 }
