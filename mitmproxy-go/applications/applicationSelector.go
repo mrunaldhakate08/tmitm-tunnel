@@ -27,62 +27,62 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
 		{
-			logger.Debug("Shopify application detected")
+			logger.Info("Shopify application selected")
 			shopify.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().AtlassianAppKey:
 		{
-			logger.Debug("Atlassian application detected")
+			logger.Info("Atlassian application selected")
 			atlassian.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
 		{
-			logger.Debug("Office365 application detected")
+			logger.Info("Office365 application selected")
 			office365.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
-			logger.Debug("Google application detected")
+			logger.Info("Google application selected")
 			google.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
 		{
-			logger.Debug("Slack application detected")
+			logger.Info("Slack application selected")
 			slack.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
 		{
-			logger.Debug("Github application detected")
+			logger.Info("Github application selected")
 			github.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
 		{
-			logger.Debug("Asana application detected")
+			logger.Info("Asana application selected")
 			asana.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().DropboxAppKey:
 		{
-			logger.Debug("Dropbox application detected")
+			logger.Info("Dropbox application selected")
 			dropbox.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
 		{
-			logger.Debug("Figma application detected")
+			logger.Info("Figma application selected")
 			figma.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey:
 		{
-			logger.Debug("Valgenesis application detected")
+			logger.Info("Valgenesis application selected")
 			valgenesis.RequestModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
 		{
-			logger.Debug("Zoho application detected")
+			logger.Info("Zoho application selected")
 			zoho.RequestModifier(flow)
 		}
 	default:
 		{
-			logger.Debug("No application detected, checking for access auth header")
+			logger.Debug("No application selected, checking for access auth header")
 			if flow.Request.Header.Get("mo-access-auth") == "" {
 				logger.Debug("No access auth header found, closing connection")
 				flow.ConnContext.ClientConn.Conn.Close()
@@ -102,62 +102,62 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
 		{
-			logger.Debug("Shopify application detected")
+			logger.Info("Shopify application selected")
 			shopify.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().AtlassianAppKey:
 		{
-			logger.Debug("Atlassian application detected")
+			logger.Info("Atlassian application selected")
 			atlassian.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
 		{
-			logger.Debug("Office365 application detected")
+			logger.Info("Office365 application selected")
 			office365.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
-			logger.Debug("Google application detected")
+			logger.Info("Google application selected")
 			google.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().SlackAppKey:
 		{
-			logger.Debug("Slack application detected")
+			logger.Info("Slack application selected")
 			slack.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().GithubAppKey:
 		{
-			logger.Debug("Github application detected")
+			logger.Info("Github application selected")
 			github.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().AsanaAppKey:
 		{
-			logger.Debug("Asana application detected")
+			logger.Info("Asana application selected")
 			asana.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().DropboxAppKey:
 		{
-			logger.Debug("Dropbox application detected")
+			logger.Info("Dropbox application selected")
 			dropbox.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().FigmaAppKey:
 		{
-			logger.Debug("Figma application detected")
+			logger.Info("Figma application selected")
 			figma.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey:
 		{
-			logger.Debug("Valgenesis application detected")
+			logger.Info("Valgenesis application selected")
 			valgenesis.ResponseModifier(flow)
 		}
 	case envConfig.RetrieveStaticEnvConfig().ZohoAppKey:
 		{
-			logger.Debug("Zoho application detected")
+			logger.Info("Zoho application selected")
 			zoho.ResponseModifier(flow)
 		}
 	default:
 		{
-			logger.Debug("No application detected, checking for access auth header")
+			logger.Debug("No application selected, checking for access auth header")
 			if flow.Request.Header.Get("mo-access-auth") == "" {
 				logger.Debug("No access auth header found, closing connection")
 				flow.ConnContext.ClientConn.Conn.Close()
