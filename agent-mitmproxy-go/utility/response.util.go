@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/brotli/go/cbrotli"
+	"github.com/andybalholm/brotli"
 )
 
 func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, uuid string, rcuid string) ([]byte, error) {
@@ -20,8 +20,7 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 
 	switch contentEncoding {
 	case "br":
-		reader := cbrotli.NewReader(bytes.NewReader(flow.Response.Body))
-		defer reader.Close()
+		reader := brotli.NewReader(bytes.NewReader(flow.Response.Body))
 		responseBytes, err := io.ReadAll(reader)
 		if err != nil {
 			//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "DecodeResponseBody(response *http.Response, headerInfo *model.HeaderInfo) ([]byte, error)", "Error Occurred in brotli decompression.", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), err)
@@ -52,11 +51,19 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 
 	switch contentEncoding {
 	case "br", "gzip", "deflate":
-		encodedBytes, err := cbrotli.Encode(responseBytes, cbrotli.WriterOptions{})
+		var buf bytes.Buffer
+		writer := brotli.NewWriter(&buf)
+		_, err := writer.Write(responseBytes)
 		if err != nil {
 			//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "ReEncodeResponseBody(response *http.Response, responseBytes []byte, headerInfo *model.HeaderInfo)", "Error occurred while Encoding response body", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), err)
 			return
 		}
+		err = writer.Close()
+		if err != nil {
+			//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "ReEncodeResponseBody(response *http.Response, responseBytes []byte, headerInfo *model.HeaderInfo)", "Error occurred while closing writer", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), err)
+			return
+		}
+		encodedBytes := buf.Bytes()
 		flow.Response.Header.Set("Content-Encoding", "br")
 		UpdateResponseBody(flow, encodedBytes, headerInfo.ContentLength, uuid, rcuid)
 	default:
