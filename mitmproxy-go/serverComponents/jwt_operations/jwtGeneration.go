@@ -29,10 +29,10 @@ func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName 
 	logger.Debug("Setting API request headers")
 	apiHeaders["Content-Type"] = "application/json"
 	apiHeaders["Authorization"] = authorization
-	logger.Debug("API headers set - API Headers: %+v", apiHeaders)
+	logger.Debug("API headers set - API Headers Contains: %v", apiHeaders != nil)
 
 	// Get Response Bytes of API Request
-	logger.Info("Sending API request for JWT generation")
+	logger.Debug("Sending API request for JWT generation")
 	apiRespBody := httpUtility.PostRequest("https://"+envConfig.RetrieveMoApiConfig().HostNameRP+"/internal/api/generate-access-jwt", payload, apiHeaders)
 	logger.Debug("API response received - Response: %s", string(apiRespBody))
 
