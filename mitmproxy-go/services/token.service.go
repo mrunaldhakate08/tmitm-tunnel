@@ -43,14 +43,14 @@ func (authToken *AuthToken) GetTokenValue(cookieName string, authTokenHeaderName
 
 	var tokenValue string
 	cookieMap := utility.ParseCookieString(authToken.Flow.Request.Header.Get("Cookie"))
-	logger.Debug("Parsed cookie string - CookieMap: %v", cookieMap)
+	logger.Debug("Parsed cookie string - CookieMap contains: %t", cookieMap != nil)
 
 	if tokenString, exists := cookieMap[cookieName]; exists {
 		tokenValue = tokenString
-		logger.Debug("Token found in cookie - CookieName: %s, TokenValue: %s", cookieName, tokenValue)
+		logger.Debug("Token found in cookie - CookieName: %s, TokenValue Contains: %t", cookieName, tokenValue != "")
 	} else if authToken.Flow.Request.Header.Get(authTokenHeaderName) != "default" && authToken.Flow.Request.Header.Get(authTokenHeaderName) != "" {
 		tokenValue = authToken.Flow.Request.Header.Get(authTokenHeaderName)
-		logger.Debug("Token found in header - HeaderName: %s, TokenValue: %s", authTokenHeaderName, tokenValue)
+		logger.Debug("Token found in header - HeaderName: %s, TokenValue Contains: %t", authTokenHeaderName, tokenValue != "")
 	} else {
 		tokenValue = ""
 		logger.Debug("No token found in cookie or header - CookieName: %s, HeaderName: %s", cookieName, authTokenHeaderName)
@@ -58,20 +58,20 @@ func (authToken *AuthToken) GetTokenValue(cookieName string, authTokenHeaderName
 
 	if authToken.Flow.Request.Header.Get(envConfig.RetrieveAuthConfig().AuthTokenHeaderName) == "default" || authToken.Flow.Request.Header.Get(authTokenHeaderName) == "" {
 		authToken.Flow.Request.Header.Set(envConfig.RetrieveAuthConfig().AuthTokenHeaderName, tokenValue)
-		logger.Debug("Set auth token header - HeaderName: %s, TokenValue: %s", envConfig.RetrieveAuthConfig().AuthTokenHeaderName, tokenValue)
+		logger.Debug("Set auth token header - HeaderName: %s, TokenValue Contains: %t", envConfig.RetrieveAuthConfig().AuthTokenHeaderName, tokenValue != "")
 	}
 
 	logger.Info("Token value retrieved successfully")
-	logger.Debug("Token value retrieved successfully - TokenValue: %s", tokenValue)
+	logger.Debug("Token value retrieved successfully - TokenValue Contains: %t", tokenValue != "")
 	return tokenValue
 }
 
 // GetGATToken retrieves the GAT token from the redis cache or db storage if not found in the cache.
 func (authToken *AuthToken) GetGATToken(uuid, rcuid string) error {
+	logger.SetRequestID(uuid)
 	logger.Info("Starting GAT token retrieval")
-	logger.Debug("GAT token retrieval details - UUID: %s, RCUID: %s, AuthToken: %v",
-		uuid, rcuid, authToken.ParsedToken)
-	
+	logger.Debug("GAT token retrieval details - AuthToken Contains: %t", authToken.ParsedToken != nil)
+
 	var err error
 
 	// GAT tokens are stored in Redis using a key format that ensures efficient retrieval
@@ -80,10 +80,10 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string) error {
 	// for instance Using the generated key, retrieve the GAT token from the Redis cache.
 
 	gatRedisKey := fmt.Sprintf("%s:%s:%s", authToken.ParsedToken.TenantId, authToken.ParsedToken.CasbApplication, authToken.ParsedToken.GroupId)
-	logger.Debug("Generated Redis key for GAT token - Key: %s", gatRedisKey)
+	logger.Debug("Generated Redis key for GAT token - RedisKey Contains: %t", gatRedisKey != "")
 
 	gatToken := redisoperations.RetriveValueForTheKey(gatRedisKey)
-	logger.Debug("Retrieved GAT token from Redis - Key: %s, gatToken: %s", gatRedisKey, gatToken)
+	logger.Debug("Retrieved GAT token from Redis - RedisKey Contains: %t, gatToken Contains: %t", gatRedisKey != "", gatToken != "")
 
 	if gatToken == "" { // fallback to database if GAT token is not found in the cache.
 		logger.Debug("GAT token not found in Redis cache, falling back to database")
@@ -91,44 +91,40 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string) error {
 		// If GAT token is not found in the cache, retrieve it from the database.
 		gatToken, err = getGATFromDB(authToken.ParsedToken, uuid, rcuid)
 		if err != nil {
-			logger.ErrorWithErr(err, "Failed to retrieve GAT token from database")
-			logger.Debug("Database retrieval failed for GAT token - AuthToken: %v", authToken.ParsedToken)
+			logger.Error("Failed to retrieve GAT token from database - ParsedToken Contains: %t - Error: %s", authToken.ParsedToken != nil, err)
 			return err
 		}
-		logger.Debug("GAT token retrieved from database successfully - AuthToken: %v, gatToken: %s", authToken.ParsedToken, gatToken)
+		logger.Debug("GAT token retrieved from database successfully - AuthToken Contains: %t, gatToken Contains: %t", authToken.ParsedToken != nil, gatToken != "")
 
 		// Set the GAT token in the redis cache for future use.
-		logger.Debug("Setting GAT token in Redis cache - gatRedisKey: %s", gatRedisKey)
+		logger.Debug("Setting GAT token in Redis cache - RedisKey Contains: %t", gatRedisKey != "")
 		if !redisoperations.SetValueForTheKey(gatRedisKey, gatToken) {
-			logger.ErrorWithErr(err, "Failed to set GAT token in Redis cache")
-			logger.Debug("Redis cache set failed - gatRedisKey: %s, gatToken: %s", gatRedisKey, gatToken)
+			logger.Error("Failed to set GAT token in Redis cache - RedisKey Contains: %t, gatToken: %s - Error: %s", gatRedisKey != "", gatToken, err)
 			return err
 		}
-		logger.Debug("GAT token set in Redis cache successfully - gatRedisKey: %s, gatToken: %s", gatRedisKey, gatToken)
+		logger.Debug("GAT token set in Redis cache successfully - RedisKey Contains: %t, gatToken Contains: %t", gatRedisKey != "", gatToken != "")
 
 	}
 
 	logger.Debug("Parsing GAT token to validate structure")
 	parsedGAT, err := jwtOperations.ParseGroupJWTToken(gatToken) // Parse the GAT token to ensure it's valid.
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to parse GAT token")
-		logger.Debug("GAT token parsing failed - GatToken: %s", gatToken)
+		logger.Error("Failed to parse GAT token - GatToken Contains: %t - Error: %s", gatToken != "", err)
 		return err
 	}
-	logger.Debug("GAT token parsed successfully - ParsedGAT: %v", parsedGAT)
-
-	logger.Info("Building token with parsed GAT data")
+	logger.Debug("GAT token parsed successfully now building token - ParsedGAT Contains: %t", parsedGAT != nil)
 	buildToken(authToken.ParsedToken, parsedGAT) // Build the token with the parsed GAT data.
-	logger.Debug("Token built successfully with GAT data - AuthToken: %v, ParsedGAT: %v", authToken.ParsedToken, parsedGAT)
+	logger.Debug("Token built successfully with GAT data - AuthToken Contains: %t, ParsedGAT Contains: %t", authToken.ParsedToken != nil, parsedGAT != nil)
 
 	logger.Info("GAT token retrieval completed successfully")
 	return nil
 }
 
 func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (string, error) {
+	logger.SetRequestID(uuid)
 	logger.Info("Starting GAT retrieval from database")
-	logger.Debug("GAT retrieval details - JWTToken: %v, UUID: %s, RCUID: %s",
-		jwtToken, uuid, rcuid)
+	logger.Debug("GAT retrieval details - JWTToken Contains: %t, UUID: %s, RCUID: %s",
+		jwtToken != nil, uuid, rcuid)
 
 	collectionName := fmt.Sprintf("%s%s", jwtToken.CasbApplication, Sessions)
 	logger.Debug("Using collection name for GAT retrieval - CollectionName: %s", collectionName)
@@ -136,8 +132,7 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (strin
 	logger.Debug("Converting GroupId to ObjectID - GroupId: %s", jwtToken.GroupId)
 	groupId, err := primitive.ObjectIDFromHex(jwtToken.GroupId)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to convert GroupId to ObjectID")
-		logger.Debug("ObjectID conversion failed - GroupId: %s", jwtToken.GroupId)
+		logger.Error("Failed to convert GroupId to ObjectID - GroupId: %s - Error: %s", jwtToken.GroupId, err)
 		return "", err
 	}
 	logger.Debug("GroupId converted to ObjectID successfully - GroupId: %s", groupId)
@@ -145,8 +140,7 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (strin
 	logger.Debug("Converting TenantId to ObjectID - TenantId: %s", jwtToken.TenantId)
 	tenantId, err := primitive.ObjectIDFromHex(jwtToken.TenantId)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to convert TenantId to ObjectID")
-		logger.Debug("ObjectID conversion failed - TenantId: %s", jwtToken.TenantId)
+		logger.Error("Failed to convert TenantId to ObjectID - TenantId: %s - Error: %s", jwtToken.TenantId, err)
 		return "", err
 	}
 	logger.Debug("TenantId converted to ObjectID successfully - TenantId: %s", tenantId)
@@ -160,43 +154,39 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (strin
 	projection := bson.M{"_id": 0, "group_access_token": 1}
 	logger.Debug("Using projection for GAT retrieval - Projection: %+v", projection)
 
-	logger.Info("Executing MongoDB find operation")
+	logger.Debug("Executing MongoDB find operation")
 	gatData, err := mongoDbQueries.MongoFindOneWithProjection(collectionName, filter, projection)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to retrieve GAT data from MongoDB")
-		logger.Debug("MongoDB find operation failed - CollectionName: %s, Filter: %+v, Projection: %+v", collectionName, filter, projection)
+		logger.Error("Failed to retrieve GAT data from MongoDB - CollectionName: %s, Filter: %+v, Projection: %+v - Error: %s", collectionName, filter, projection, err)
 		return "", err
 	}
-	logger.Debug("MongoDB find operation completed successfully - GatData: %v", gatData)
+	logger.Debug("MongoDB find operation completed successfully - GatData Contains: %t", gatData != nil)
 
 	result := make(map[string]interface{})
-	logger.Info("Marshaling GAT data to BSON")
+	logger.Debug("Marshaling GAT data to BSON")
 	bytes, err := bson.Marshal(gatData)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to marshal GAT data to BSON")
-		logger.Debug("BSON marshaling failed - GatData: %v", gatData)
+		logger.Error("Failed to marshal GAT data to BSON - GatData Contains: %t - Error: %s", gatData != nil, err)
 		return "", err
 	}
-	logger.Debug("GAT data marshaled to BSON successfully - Bytes: %v", bytes)
+	logger.Debug("GAT data marshaled to BSON successfully")
 
-	logger.Info("Unmarshaling BSON to result map")
+	logger.Debug("Unmarshaling BSON to result map")
 	err = bson.Unmarshal(bytes, &result)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to unmarshal GAT data from BSON")
-		logger.Debug("BSON unmarshaling failed - Bytes: %v", bytes)
+		logger.Error("Failed to unmarshal GAT data from BSON - Error: %s", err)
 		return "", err
 	}
-	logger.Debug("GAT data unmarshaled successfully - Result: %v", result)
+	logger.Debug("GAT data unmarshaled successfully - Result Contains: %t", result != nil)
 
 	if len(result) == 0 {
-		logger.ErrorWithErr(err, "GAT token not found in database")
-		logger.Debug("No GAT data found in database - GroupId: %s, CollectionName: %s", jwtToken.GroupId, collectionName)
+		logger.Error("GAT token not found in database - GroupId: %s, CollectionName: %s - Error: %s", jwtToken.GroupId, collectionName, err)
 		return "", fmt.Errorf("GAT token not found in database for group: %s", jwtToken.GroupId)
 	}
 
 	gatToken := result["group_access_token"].(string)
-	logger.Debug("GAT token extracted from database result - GroupId: %s, GatToken: %s",
-		jwtToken.GroupId, gatToken)
+	logger.Debug("GAT token extracted from database result - GroupId: %s, GatToken Contains: %t",
+		jwtToken.GroupId, gatToken != "")
 
 	logger.Info("GAT token retrieved from database successfully")
 	return gatToken, nil
@@ -204,30 +194,30 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (strin
 
 func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.ProxyGroupToken) {
 	logger.Info("Starting token building process with GAT data")
-	logger.Debug("Token building process details - JWTToken: %v, ParsedGAT: %v", jwtToken, parsedGAT)
+	logger.Debug("Token building process details - JWTToken Contains: %t, ParsedGAT Contains: %t", jwtToken != nil, parsedGAT != nil)
 
-	logger.Debug("Setting application configuration from GAT - AppConfig: %v", parsedGAT.AppConfig)
+	logger.Debug("Setting application configuration from GAT - AppConfig Contains: %t", parsedGAT.AppConfig != nil)
 	jwtToken.AppConfig = parsedGAT.AppConfig
 
-	logger.Debug("Setting restriction policies from GAT - RestrictionPolicies: %v", parsedGAT.RestrictionPolicies)
+	logger.Debug("Setting restriction policies from GAT - RestrictionPolicies Contains: %t", parsedGAT.RestrictionPolicies != nil)
 	jwtToken.RestrictionPolicies = parsedGAT.RestrictionPolicies
 
-	logger.Debug("Setting auditing configuration from GAT - Auditing: %v", parsedGAT.Auditing)
+	logger.Debug("Setting auditing configuration from GAT - Auditing: %t", parsedGAT.Auditing)
 	jwtToken.Auditing = parsedGAT.Auditing
 
-	logger.Info("Setting custom restrictions from GAT")
+	logger.Debug("Setting custom restrictions from GAT")
 	if parsedGAT.AtlassianCustomRestriction != nil {
 		jwtToken.AtlassianCustomRestriction = parsedGAT.AtlassianCustomRestriction
-		logger.Debug("Set Atlassian custom restriction - AtlassianCustomRestriction: %v", jwtToken.AtlassianCustomRestriction)
+		logger.Debug("Set Atlassian custom restriction - AtlassianCustomRestriction Contains: %t", jwtToken.AtlassianCustomRestriction != nil)
 	} else if parsedGAT.Office365CustomRestriction != nil {
 		jwtToken.Office365CustomRestriction = parsedGAT.Office365CustomRestriction
-		logger.Debug("Set Office365 custom restriction - Office365CustomRestriction: %v", jwtToken.Office365CustomRestriction)
+		logger.Debug("Set Office365 custom restriction - Office365CustomRestriction Contains: %t", jwtToken.Office365CustomRestriction != nil)
 	} else if parsedGAT.DropboxCustomRestriction != nil {
 		jwtToken.DropboxCustomRestriction = parsedGAT.DropboxCustomRestriction
-		logger.Debug("Set Dropbox custom restriction - DropboxCustomRestriction: %v", jwtToken.DropboxCustomRestriction)
+		logger.Debug("Set Dropbox custom restriction - DropboxCustomRestriction Contains: %t", jwtToken.DropboxCustomRestriction != nil)
 	}
 
-	logger.Info("Setting device restriction data from GAT")
+	logger.Debug("Setting device restriction data from GAT")
 	jwtToken.DeviceRestrictionData.Enable = parsedGAT.DeviceRestrictionData.DeviceRestriction.Enable
 	jwtToken.DeviceRestrictionData.NetworkWhitelisting = parsedGAT.DeviceRestrictionData.DeviceRestriction.NetworkWhitelisting
 	jwtToken.DeviceRestrictionData.PolicyID = parsedGAT.DeviceRestrictionData.DeviceRestriction.PolicyID
@@ -237,5 +227,5 @@ func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.Pro
 	jwtToken.DeviceRestrictionData.WhitelistedMacAddresses = parsedGAT.DeviceRestrictionData.DeviceRestriction.WhitelistedMacAddresses
 
 	logger.Info("Token building completed successfully")
-	logger.Debug("Token building completed successfully - JWTToken: %v", jwtToken)
+	logger.Debug("Token building completed successfully - JWTToken Contains: %t", jwtToken != nil)
 }

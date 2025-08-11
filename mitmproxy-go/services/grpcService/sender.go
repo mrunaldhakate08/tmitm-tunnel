@@ -52,9 +52,7 @@ func EstablishGrpcConnection() {
 
 	err := connectGRPCClient(envConfig.RetrieveAuditConfig().AuditReceiverAddress)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to establish gRPC connection to audit receiver")
-		logger.Debug("gRPC connection establishment failed - Address: %s, Timeout: %d ms",
-			envConfig.RetrieveAuditConfig().AuditReceiverAddress, contextTimeout)
+		logger.Error("Failed to establish gRPC connection to audit receiver Address: %s - Error: %s", envConfig.RetrieveAuditConfig().AuditReceiverAddress, err)
 		panic(err)
 		return
 	}
@@ -75,12 +73,11 @@ func connectGRPCClient(address string) error {
 	logger.Debug("Creating gRPC dial context with timeout")
 	Conn, err = grpc.DialContext(dialCtx, address, grpc.WithInsecure(), grpc.WithBlock())
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to connect gRPC client to receiver")
-		logger.Debug("gRPC dial context failed - Address: %s, Timeout: %d ms, Error: %v", address, contextTimeout, err)
+		logger.Error("Failed to connect gRPC client to receiver Address: %s - Error: %s", address, err)
 		panic(err)
 	}
 
-	logger.Info("gRPC connection created successfully, initializing auditing client")
+	logger.Debug("gRPC connection created successfully, initializing auditing client")
 	auditingClient = pb.NewAuditingServiceClient(Conn)
 	logger.Info("Auditing service client initialized successfully")
 	logger.Debug("Auditing service client initialized - Address: %s", address)
@@ -96,7 +93,7 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 	defer cancel()
 	logger.Debug("gRPC communication context created successfully - Context: %v", ctx)
 
-	logger.Info("Converting audit details map for protobuf serialization")
+	logger.Debug("Converting audit details map for protobuf serialization")
 	// Convert the `auditData.Details` map to a map of strings for protobuf
 	details := make(map[string]string)
 	for key, value := range auditData.Details {
@@ -104,7 +101,7 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 	}
 	logger.Debug("Audit details converted - Details: %v", details)
 
-	logger.Info("Creating audit request for gRPC communication")
+	logger.Debug("Creating audit request for gRPC communication")
 	request := &pb.AuditRequest{
 		Service:     auditData.Service,
 		User:        auditData.User,
@@ -124,8 +121,7 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 	logger.Debug("Sending audit request via gRPC - Request: %v", request)
 	reply, err := auditingClient.Communicate(ctx, request)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to send audit request via gRPC")
-		logger.Debug("gRPC communication failed - AuditData: %v", auditData)
+		logger.Error("Failed to send audit request via gRPC - Error: %s", err)
 		return nil, err
 	}
 
@@ -139,12 +135,10 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 	logger.Debug("Audit preparation details - AccessToken: %v, AuditingContext: %v",
 		accessToken, auditingContext)
 
-	logger.Info("Marshaling restriction policy to JSON")
+	logger.Debug("Marshaling restriction policy to JSON - auditingContext.Policy: %v", auditingContext.Policy)
 	policy, err := json.Marshal(auditingContext.Policy)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to marshal restriction policy to JSON")
-		logger.Debug("Policy marshaling failed - AppAccessed: %s, CasbApp: %s, Policy: %v",
-			auditingContext.AppAccessed, auditingContext.CasbApp, auditingContext.Policy)
+		logger.Error("Failed to marshal restriction policy to JSON - auditingContext.Policy: %v - Error: %s", auditingContext.Policy, err)
 		return
 	}
 	logger.Debug("Restriction policy marshaled successfully - Policy : %s", policy)
@@ -166,13 +160,11 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 		Policy:      string(policy),
 		PolicyId:    auditingContext.PolicyId,
 	}
-	logger.Debug("Audit request schema created - AuditRequest: %v", auditRequest)
+	logger.Debug("Audit request schema created - Sending audit data via gRPC - AuditRequest: %v", auditRequest)
 
-	logger.Info("Sending audit data via gRPC")
 	_, err = sendAudit(auditRequest)
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to send audit message via gRPC")
-		logger.Debug("Audit sending failed - AuditRequest: %v", auditRequest)
+		logger.Error("Failed to send audit message via gRPC - Error: %s", err)
 		return
 	}
 
