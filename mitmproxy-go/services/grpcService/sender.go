@@ -2,11 +2,13 @@ package grpcService
 
 import (
 	"encoding/json"
+	"fmt"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	pb "mitmproxy-go/services/grpcService/messages"
 	"time"
+
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
 )
@@ -46,6 +48,8 @@ var Conn *grpc.ClientConn
 const contextTimeout = 10000 //timeout time in ms
 
 func EstablishGrpcConnection() {
+	fmt.Println("Connected Auditing Service: ", envConfig.RetrieveAuditConfig().AuditReceiverAddress)
+
 	logger.Info("Starting gRPC connection establishment")
 	logger.Debug("gRPC connection details - AuditReceiverAddress: %s, ContextTimeout: %d ms",
 		envConfig.RetrieveAuditConfig().AuditReceiverAddress, contextTimeout)
@@ -80,6 +84,7 @@ func connectGRPCClient(address string) error {
 	logger.Debug("gRPC connection created successfully, initializing auditing client")
 	auditingClient = pb.NewAuditingServiceClient(Conn)
 	logger.Info("Auditing service client initialized successfully")
+	fmt.Println("Auditing Server Connected Successfully")
 	logger.Debug("Auditing service client initialized - Address: %s", address)
 	return nil
 }
