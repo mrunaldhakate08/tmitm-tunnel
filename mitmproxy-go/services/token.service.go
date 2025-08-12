@@ -123,8 +123,7 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string) error {
 func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) (string, error) {
 	logger.SetRequestID(uuid)
 	logger.Info("Starting GAT retrieval from database")
-	logger.Debug("GAT retrieval details - JWTToken Contains: %t, UUID: %s, RCUID: %s",
-		jwtToken != nil, uuid, rcuid)
+	logger.Debug("GAT retrieval details - JWTToken Contains: %t", jwtToken != nil)
 
 	collectionName := fmt.Sprintf("%s%s", jwtToken.CasbApplication, Sessions)
 	logger.Debug("Using collection name for GAT retrieval - CollectionName: %s", collectionName)
@@ -196,28 +195,28 @@ func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.Pro
 	logger.Info("Starting token building process with GAT data")
 	logger.Debug("Token building process details - JWTToken Contains: %t, ParsedGAT Contains: %t", jwtToken != nil, parsedGAT != nil)
 
-	logger.Debug("Setting application configuration from GAT - AppConfig Contains: %t", parsedGAT.AppConfig != nil)
+	logger.Debug("Setting application configuration from GAT to JWTToken - AppConfig Contains: %t", parsedGAT.AppConfig != nil)
 	jwtToken.AppConfig = parsedGAT.AppConfig
 
-	logger.Debug("Setting restriction policies from GAT - RestrictionPolicies Contains: %t", parsedGAT.RestrictionPolicies != nil)
+	logger.Debug("Setting restriction policies from GAT to JWTToken - RestrictionPolicies Contains: %t", parsedGAT.RestrictionPolicies != nil)
 	jwtToken.RestrictionPolicies = parsedGAT.RestrictionPolicies
 
-	logger.Debug("Setting auditing configuration from GAT - Auditing: %t", parsedGAT.Auditing)
+	logger.Debug("Setting auditing configuration from GAT to JWTToken - Auditing: %t", parsedGAT.Auditing)
 	jwtToken.Auditing = parsedGAT.Auditing
 
-	logger.Debug("Setting custom restrictions from GAT")
+	logger.Debug("Setting custom restrictions from GAT to JWTToken")
 	if parsedGAT.AtlassianCustomRestriction != nil {
 		jwtToken.AtlassianCustomRestriction = parsedGAT.AtlassianCustomRestriction
-		logger.Debug("Set Atlassian custom restriction - AtlassianCustomRestriction Contains: %t", jwtToken.AtlassianCustomRestriction != nil)
+		logger.Debug("Set Atlassian custom restriction from GAT to JWTToken - AtlassianCustomRestriction Contains: %t", jwtToken.AtlassianCustomRestriction != nil)
 	} else if parsedGAT.Office365CustomRestriction != nil {
 		jwtToken.Office365CustomRestriction = parsedGAT.Office365CustomRestriction
-		logger.Debug("Set Office365 custom restriction - Office365CustomRestriction Contains: %t", jwtToken.Office365CustomRestriction != nil)
+		logger.Debug("Set Office365 custom restriction from GAT to JWTToken - Office365CustomRestriction Contains: %t", jwtToken.Office365CustomRestriction != nil)
 	} else if parsedGAT.DropboxCustomRestriction != nil {
 		jwtToken.DropboxCustomRestriction = parsedGAT.DropboxCustomRestriction
-		logger.Debug("Set Dropbox custom restriction - DropboxCustomRestriction Contains: %t", jwtToken.DropboxCustomRestriction != nil)
+		logger.Debug("Set Dropbox custom restriction from GAT to JWTToken - DropboxCustomRestriction Contains: %t", jwtToken.DropboxCustomRestriction != nil)
 	}
 
-	logger.Debug("Setting device restriction data from GAT")
+	logger.Debug("Setting device restriction data from GAT to JWTToken")
 	jwtToken.DeviceRestrictionData.Enable = parsedGAT.DeviceRestrictionData.DeviceRestriction.Enable
 	jwtToken.DeviceRestrictionData.NetworkWhitelisting = parsedGAT.DeviceRestrictionData.DeviceRestriction.NetworkWhitelisting
 	jwtToken.DeviceRestrictionData.PolicyID = parsedGAT.DeviceRestrictionData.DeviceRestriction.PolicyID
