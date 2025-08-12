@@ -55,20 +55,18 @@ func WebSocketRequestMiddlewareHandler(req *http.Request) bool {
 		logger.Debug("No mo-access-auth header found")
 		return true
 	} else {
-		logger.Debug("mo-access-auth header found - %s", req.Header.Get("mo-access-auth"))
+		logger.Debug("mo-access-auth header found")
 		
 		var encryptionMechanism string
 		casbApp := applicationDomainSelectorUtility.GetApplicationType(req.Host)
-		logger.Debug("Detected CASB application: %s", casbApp)
+		logger.Debug("Host: %s, Detected CASB application: %s", req.Host, casbApp)
 		
 		switch casbApp {
 		case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
 			encryptionMechanism = envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt
-			logger.Debug("Office365 application detected - Using DynamicRotEncrypt mechanism")
 			break
 		default:
 			encryptionMechanism = envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor
-			logger.Debug("Default application detected - Using XOR encryption mechanism")
 		}
 
 		logger.Debug("Selected %s encryption mechanism for application - %s", encryptionMechanism, casbApp)
