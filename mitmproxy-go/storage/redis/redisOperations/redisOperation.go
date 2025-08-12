@@ -11,7 +11,7 @@ import (
 )
 
 // Sliding TTL duration
-const slidingTTL = 24 * time.Hour
+const slidingTTL = 15 * time.Minute
 
 var (
 	uuid  = envConfig.RetrieveServerConfig().ServerLoggerConstant
