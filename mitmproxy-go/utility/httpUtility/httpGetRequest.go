@@ -15,7 +15,7 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 	logger.Debug("GET request details - URL: %s, Query: %+v, Headers: %+v", urlStr, query, headers)
 	
 	if urlStr == "" {
-		logger.Debug("URL is empty - cannot proceed with GET request")
+		logger.Error("URL is empty - cannot proceed with GET request")
 		return nil, fmt.Errorf("URL is empty")
 	}
 
@@ -44,11 +44,10 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 	logger.Debug("Creating HTTP GET request")
 	apiReq, err := http.NewRequest("GET", fullURL, nil)
 	if err != nil {
-		logger.Debug("Failed to create HTTP GET request for URL: %s", urlStr)
-		logger.ErrorWithErr(err, "Failed to create HTTP GET request for URL: %s", urlStr)
+		logger.Error("Failed to create HTTP GET request for URL: %s - Error: %s", urlStr, err)
 		return nil, fmt.Errorf("error creating request: %v", err)
 	}
-	logger.Debug("HTTP GET request created successfully")
+	logger.Debug("HTTP GET request created successfully - Request: %v", apiReq)
 
 	// Set headers
 	logger.Debug("Setting request headers %+v", headers)
@@ -58,12 +57,10 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 	}
 
 	// Perform the request
-	logger.Info("Executing HTTP GET request")
 	logger.Debug("Making HTTP GET request to: %s", fullURL)
 	apiResp, err := client.Do(apiReq)
 	if err != nil {
-		logger.Debug("Failed to execute HTTP GET request to URL: %s", urlStr)
-		logger.ErrorWithErr(err, "Failed to execute HTTP GET request to URL: %s", urlStr)
+		logger.Error("Failed to execute HTTP GET request to URL: %s - Error: %s", urlStr, err)
 		return nil, fmt.Errorf("error making GET request: %v", err)
 	}
 	defer apiResp.Body.Close()
@@ -72,11 +69,10 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 	logger.Debug("Response details - Status: %s, StatusCode: %d, Response headers: %+v", apiResp.Status, apiResp.StatusCode, apiResp.Header)
 
 	// Read the response body
-	logger.Debug("Reading response body- %+v", apiResp.Body)
+	logger.Debug("Reading response body")
 	apiRespBody, err := io.ReadAll(apiResp.Body)
 	if err != nil {
-		logger.Debug("Failed to read response body for URL: %s", urlStr)
-		logger.ErrorWithErr(err, "Failed to read response body for URL: %s", urlStr)
+		logger.Error("Failed to read response body for URL: %s - Error: %s", urlStr, err)
 		return nil, fmt.Errorf("error reading response body: %v", err)
 	}
 	

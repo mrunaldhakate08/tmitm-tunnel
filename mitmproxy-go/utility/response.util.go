@@ -28,54 +28,48 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 	switch contentEncoding {
 	case "br":
 		logger.Info("Using Brotli decompression")
-		logger.Debug("Response body: %s", string(flow.Response.Body))
+		logger.Debug("Response body contains: %t", string(flow.Response.Body) != "")
 
 		reader := cbrotli.NewReader(bytes.NewReader(flow.Response.Body))
 		defer reader.Close()
 		responseBytes, err := io.ReadAll(reader)
 		if err != nil {
-			logger.Debug("Brotli decompression failed for URL: %s", flow.Request.URL.String())
-			logger.ErrorWithErr(err, "Brotli decompression failed for URL: %s", flow.Request.URL.String())
+			logger.Error("Brotli decompression failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
 			return nil, err
 		}
-		logger.Debug("Brotli decompression successful - Original size: %d bytes, Decompressed size: %d bytes", 
-			len(flow.Response.Body), len(responseBytes))
+		logger.Debug("Brotli decompression successful - Decompressed Response Body Contains: %t", responseBytes != nil)
 		logger.Info("Response body decoded successfully using Brotli")
 		return responseBytes, nil
 		
 	case "gzip", "deflate":
 		logger.Info("Using Gzip/Deflate decompression")
-		logger.Debug("Response body: %s", string(flow.Response.Body))
+		logger.Debug("Response body contains: %t", string(flow.Response.Body) != "")
 
 		reader, err := gzip.NewReader(bytes.NewReader(flow.Response.Body))
 		if err != nil {
-			logger.Debug("Gzip/Deflate reader creation failed for URL: %s", flow.Request.URL.String())
-			logger.ErrorWithErr(err, "Gzip/Deflate reader creation failed for URL: %s", flow.Request.URL.String())
+			logger.Error("Gzip/Deflate reader creation failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
 			return nil, err
 		}
 		defer reader.Close()
 		responseBytes, err := io.ReadAll(reader)
 		if err != nil {
-			logger.Debug("Gzip/Deflate decompression failed for URL: %s", flow.Request.URL.String())
-			logger.ErrorWithErr(err, "Gzip/Deflate decompression failed for URL: %s", flow.Request.URL.String())
+			logger.Error("Gzip/Deflate decompression failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
 			return nil, err
 		}
-		logger.Debug("Gzip/Deflate decompression successful - Original size: %d bytes, Decompressed size: %d bytes", 
-			len(flow.Response.Body), len(responseBytes))
+		logger.Debug("Gzip/Deflate decompression successful - Decompressed Response Body Contains: %t", responseBytes != nil)
 		logger.Info("Response body decoded successfully using Gzip/Deflate")
 		return responseBytes, nil
 
 	default:
 		logger.Info("No compression detected - Reading raw response body")
-		logger.Debug("Response body: %s", string(flow.Response.Body))
+		logger.Debug("Response body contains: %t", string(flow.Response.Body) != "")
 
 		responseBytes, err := io.ReadAll(bytes.NewReader(flow.Response.Body))
 		if err != nil {
-			logger.Debug("Raw response body reading failed for URL: %s", flow.Request.URL.String())
-			logger.ErrorWithErr(err, "Raw response body reading failed for URL: %s", flow.Request.URL.String())
+			logger.Error("Raw response body reading failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
 			return nil, err
 		}
-		logger.Debug("Raw response body read successfully - Response body: %s", string(responseBytes))
+		logger.Debug("Raw response body read successfully - Response body contains: %t", string(responseBytes) != "")
 		logger.Info("Response body decoded successfully (no compression)")
 		return responseBytes, nil
 	}
@@ -85,36 +79,35 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 	logger.SetRequestID(uuid)
 	
 	logger.Info("Starting response body re-encoding")
-	logger.Debug("Re-encoding details - URL: %s, Content-Encoding: %s, Response size: %d bytes", 
+	logger.Debug("Re-encoding details - URL: %s, Content-Encoding: %s, Response Body Contains: %t", 
 		flow.Request.URL.String(), 
 		headerInfo.ContentEncoding, 
-		len(responseBytes))
+		responseBytes != nil)
 	
 	contentEncoding := headerInfo.ContentEncoding
 
+	logger.Debug("Processing content encoding: %s", contentEncoding)
 	switch contentEncoding {
 	case "br", "gzip", "deflate":
 		logger.Info("Using Brotli encoding for response body")
-		logger.Debug("Response body: %s", string(responseBytes))
+		logger.Debug("Response body contains: %t", string(responseBytes) != "")
 
 		encodedBytes, err := cbrotli.Encode(responseBytes, cbrotli.WriterOptions{})
 		if err != nil {
-			logger.Debug("Brotli encoding failed for URL: %s", flow.Request.URL.String())
-			logger.ErrorWithErr(err, "Brotli encoding failed for URL: %s", flow.Request.URL.String())
+			logger.Error("Brotli encoding failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
 			return
 		}
 		flow.Response.Header.Set("Content-Encoding", "br")
-		logger.Debug("Brotli encoding successful - Original size: %d bytes, Encoded size: %d bytes", 
-			len(responseBytes), len(encodedBytes))
+		logger.Debug("Brotli encoding successful - Encoded Response Body Contains: %t", encodedBytes != nil)
 		
-		logger.Debug("Updating response body - Response body: %s, Content-Encoding: %s", string(encodedBytes), headerInfo.ContentEncoding)
+		logger.Debug("Updating response body - Encoded Response Body Contains: %t, Content-Encoding: %s", encodedBytes != nil, headerInfo.ContentEncoding)
 		UpdateResponseBody(flow, encodedBytes, headerInfo.ContentLength, uuid, rcuid)
 		logger.Info("Response body re-encoded successfully using Brotli")
 		
 	default:
 		logger.Info("No encoding required - Using raw response bytes")
 
-		logger.Debug("Updating response body - Response body: %s, Content-Encoding: %s", string(responseBytes), headerInfo.ContentEncoding)
+		logger.Debug("Updating response body - Response body contains: %t, Content-Encoding: %s", responseBytes != nil, headerInfo.ContentEncoding)
 		UpdateResponseBody(flow, responseBytes, headerInfo.ContentLength, uuid, rcuid)
 		logger.Info("Response body updated successfully (no encoding)")
 	}
@@ -123,8 +116,8 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 func UpdateResponseBody(flow *proxy.Flow, encodedBytes []byte, contentLength *int64, uuid string, rcuid string) {
 	logger.SetRequestID(uuid)
 	logger.Info("Updating response body")
-	logger.Debug("Updating response body - URL: %s, New body: %s",
-		flow.Request.URL.String(), string(encodedBytes))
+	logger.Debug("Updating response body - URL: %s, New body contains: %t",
+		flow.Request.URL.String(), encodedBytes != nil)
 	
 	flow.Response.Body = encodedBytes
 	*contentLength = int64(len(encodedBytes))

@@ -20,7 +20,7 @@ func GetWorkingDirectory() string {
 	logger.Info("Getting working directory")
 	cwd, err := os.Getwd()
 	if err != nil {
-		logger.ErrorWithErr(err, "Failed to get working directory")
+		logger.Error("Failed to get working directory - Error: %s", err)
 		panic(err)
 	}
 
@@ -70,7 +70,7 @@ func GetClientIp(flow *proxy.Flow) string {
 
 func ParseCookieString(cookieString string) map[string]string {
 	logger.Info("Parsing cookie string")
-	logger.Debug("Cookie string: %s", cookieString)
+	logger.Debug("Cookie string contains: %t", cookieString != "")
 
 	cookieMap := make(map[string]string)
 	cookies := strings.Split(cookieString, "; ")
@@ -80,46 +80,45 @@ func ParseCookieString(cookieString string) map[string]string {
 		return nil
 	}
 
-	logger.Debug("Found cookie pairs: %+v", cookies)
+	logger.Debug("Found cookie pairs: %+v", cookies != nil)
 	
 	for i, cookiePair := range cookies {
 		cookieParts := strings.SplitN(cookiePair, "=", 2)
 		if len(cookieParts) != 2 {
-			logger.Debug("Invalid cookie pair %d: %s", i+1, cookiePair)
+			logger.Debug("Invalid cookie pair %d: %s", i+1, cookiePair != "")
 			continue
 		}
 		
 		key := cookieParts[0]
 		value, err := url.QueryUnescape(cookieParts[1])
 		if err != nil {
-			logger.Debug("Failed to unescape cookie value for key: %s", key)
-			logger.ErrorWithErr(err, "Failed to unescape cookie value for key: %s", key)
+			logger.Error("Failed to unescape cookie value for key: %s - Error: %s", key, err)
 			panic(err) // Handle errors appropriately
 		}
 		cookieMap[key] = value
-		logger.Debug("Parsed cookie - Key: %s, Value: %s", key, value)
+		logger.Debug("Parsed cookie - Key: %s, Value Contains: %t", key, value != "")
 	}
 
-	logger.Debug("Cookie parsing completed - Total cookies: %+v", cookieMap)
+	logger.Debug("Cookie parsing completed - Total cookies: %+v", cookieMap != nil)
 	logger.Info("Cookie parsing completed successfully")
 	return cookieMap
 }
 
 func BuildCookieString(cookieMap map[string]string) string {
 	logger.Info("Building cookie string from map")
-	logger.Debug("Cookie map: %+v", cookieMap)
+	logger.Debug("Cookie map contains: %t", cookieMap != nil)
 	
 	cookiePairs := make([]string, 0, len(cookieMap))
 	for key, value := range cookieMap {
 		encodedValue := url.QueryEscape(value)
 		cookiePair := fmt.Sprintf("%s=%s", key, encodedValue)
 		cookiePairs = append(cookiePairs, cookiePair)
-		logger.Debug("Built cookie pair - Key: %s, Encoded Value: %s", key, encodedValue)
+		logger.Debug("Built cookie pair - Key: %s, Encoded Value Contains: %t", key, encodedValue != "")
 	}
 	
 	result := strings.Join(cookiePairs, "; ")
 	logger.Info("Cookie string built successfully")
-	logger.Debug("Cookie string: %s", result)
+	logger.Debug("Cookie string contains: %t", result != "")
 	return result
 }
 
@@ -129,8 +128,7 @@ func ConvertStringToObjectId(objectId string) primitive.ObjectID {
 	
 	objectID, err := primitive.ObjectIDFromHex(objectId)
 	if err != nil {
-		logger.Debug("Failed to convert string to ObjectID: %s", objectId)
-		logger.ErrorWithErr(err, "Failed to convert string to ObjectID: %s", objectId)
+		logger.Error("Failed to convert string to ObjectID: %s - Error: %s", objectId, err)
 		return primitive.ObjectID{}
 	}
 	
@@ -148,8 +146,7 @@ func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid strin
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
-		logger.Debug("Failed to parse query string: %s", encodedStr)
-		logger.ErrorWithErr(err, "Failed to parse query string: %s", encodedStr)
+		logger.Error("Failed to parse query string: %s - Error: %s", encodedStr, err)
 		return "", false
 	}
 
@@ -180,8 +177,7 @@ func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, b
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
-		logger.Debug("Failed to parse query string: %s", encodedStr)
-		logger.ErrorWithErr(err, "Failed to parse query string: %s", encodedStr)
+		logger.Error("Failed to parse query string: %s - Error: %s", encodedStr, err)
 		return "", false
 	}
 
@@ -205,8 +201,7 @@ func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusP
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
-		logger.Debug("Failed to marshal BSON data to bytes: %+v", data)
-		logger.ErrorWithErr(err, "Failed to marshal BSON data to bytes")
+		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
 		fmt.Println(err)
 	}
 
@@ -214,11 +209,11 @@ func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusP
 	var documentStruct *dbModels.ShopifyNonPlusProxy
 	err = bson.Unmarshal(bytes, &documentStruct)
 	if err != nil {
-		logger.Debug("Failed to unmarshal bytes to ShopifyNonPlusProxy struct: %+v", data)
-		logger.ErrorWithErr(err, "Failed to unmarshal bytes to ShopifyNonPlusProxy struct")
+		logger.Error("Failed to unmarshal bytes to ShopifyNonPlusProxy struct: %+v - Error: %s", data, err)
 	}
 
 	logger.Info("ShopifyNonPlusProxy struct conversion completed successfully")
+	logger.Debug("ShopifyNonPlusProxy struct: %+v", documentStruct)
 	return documentStruct
 }
 
@@ -229,8 +224,7 @@ func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
-		logger.Debug("Failed to marshal BSON data to bytes: %+v", data)
-		logger.ErrorWithErr(err, "Failed to marshal BSON data to bytes")
+		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
 		fmt.Println(err)
 	}
 
@@ -238,8 +232,7 @@ func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
 	var documentStruct dbModels.Customer
 	err = bson.Unmarshal(bytes, &documentStruct)
 	if err != nil {
-		logger.Debug("Failed to unmarshal bytes to Customer struct: %+v", data)
-		logger.ErrorWithErr(err, "Failed to unmarshal bytes to Customer struct")
+		logger.Error("Failed to unmarshal bytes to Customer struct: %+v - Error: %s", data, err)
 	}
 
 	logger.Debug("Customer struct: %+v", documentStruct)
@@ -253,8 +246,7 @@ func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGro
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
-		logger.Debug("Failed to marshal BSON data to bytes: %+v", data)
-		logger.ErrorWithErr(err, "Failed to marshal BSON data to bytes")
+		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
 		fmt.Println(err)
 	}
 
@@ -262,8 +254,7 @@ func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGro
 	var documentStruct dbModels.ShopifyNonPlusGroup
 	err = bson.Unmarshal(bytes, &documentStruct)
 	if err != nil {
-		logger.Debug("Failed to unmarshal bytes to ShopifyNonPlusGroup struct: %+v", bytes)
-		logger.ErrorWithErr(err, "Failed to unmarshal bytes to ShopifyNonPlusGroup struct")
+		logger.Error("Failed to unmarshal bytes to ShopifyNonPlusGroup struct: %+v - Error: %s", bytes, err)
 	}
 
 	logger.Debug("ShopifyNonPlusGroup struct: %+v", documentStruct)
@@ -275,8 +266,8 @@ func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap ma
 	logger.SetRequestID(uuid)
 	
 	logger.Info("Starting template context value replacement")
-	logger.Debug("Template replacement details - Template length: %d, Context entries: %d", 
-		len(templateString), len(errContextMap))
+	logger.Debug("Template replacement details - Template String: %s, Context entries: %d", 
+		templateString, errContextMap)
 	
 	// Replacing substrings
 	for key, value := range errContextMap {
@@ -284,7 +275,7 @@ func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap ma
 		templateString = strings.ReplaceAll(templateString, key, value)
 	}
 	
-	logger.Debug("Template context replacement completed - Final length: %d", len(templateString))
+	logger.Debug("Template context replacement completed - Final Template String: %s", templateString)
 	logger.Info("Template context replacement completed successfully")
 	return templateString
 }
@@ -320,15 +311,14 @@ func ReadFileAsString(filePath string) (string, error) {
 	// Read the entire file content
 	data, err := os.ReadFile(filePath)
 	if err != nil {
-		logger.Debug("Failed to read file: %s", filePath)
-		logger.ErrorWithErr(err, "Failed to read file: %s", filePath)
+		logger.Error("Failed to read file: %s - Error: %s", filePath, err)
 		return "", err
 	}
 
 	// Convert the byte slice to a string and return
 	result := string(data)
 	logger.Info("File read successfully")
-	logger.Debug("File size: %d bytes", len(result))
+	logger.Debug("File Content: %s", result)
 	return result, nil
 }
 

@@ -23,11 +23,10 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 	logger.Debug("Creating HTTP POST request")
 	apiReq, err := http.NewRequest("POST", url, bytes.NewBuffer(payload))
 	if err != nil {
-		logger.Debug("Failed to create HTTP POST request for URL: %s", url)
-		logger.ErrorWithErr(err, "Failed to create HTTP POST request for URL: %s", url)
+		logger.Error("Failed to create HTTP POST request for URL: %s - Error: %s", url, err)
 		return nil
 	}
-	logger.Debug("HTTP POST request created successfully")
+	logger.Debug("HTTP POST request created successfully - Request: %v", apiReq)
 
 	logger.Debug("Setting request headers %+v", headers)
 	for header, value := range headers {
@@ -37,13 +36,11 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 		logger.Debug("Set header - Name: %s, Value: %s", headerName, headerValue)
 	}
 
-	logger.Info("Executing HTTP POST request")
 	logger.Debug("Making HTTP POST request to: %s, Payload: %s, Headers: %+v", url, string(payload), headers)
 	
 	apiResp, err := client.Do(apiReq)
 	if err != nil {
-		logger.Debug("Failed to execute HTTP POST request to URL: %s", url)
-		logger.ErrorWithErr(err, "Failed to execute HTTP POST request to URL: %s", url)
+		logger.Error("Failed to execute HTTP POST request to URL: %s - Error: %s", url, err)
 		return nil
 	}
 
@@ -53,11 +50,10 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 	logger.Debug("Response details - Status: %s, StatusCode: %d, Response headers: %+v", apiResp.Status, apiResp.StatusCode, apiResp.Header)
 
 	// Read the response apiRespBody
-	logger.Debug("Reading response body- %+v", apiResp.Body)
+	logger.Debug("Reading response body")
 	apiRespBody, err := ioutil.ReadAll(apiResp.Body)
 	if err != nil {
-		logger.Debug("Failed to read response body for URL: %s", url)
-		logger.ErrorWithErr(err, "Failed to read response body for URL: %s", url)
+		logger.Error("Failed to read response body for URL: %s - Error: %s", url, err)
 		return nil
 	}
 	
