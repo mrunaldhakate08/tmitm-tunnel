@@ -51,9 +51,10 @@ var contentTypeMappings = []ContentTypeMapping{
 
 // getContentTypeMapping finds the appropriate mapping based on Accept header
 func getContentTypeMapping(acceptHeader string, isXHR bool) ContentTypeMapping {
-	// If it's an XHR request or explicitly expects JSON, return JSON mapping
+	logger.Info("Getting content type mapping")
+	logger.Debug("Accept header: %s, IsXHR: %t", acceptHeader, isXHR)
 	if isXHR || strings.Contains(acceptHeader, "application/json") {
-		logger.Debug("XHR request or JSON accept header detected - Using JSON mapping")
+		logger.Debug("XHR request or JSON accept header detected - Using JSON mapping - %+v", contentTypeMappings[0])
 		return contentTypeMappings[0] // JSON mapping
 	}
 
@@ -66,7 +67,8 @@ func getContentTypeMapping(acceptHeader string, isXHR bool) ContentTypeMapping {
 	}
 
 	// Default to HTML mapping
-	logger.Debug("No specific content type pattern found - Using default HTML mapping")
+	logger.Info("No specific content type pattern found - Using default HTML mapping")
+	logger.Debug("Default HTML mapping - %+v", contentTypeMappings[3])
 	return contentTypeMappings[3]
 }
 
@@ -101,13 +103,12 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 		logger.Debug("Loading template from path: %s", templatePath)
 		data, err := ioutil.ReadFile(templatePath)
 		if err != nil {
-			logger.Debug("Failed to load error template from path: %s", templatePath)
-			logger.ErrorWithErr(err, "Error occurred while loading error template from path: %s", templatePath)
+			logger.Error("Failed to load error template from path - Error: %v", err)
 			return
 		}
 
 		bodyContent = string(data)
-		logger.Debug("Template loaded successfully - BodyContent: %s", bodyContent)
+		logger.Debug("Template loaded successfully - BodyContent: %s", bodyContent )
 		
 		bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap, uuid, rcuid)
 		logger.Debug("Template context values replaced successfully - BodyContent: %s", bodyContent)
@@ -121,8 +122,7 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 			statusCode = parsedStatusCode
 			logger.Debug("Using custom status code: %d", statusCode)
 		} else {
-			logger.ErrorWithErr(err, "Error occurred while parsing custom status code: %s", statusCodeStr)
-			logger.Debug("Failed to parse custom status code '%s' - Using default: %d", statusCodeStr, statusCode)
+			logger.Error("Error occurred while parsing custom status code: %s - Error: %v", statusCodeStr, err)
 		}
 	} else {
 		logger.Debug("No custom error code found - Using default status code: %d", statusCode)
@@ -139,6 +139,6 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 
 	flow.Response = &response
 
-	logger.Debug("Application restricted response sent successfully - Response: %+v", flow.Response)
+	logger.Debug("Application restricted response sent successfully - Response Contains: %t", flow.Response != nil)
 	logger.Info("Application restricted response sent successfully")
 }
