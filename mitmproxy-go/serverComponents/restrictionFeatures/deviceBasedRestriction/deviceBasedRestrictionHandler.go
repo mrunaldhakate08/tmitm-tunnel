@@ -11,11 +11,18 @@ import (
 
 func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken) (bool, *restrictionStructures.RestrictionTemplate) {
 	deviceRestrictionData := parsedJwtToken.DeviceRestrictionData
+
+	// if Ip Whitelisting is enabled, check if the client IP is whitelisted
+	// and MAC address is not required for verification
+	if deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow)) {
+		return true, nil
+	}
+
 	macAddressEncrypted := flow.Request.Header.Get("Macaddress")
 	macAddress, err := cipher_suite.DecryptXOR(macAddressEncrypted, envConfig.RetrieveAuthConfig().DeviceRestrictionEncryptionKey)
 	if err != nil {
 		return false, &restrictionStructures.RestrictionTemplate{
-			RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
+			RestrictionTemplateFile: restrictionStructures.DeviceRestrictionAgentNotFoundCasbTemplate,
 			RestrictionContext:      nil,
 			BodyInjection:           nil,
 			IsBodyInjection:         false,
