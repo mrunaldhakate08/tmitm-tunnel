@@ -57,7 +57,7 @@ func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, err
 	logger.Debug("Reading response body from geolocation API")
 	body, err := ioutil.ReadAll(response.Body)
 	if err != nil {
-		logger.Error("Failed to read response body from geolocation API - ResponseBody: %s, Error: %v", response.Body, err)
+		logger.Error("Failed to read response body from geolocation API - Error: %v", err)
 		return nil, err
 	}
 	logger.Debug("Response body read successfully - Body: %s", string(body))

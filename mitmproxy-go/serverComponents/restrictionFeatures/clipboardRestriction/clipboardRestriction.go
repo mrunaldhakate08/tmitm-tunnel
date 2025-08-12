@@ -13,7 +13,7 @@ import (
 func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, uuid string, rcuid string) []byte {
 	logger.SetRequestID(uuid)
 	logger.Info("Starting clipboard restriction script injection")
-	logger.Debug("Clipboard injection details - PolicyConfig: %+v, URL: %s, Response: %+v", policy.Config, flow.Request.URL.String(), flow.Response)
+	logger.Debug("Clipboard injection details - PolicyConfig: %+v, URL: %s, Custom Parameters Contains: %t", policy.Config, flow.Request.URL.String(), flow.Response.CustomParameters != nil)
 
 	logger.Debug("Extracting script nonce from response")
 	scriptNonce, exists := flow.Response.CustomParameters["nonce"]
@@ -22,7 +22,7 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 		scriptNonce = ""
 		flow.Response.CustomParameters["nonce"] = scriptNonce
 	}
-	logger.Debug("Script nonce determined - Nonce: %s", scriptNonce)
+	logger.Debug("Script nonce determined - Nonce Contains: %t", scriptNonce != "")
 
 	var clipboardRestrictionScript strings.Builder
 	var clipboardScript strings.Builder
@@ -39,7 +39,7 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 		logger.Error("Error reading base clipboard script file base script path - Path: %s, Error: %v", baseScriptPath, err)
 		return nil
 	}
-	logger.Debug("Base script content loaded - Content: %s", baseScriptContent)
+	logger.Debug("Base script content loaded - Content Contains: %t", baseScriptContent != "")
 
 	logger.Debug("Adding base script to clipboard script")
 	clipboardRestrictionScript.WriteString(fmt.Sprintf(
@@ -63,10 +63,10 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 
 		scriptContent, err := utility.ReadFileAsString(scriptPath)
 		if err != nil {
-			logger.Error("Error reading restriction script file : %s, Path: %s, Error: %v", scriptPath, err)
+			logger.Error("Error reading restriction script file - Path: %s, Error: %v", scriptPath, err)
 			return
 		}
-		logger.Debug("Script content loaded - Content: %s", scriptContent)
+		logger.Debug("Script content loaded - Content Contains: %t", scriptContent != "")
 
 		logger.Debug("Adding inline script to clipboard script")
 		clipboardRestrictionScript.WriteString(fmt.Sprintf(
@@ -109,6 +109,6 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 	clipboardScript.WriteString("<body")
 
 	logger.Info("Clipboard restriction script injection completed")
-	logger.Debug("Final injection script - Script: %s", clipboardScript.String())
+	logger.Debug("Final injection script - Script Contains: %t", clipboardScript.String() != "")
 	return []byte(clipboardScript.String())
 }

@@ -138,7 +138,7 @@ var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, strin
 			logger.Debug("Decoding response body - HeaderInfo: %+v", headerInfo)
 			bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 			if err != nil {
-				logger.Debug("Error decoding response body - Error: %s", err)
+				logger.Error("Error decoding response body - Error: %s", err)
 				return true
 			}
 			findBytes := `MaMJ1GhpPwfyTjxpscB6tIBL02xKWhDWXPQVUSJFzypTZuQzTTRE23MT+k2GRm1n`
@@ -160,10 +160,10 @@ var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, strin
 			logger.Debug("Decoding response body - HeaderInfo: %+v", headerInfo)
 			bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 			if err != nil {
-				logger.Debug("Error decoding response body - Error: %s", err)
+				logger.Error("Error decoding response body - Error: %s", err)
 				return true
 			}
-			logger.Debug("Decoded response body - BodyBytes: %s", string(bodyBytes))
+			logger.Debug("Decoded response body - BodyBytes Contains: %t", string(bodyBytes) != "")
 			pdfRegex := regexp.MustCompile(`convertToPdf\s*:\s*function\s*\([\s\S]*?\)\s*\{[\s\S]*?f\.save\(SVGToCanvas\.docData\.getRawDocName\(SVGToCanvas\.docData\.docInfo\)\+\"\.pdf\"\)\}`)
 			pdfContent := pdfRegex.FindString(string(bodyBytes))
 			pdfContentReplacement := `convertToPdf: function(t,s,c,l,e) {
@@ -186,7 +186,7 @@ var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, strin
 				logger.Debug("Replacing pdf content - PdfContent: %s, PdfContentReplacement: %s", pdfContent, pdfContentReplacement)
 				bodyBytes = []byte(strings.ReplaceAll(string(bodyBytes), pdfContent, pdfContentReplacement))
 			}
-			logger.Debug("Re-encoding response body - BodyBytes: %s", string(bodyBytes))
+			logger.Debug("Re-encoding response body - BodyBytes Contains: %t", string(bodyBytes) != "")
 			imagesRegex := regexp.MustCompile(`convertSvgToCanvas\s*:\s*function\s*\([\s\S]*?\)\s*\{[\s\S]*?SVGToCanvas\.toDATAURL\.createSVGDataUrl\([^\)]*\)\}`)
 			imageContent := imagesRegex.FindString(string(bodyBytes))
 
@@ -211,7 +211,7 @@ var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, strin
 				logger.Debug("Replacing image content - ImageContent: %s, ImageReplacementContent: %s", imageContent, imageReplacementContent)
 				bodyBytes = []byte(strings.ReplaceAll(string(bodyBytes), imageContent, imageReplacementContent))
 			}
-			logger.Debug("Re-encoding response body - BodyBytes: %s", string(bodyBytes))
+			logger.Debug("Re-encoding response body - BodyBytes Contains: %t", string(bodyBytes) != "")
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Debug("Updating content length - ContentLength: %d", headerInfo.ContentLength)	
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)

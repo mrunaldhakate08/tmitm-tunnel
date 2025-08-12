@@ -12,7 +12,7 @@ import (
 
 func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken) (bool, *restrictionStructures.RestrictionTemplate) {
 	logger.Info("Starting device verification handler")
-	logger.Debug("Device verification details - URL: %s, Headers: %+v, ParsedJwtToken: %+v", flow.Request.URL.String(), flow.Request.Header, parsedJwtToken)
+	logger.Debug("Device verification details - URL: %s, Headers: %+v, ParsedJwtToken Contains: %+v", flow.Request.URL.String(), flow.Request.Header, parsedJwtToken != nil)
 
 	deviceRestrictionData := parsedJwtToken.DeviceRestrictionData
 	logger.Debug("Device restriction data retrieved from parsed JWT token - DeviceRestrictionData %+v", deviceRestrictionData)
