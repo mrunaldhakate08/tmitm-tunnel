@@ -12,7 +12,7 @@ const allowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 // pad adds padding to the plaintext
 func pad(src string, blockSize int) []byte {
 	logger.Info("Starting padding operation")
-	logger.Debug("Starting padding operation - Source: %s, BlockSize: %d", src, blockSize)
+	logger.Debug("Starting padding operation - Source Contains: %t, BlockSize: %d", src != "", blockSize)
 
 	padding := blockSize - len(src)%blockSize
 	logger.Debug("Calculated padding - Padding: %d", padding)
@@ -21,7 +21,6 @@ func pad(src string, blockSize int) []byte {
 	result := append([]byte(src), padtext...)
 
 	logger.Info("Padding operation completed")
-	logger.Debug("Padding operation completed - Padding Result: %s", string(result))
 
 	return result
 }
@@ -29,7 +28,7 @@ func pad(src string, blockSize int) []byte {
 // unpad removes padding from the plaintext
 func unpad(src string) string {
 	logger.Info("Starting unpadding operation")
-	logger.Debug("Starting unpadding operation - src: %s", src)
+	logger.Debug("Starting unpadding operation - src Contains: %t", src != "")
 
 	length := len(src)
 	unpadding := int(src[length-1])
@@ -38,14 +37,13 @@ func unpad(src string) string {
 
 	result := src[:(length - unpadding)]
 	logger.Info("Unpadding operation completed")
-	logger.Debug("Unpadding operation completed - Unpadding Result: %s", string(result))
 
 	return result
 }
 
 func xor(data []byte, key string) []byte {
 	logger.Info("Starting XOR operation")
-	logger.Debug("Starting XOR operation - Data: %s, Key Contains: %v", string(data), key != "")
+	logger.Debug("Starting XOR operation - Data Contains: %t, Key Contains: %v", string(data) != "", key != "")
 
 	keyLen := len(key)
 	output := make([]byte, len(data))
@@ -55,7 +53,6 @@ func xor(data []byte, key string) []byte {
 	}
 
 	logger.Info("XOR operation completed")
-	logger.Debug("XOR operation completed - input: %s, output: %s", string(data), string(output))
 	return output
 }
 
@@ -84,6 +81,5 @@ func deriveKey(browserID string) ([]int, error) {
 		}
 	}
 	logger.Info("Key derivation completed")
-	logger.Debug("Key derivation completed - Key Contains: %v", key != nil)
 	return key, nil
 }

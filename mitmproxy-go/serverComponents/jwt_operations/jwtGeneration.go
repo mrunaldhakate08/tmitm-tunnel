@@ -34,18 +34,18 @@ func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName 
 	// Get Response Bytes of API Request
 	logger.Debug("Sending API request for JWT generation")
 	apiRespBody := httpUtility.PostRequest("https://"+envConfig.RetrieveMoApiConfig().HostNameRP+"/internal/api/generate-access-jwt", payload, apiHeaders)
-	logger.Debug("API response received - Response: %s", string(apiRespBody))
+	logger.Debug("API response received - Response Contains: %t", string(apiRespBody) != "")
 
 	// Decoding API response body
 	logger.Debug("Starting API response JSON unmarshaling")
 	err := json.Unmarshal(apiRespBody, &apiResponseJson)
 	if err != nil {
-		logger.Error("Failed to unmarshal JWT generation API response, Response: %s, Error: %v", string(apiRespBody), err)
+		logger.Error("Failed to unmarshal JWT generation API response, Response Contains: %t, Error: %v", string(apiRespBody) != "", err)
 		return ""
 	}
 
 	logger.Info("JWT access token generated successfully")
-	logger.Debug("JWT generation completed - JWT Token: %s", apiResponseJson.Data.JwtToken)
+	logger.Debug("JWT generation completed - JWT Token Contains: %t", apiResponseJson.Data.JwtToken != "")
 
 	return apiResponseJson.Data.JwtToken
 }

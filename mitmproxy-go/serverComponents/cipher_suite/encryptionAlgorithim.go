@@ -11,7 +11,7 @@ import (
 
 func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 	logger.Info("Starting AES encryption")
-	logger.Debug("Starting AES encryption - Key Contains: %v, Plaintext: %s, IV Contains: %v", key != nil, plaintext, iv != nil)
+	logger.Debug("Starting AES encryption - Key Contains: %v, Plaintext Contains: %t, IV Contains: %v", key != nil, plaintext != "", iv != nil)
 
 	logger.Info("Creating AES cipher block")
 	block, err := aes.NewCipher(key)
@@ -27,39 +27,35 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 
 	logger.Debug("Padding plaintext for encryption")
 	paddedText := pad(plaintext, block.BlockSize())
-	logger.Debug("Padding completed - PaddedText: %s", string(paddedText))
+	logger.Debug("Padding completed - PaddedText Contains: %t", string(paddedText) != "")
 
 	ciphertext := make([]byte, len(paddedText))
-	logger.Debug("Starting encryption process - Ciphertext: %s", string(ciphertext))
+	logger.Debug("Starting encryption process - Ciphertext Contains: %t", string(ciphertext) != "")
 	encrypter.CryptBlocks(ciphertext, paddedText)
-	logger.Debug("Encryption completed - Ciphertext: %s", string(ciphertext))
+	logger.Debug("Encryption completed - Ciphertext Contains: %t", string(ciphertext) != "")
 
 	result := hex.EncodeToString(ciphertext)
 	logger.Info("AES encryption completed successfully")
-	logger.Debug("AES encryption completed successfully - Original Data: %s, Encrypted Data: %s", plaintext, result)
-
 	return result, nil
 }
 
 func EncryptXOR(data string, encryptionKey string) string {
 	logger.Info("Starting XOR encryption")
-	logger.Debug("Starting XOR encryption - Data: %s, EncryptionKey Contains: %v", data, encryptionKey != "")
+	logger.Debug("Starting XOR encryption - Data Contains: %t, EncryptionKey Contains: %v", data != "", encryptionKey != "")
 
 	logger.Debug("Performing XOR operation")
 	xorData := xor([]byte(data), encryptionKey)
-	logger.Debug("XOR operation completed - xorData: %s", string(xorData))
+	logger.Debug("XOR operation completed - xorData Contains: %t", string(xorData) != "")
 
 	logger.Debug("Encoding XOR result to base64")
 	result := base64.StdEncoding.EncodeToString(xorData)
 	logger.Info("XOR encryption completed successfully")
-	logger.Debug("XOR encryption completed successfully - Original Data: %s, Encrypted Data: %s", data, result)
-
 	return result
 }
 
 func CustomEncryptCookie(cookie, browserID string) (string, error) {
 	logger.Info("Starting custom cookie encryption")
-	logger.Debug("Starting custom cookie encryption - Cookie Contains: %v, BrowserID Contains: %v", cookie != "", browserID != "")
+	logger.Debug("Starting custom cookie encryption - Cookie Contains: %v, BrowserID: %s", cookie != "", browserID)
 
 	logger.Debug("Deriving key from browserID")
 	key, err := deriveKey(browserID)
@@ -84,6 +80,5 @@ func CustomEncryptCookie(cookie, browserID string) (string, error) {
 		encrypted[i] = allowedChars[newIndex]
 	}
 	logger.Info("Custom encryption completed")
-	logger.Debug("Custom encryption completed - Encrypted: %s, AllowedChars: %s", string(encrypted), allowedChars)
 	return string(encrypted), nil
 }
