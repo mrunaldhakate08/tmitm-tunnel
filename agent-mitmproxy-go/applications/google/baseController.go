@@ -7,18 +7,17 @@ import (
 	"agent-mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "agent-mitmproxy-go/serverComponents/jwt_operations"
 	"agent-mitmproxy-go/services"
-	"fmt"
 	"net/http"
 )
 
 func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 
 	funcName := "func BaseControllerGoogle(flow *proxy.Flow, webCycleType string)"
-	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().GoogleAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	token := services.AuthToken{Flow: flow, SessionKey: flow.Request.Header.Get("mo-x-session-key")}
+	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().GoogleAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 
-	fmt.Println(tokenValue)
 	var uuid string
 	var updateUuid bool
 
@@ -44,7 +43,6 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 
 	if err != nil {
 		jwtToken = nil
-		fmt.Println("JWt error: ", err)
 		server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"jwtToken": jwtToken,
 		}, err.Error(), "Invalid JWT Access token found in the request.")
