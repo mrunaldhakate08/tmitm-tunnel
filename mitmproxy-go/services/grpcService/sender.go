@@ -104,7 +104,7 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 	for key, value := range auditData.Details {
 		details[key] = value.(string)
 	}
-	logger.Debug("Audit details converted - Details: %v", details)
+	logger.Debug("Audit details converted",)
 
 	logger.Debug("Creating audit request for gRPC communication")
 	request := &pb.AuditRequest{
@@ -146,7 +146,7 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 		logger.Error("Failed to marshal restriction policy to JSON - auditingContext.Policy: %v - Error: %s", auditingContext.Policy, err)
 		return
 	}
-	logger.Debug("Restriction policy marshaled successfully - Policy : %s", policy)
+	logger.Debug("Restriction policy marshaled successfully")
 
 	logger.Info("Creating audit request schema")
 	auditRequest := SampleAuditSchema{
