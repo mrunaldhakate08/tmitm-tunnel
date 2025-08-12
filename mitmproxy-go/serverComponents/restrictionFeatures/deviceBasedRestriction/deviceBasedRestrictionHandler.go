@@ -24,7 +24,7 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 	if err != nil {
 		logger.Error("Failed to decrypt MAC address - EncryptedMAC: %s, Error: %v", macAddressEncrypted, err)
 		return false, &restrictionStructures.RestrictionTemplate{
-			RestrictionTemplateFile: restrictionStructures.DeviceRestrictionDeniedCasbTemplate,
+			RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
 			RestrictionContext:      nil,
 			BodyInjection:           nil,
 			IsBodyInjection:         false,
@@ -72,7 +72,7 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			{
 				logger.Debug("MAC address unverified, returning denied template")
 				return false, &restrictionStructures.RestrictionTemplate{
-					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionDeniedCasbTemplate,
+					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
 					RestrictionContext:      nil,
 					BodyInjection:           nil,
 					IsBodyInjection:         false,
@@ -82,7 +82,7 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			{
 				logger.Debug("MAC address unknown, returning denied template")
 				return false, &restrictionStructures.RestrictionTemplate{
-					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionDeniedCasbTemplate,
+					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
 					RestrictionContext:      nil,
 					BodyInjection:           nil,
 					IsBodyInjection:         false,
