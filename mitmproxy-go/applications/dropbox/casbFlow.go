@@ -43,7 +43,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			}
 			flow.Response = &response
 			flow.Response.Header.Set("Content-Type", "application/json; charset=UTF-8")
-			logger.Debug("Returning JSON error response for restricted access to Dropbox - Response: %+v", flow.Response)
 			logger.Info("Returning JSON error response for restricted access to Dropbox")
 			return
 		}
@@ -76,7 +75,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	logger.Info("Evaluating CASB response restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().DropboxAppKey, uuid, rcuid)
 
-	logger.Debug("CASB response restriction check result - Access: %v, RestrictionTemplate: %v", access, RestrictionTemplate)
+	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
 		logger.Info("Access restricted for Dropbox application: %s", appName)
@@ -90,11 +89,10 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			logger.Info("Clipboard restriction script exists for Dropbox")
-			logger.Debug("Clipboard restriction script: %+v", clipboardScriptBody)
 
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 
-			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, ClipboardScriptBody: %s, HeaderInfo: %v", contentTypeCheck, clipboardScriptBody, headerInfo)
+			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
 
@@ -118,9 +116,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	logger.SetRequestID(uuid)
 
-	logger.Info("Starting SAML request modification for Dropbox")
-	logger.Debug("Request body before SAML modification - Body: %s", string(flow.Request.Body))
-
+	logger.Info("Starting SAML request modification for Dropbox and checking if SAML response exists")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
 		logger.Info("Found SAML response in request body")
@@ -140,16 +136,15 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			len(strings.Join(samlResponseRotated, "")),
 			len(samlResponseRotated)/10)
 
-		logger.Debug("Updating query parameter - QueryParam: SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
+		logger.Debug("Updating query parameter - SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
 			logger.Info("SAML Response updated successfully in request body")
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 
 			flow.Request.Body = []byte(updatedValue)
-			logger.Debug("Updated request body - RequestBody: %s", string(flow.Request.Body))
 		} else {
-			logger.Error("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
+			logger.Error("Failed to update SAML response in request body")
 		}
 	}
 	logger.Info("SAML request modification completed for Dropbox")
@@ -159,7 +154,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 	logger.SetRequestID(uuid)
 
 	logger.Info("Starting body substitution for Dropbox")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes: %s, ReplacementBodyByteArr: %+v, ContentTypeCheck: %v", headerInfo, findBytes, replacementBodyByteArr, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %t", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -170,14 +165,12 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		}
 		if len(bodyBytes) > 0 {
 			logger.Info("Processing body substitution for Dropbox")
-			logger.Debug("Applying script injections for Dropbox - Find Bytes: %s, BodyBytes: %s, Replacement Body Byte Arr: %+v", findBytes, bodyBytes, replacementBodyByteArr)
 
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 
-			logger.Debug("Script injections applied successfully for Dropbox - BodyBytes: %s", string(bodyBytes))
-			logger.Info("Body substitution completed successfully for Dropbox")
-			logger.Debug("Re-encoding response body for Dropbox - BodyBytes: %s, HeaderInfo: %v", string(bodyBytes), headerInfo)
+			logger.Debug("Script injections applied successfully for Dropbox - BodyBytes Contains: %t", string(bodyBytes) != "")
 
+			logger.Debug("Re-encoding response body for Dropbox - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Body substitution and re-encoding completed for Dropbox")
 		}

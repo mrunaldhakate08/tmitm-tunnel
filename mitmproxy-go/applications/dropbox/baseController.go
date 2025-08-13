@@ -14,18 +14,16 @@ import (
 func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 	logger.Info("Starting Dropbox base controller for %s cycle", webCycleType)
 
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v, Body: %s",
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v",
 		flow.Request.Method,
 		flow.Request.URL.String(),
 		flow.Request.URL.Host,
-		flow.Request.Header,
-		flow.Request.Body)
+		flow.Request.Header)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().DropboxAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 
-	logger.Debug("Extracted token value - Token: %s, AccessTokenKey: %s",
-		tokenValue, envConfig.RetrieveStaticEnvConfig().DropboxAccessTokenKey)
+	logger.Debug("Extracted token value - Token: %s", tokenValue)
 
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
@@ -82,10 +80,9 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 		}
 
 		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
-		logger.Debug("Error context for unauthorized access - ErrorContext: %+v", errContextMap)
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 
-		logger.Info("Applying unauthorized access restriction response handler")
+		logger.Info("Applying unauthorized access restriction response handler for dropbox")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
 		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
@@ -95,13 +92,11 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 		case "request":
 			{
 				logger.Info("Request handler flow initiated")
-				logger.Debug("Request handler details - JWTToken: %v", jwtToken)
 				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
 				logger.Info("Response handler flow initiated")
-				logger.Debug("Response handler details - JWTToken: %v", jwtToken)
 				responseHandler(flow, jwtToken, uuid, rcuid)
 
 				logger.Info("Setting UUID cookie in response header")
