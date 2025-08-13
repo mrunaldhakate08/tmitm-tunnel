@@ -13,6 +13,7 @@ type ProxyToken struct {
 	Email                      string                    `json:"email,omitempty"`
 	GroupId                    string                    `json:"group-id,omitempty"`
 	TenantId                   string                    `json:"tenant-id,omitempty"`
+	PolicyId                   string                    `json:"policy-id,omitempty"`
 	ApplicationId              string                    `json:"app-id,omitempty"`
 	AuthKey                    string                    `json:"auth-key,omitempty"`
 	UserKey                    string                    `json:"user-key,omitempty"`
@@ -27,6 +28,23 @@ type ProxyToken struct {
 	DropboxCustomRestriction   *DropboxCustomPolicy      `json:"dropbox-custom-restriction"`
 	DeviceRestrictionData      DeviceRestrictionDataType `json:"device-restriction"`
 	Expiry                     int64                     `json:"exp"`
+}
+
+type ProxyGroupToken struct {
+	GroupId                    string                     `json:"group-id,omitempty"`
+	AtlassianCustomRestriction *AtlassianCustomPolicy     `json:"atlassian-custom-restriction"`
+	Office365CustomRestriction *Office365CustomPolicy     `json:"office365-custom-restriction"`
+	DeviceRestrictionData      DeviceRestrictionTokenData `json:"device-restriction"`
+	DropboxCustomRestriction   *DropboxCustomPolicy       `json:"dropbox-custom-restriction"`
+	RestrictionPolicies        []*RestrictionPolicy       `json:"restriction-policies,omitempty"`
+	AppConfig                  *ApplicationConfig         `json:"app-config,omitempty"`
+	Auditing                   bool                       `json:"auditing,omitempty"`
+	Expiry                     int64                      `json:"exp"`
+}
+
+type DeviceRestrictionTokenData struct {
+	Type              string                    `json:"type,omitempty"`
+	DeviceRestriction DeviceRestrictionDataType `json:"data,omitempty"`
 }
 
 type DeviceRestrictionDataType struct {
@@ -63,6 +81,7 @@ type ApplicationConfig struct {
 }
 
 type AppCustomRestriction struct {
+	RestrictionPolicyId string               `json:"restriction-policy-id,omitempty"`
 	RestrictionPolicies []*RestrictionPolicy `json:"restriction-policies,omitempty"`
 }
 

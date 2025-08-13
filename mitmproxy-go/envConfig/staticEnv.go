@@ -20,9 +20,11 @@ type StaticEnv struct {
 	DropboxAppKey            string `mapstructure:"dropboxAppKey"`
 	AsanaAppKey              string `mapstructure:"asanaAppKey"`
 	FigmaAppKey              string `mapstructure:"figmaAppKey"`
+	ValgenesisAppKey         string `mapstructure:"valgenesisAppKey"`
 	ZohoAppKey               string `mapstructure:"zohoAppKey"`
 	Office365AccessTokenKey  string `mapstructure:"office365AccessTokenKey"`
 	GithubAccessTokenKey     string `mapstructure:"githubAccessTokenKey"`
+	ValgenesisAccessTokenKey string `mapstructure:"valgenesisAccessTokenKey"`
 	FeatureNameKeyCasb       string `mapstructure:"featureNameKeyCasb"`
 	FeatureNameKeyMultiStaff string `mapstructure:"featureNameKeyMultiStaff"`
 	FeatureNameKeySso        string `mapstructure:"featureNameKeySso"`
@@ -39,6 +41,7 @@ type StaticEnv struct {
 	InvalidTokenUuid         string `mapstructure:"invalidTokenUuid"`
 	EncryptionMechanismXor   string `mapstructure:"encryptionMechanismXor"`
 	EncryptionMechanismRot13 string `mapstructure:"encryptionMechanismRot13"`
+	EncryptionMechanismDynamicRotEncrypt string `mapstructure:"encryptionMechanismDynamicRotEncrypt"`
 }
 
 func RetrieveStaticEnvConfig() *StaticEnv {

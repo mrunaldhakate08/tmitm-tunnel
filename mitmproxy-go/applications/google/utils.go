@@ -5,6 +5,8 @@ import (
 	"mitmproxy-go/utility"
 	"regexp"
 	"strings"
+
+	"github.com/dlclark/regexp2"
 )
 
 type ApplicationSelector interface {
@@ -45,7 +47,6 @@ var applicationKeys = map[string]string{
 	"mail.google.com":                       "mail",
 	"calendar.google.com":                   "calendar",
 	"currents.google.com":                   "currents",
-	"docs.google.com":                       "docs",
 	"drive.google.com":                      "drive",
 	"ads.google.com":                        "ads",
 	"cloud.google.com":                      "cloud",
@@ -76,9 +77,44 @@ var applicationKeys = map[string]string{
 	"console.cloud.google.com":              "cloudconsole",
 }
 
-func (g GoogleApplicationSelector) SelectApplication(host string) string {
+var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regexp2.Regexp]string{
+	regexp2.MustCompile(`^docs\.google\.com`, 0): {
+		regexp2.MustCompile(`^/document/(.*)?`, 0):     "docs",
+		regexp2.MustCompile(`^/spreadsheets/(.*)?`, 0): "sheets",
+		regexp2.MustCompile(`^/forms/(.*)?`, 0):        "forms",
+		regexp2.MustCompile(`^/videos/(.*)?`, 0):       "vids",
+		regexp2.MustCompile(`^/presentation/(.*)?`, 0): "slides",
+	},
+}
+
+var applicationDomainAndKeys = map[*regexp2.Regexp]string{
+	regexp2.MustCompile(`takeout-download-drive(?:-[a-z]{2})?\.usercontent\.google\.com`, 0): "drive",
+	regexp2.MustCompile(`^.*.sheets.googleusercontent.com$`, 0):                              "sheets",
+}
+
+func (g GoogleApplicationSelector) SelectApplication(flow *proxy.Flow) string {
+	host := flow.Request.URL.Host
+	path := flow.Request.URL.Path + flow.Request.URL.RawQuery
 	if val, ok := applicationKeys[host]; ok {
 		return val
+	}
+	for domainRegex, pathMap := range applicationSelectionDomainsAndPathBasedKeys {
+		// Check if the host matches the domain regex
+		if domain, _ := domainRegex.MatchString(host); domain {
+			for pathRegex, app := range pathMap {
+				// Check if the path matches the path regex
+				if data, _ := pathRegex.MatchString(path); data {
+					return app
+				}
+			}
+		}
+	}
+
+	for domainRegex, app := range applicationDomainAndKeys {
+		domain, _ := domainRegex.MatchString(host)
+		if domain {
+			return app
+		}
 	}
 	return "public"
 }

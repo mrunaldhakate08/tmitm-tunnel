@@ -14,7 +14,8 @@ import (
 func BaseControllerFigma(flow *proxy.Flow, webCycleType string) {
 	funcName := "func BaseControllerFigma(flow *proxy.Flow, webCycleType string)"
 	appNameForFlow := envConfig.RetrieveStaticEnvConfig().FigmaAppKey
-	tokenValue := services.GetTokenValue(flow, envConfig.RetrieveStaticEnvConfig().FigmaAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	token := services.AuthToken{Flow: flow}
+	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().FigmaAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 

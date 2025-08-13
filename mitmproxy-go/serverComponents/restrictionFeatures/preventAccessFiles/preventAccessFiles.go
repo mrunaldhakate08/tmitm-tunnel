@@ -16,7 +16,7 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 		return true
 	},
 	"google": func(request *proxy.Request) bool {
-		if strings.Contains(request.URL.String(), "/sharing/boq/driveshare") || strings.Contains(request.URL.String(), "/export?format") || strings.Contains(request.URL.String(), "&export=download") || (strings.Contains(request.URL.Host, "mail-attachment.googleusercontent.com") || (strings.Contains(request.URL.Host, "mail-attachment.google.com") && strings.Contains(request.URL.String(), "/attachment/u/0/"))) || (request.URL.Host == "drive.usercontent.google.com" && strings.Contains(request.URL.Path, "/download")) || strings.Contains(request.URL.Path, "drivesharing") || strings.Contains(request.URL.Path, "publishsettings") || strings.Contains(request.URL.Path, "publishingsettings") {
+		if strings.Contains(request.URL.String(), "/sharing/boq/driveshare") || strings.Contains(request.URL.String(), "/export?format") || strings.Contains(request.URL.String(), "exports?key") || strings.Contains(request.URL.RawQuery, "&export=native_doc_export") || strings.Contains(request.URL.RawQuery, "&export=download") || (strings.Contains(request.URL.Host, "mail-attachment.googleusercontent.com") || (strings.Contains(request.URL.Host, "mail-attachment.google.com") && strings.Contains(request.URL.String(), "/attachment/u/0/"))) || (request.URL.Host == "drive.usercontent.google.com" && strings.Contains(request.URL.Path, "/download")) || strings.Contains(request.URL.Path, "drivesharing") || strings.Contains(request.URL.Path, "publishsettings") || strings.Contains(request.URL.Path, "publishingsettings") || strings.Contains(request.URL.String(), "startexport") || strings.Contains(request.URL.Path, "/download") || strings.Contains(request.URL.Path, "/exports") || strings.Contains(request.URL.Path, "/export") {
 			return false
 		}
 		return true
@@ -157,7 +157,7 @@ var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, strin
 						type: "image/svg+xml"
 					}))
 					, n = URL.createObjectURL(t);
-			
+
 				SVGToCanvas.toDATAURL.createSVGDataUrl(n, e);
 			}`
 			if imageContent != "" {
@@ -166,6 +166,13 @@ var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, strin
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 			return true
+		}
+		return true
+	},
+
+	"google": func(flow *proxy.Flow, uuid, rcuid string) bool {
+		if strings.Contains(flow.Request.URL.Host, "sheets.googleusercontent.com") && strings.Contains(flow.Response.Header.Get("Content-Disposition"), "attachment") {
+			return false
 		}
 		return true
 	},

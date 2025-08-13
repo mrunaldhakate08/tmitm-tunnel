@@ -1,0 +1,47 @@
+package envConfig
+
+var staticEnv *StaticEnv
+
+var (
+	GoogleAppKey                         = ""
+	FeatureNameKeyCasb                   = ""
+	GoogleAccessTokenKey                 = ""
+	ServerOperationsId                   = ""
+	ServerOperationName                  = ""
+	InvalidTokenUuid                     = ""
+	EncryptionMechanismXor               = ""
+	EncryptionMechanismRot13             = ""
+	EncryptionMechanismDynamicRotEncrypt = ""
+)
+
+type StaticEnv struct {
+	GoogleAppKey                         string `mapstructure:"googleAppKey"`
+	FeatureNameKeyCasb                   string `mapstructure:"featureNameKeyCasb"`
+	GoogleAccessTokenKey                 string `mapstructure:"googleAccessTokenKey"`
+	ServerOperationsId                   string `mapstructure:"serverOperationsId"`
+	ServerOperationName                  string `mapstructure:"serverOperationName"`
+	InvalidTokenUuid                     string `mapstructure:"invalidTokenUuid"`
+	EncryptionMechanismXor               string `mapstructure:"encryptionMechanismXor"`
+	EncryptionMechanismRot13             string `mapstructure:"encryptionMechanismRot13"`
+	EncryptionMechanismDynamicRotEncrypt string `mapstructure:"encryptionMechanismDynamicRotEncrypt"`
+}
+
+// RetrieveStaticEnvConfig returns the globally configured static environment configuration
+func RetrieveStaticEnvConfig() *StaticEnv {
+	return staticEnv
+}
+
+func init() {
+	// Initialize the global staticEnv with ldflags values
+	staticEnv = &StaticEnv{
+		GoogleAppKey:                         GoogleAppKey,
+		FeatureNameKeyCasb:                   FeatureNameKeyCasb,
+		GoogleAccessTokenKey:                 GoogleAccessTokenKey,
+		ServerOperationsId:                   ServerOperationsId,
+		ServerOperationName:                  ServerOperationName,
+		InvalidTokenUuid:                     InvalidTokenUuid,
+		EncryptionMechanismXor:               EncryptionMechanismXor,
+		EncryptionMechanismRot13:             EncryptionMechanismRot13,
+		EncryptionMechanismDynamicRotEncrypt: EncryptionMechanismDynamicRotEncrypt,
+	}
+}

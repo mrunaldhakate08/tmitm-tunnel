@@ -25,7 +25,7 @@ func customCookieEncryption(cookieName string, casbApp string) bool {
 	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
 		{
 			// In case of Google CASB other cookies are required in frontend so we can't encrypt all cookies instead we are encrypting the only required cookie to maintain session
-			if cookieName == "OhpAuth" || cookieName == "ESTSAUTHPERSISTENT" || cookieName == "OpenIdConnect.token.v1" || cookieName == "ESTSAUTH" || cookieName == "FedAuth" {
+			if cookieName == "OhpAuth" || cookieName == "ESTSAUTHPERSISTENT" || cookieName == "OpenIdConnect.token.v1" || cookieName == "ESTSAUTH" || cookieName == "FedAuth" || cookieName == "SignInStateCookie" || cookieName == "msal.cache.encryption" || cookieName == "ESTSAUTHLIGHT" {
 				return true
 			} else {
 				return false
@@ -106,7 +106,7 @@ func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string 
 	return cookieMap
 }
 
-func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMechanism string) string {
+func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMechanism string, browserID string) string {
 	var kvPairs []string
 	var err error
 
@@ -120,6 +120,13 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
 				{
 					value, err = cipher_suite.DecryptXOR(value, envConfig.RetrieveAuthConfig().CookieEncryptionKey)
+					if err != nil {
+						fmt.Println("Cookie Decrypting Error: ", err)
+					}
+				}
+			case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt:
+				{
+					value, err = cipher_suite.CustomDecryptCookie(value, browserID)
 					if err != nil {
 						fmt.Println("Cookie Decrypting Error: ", err)
 					}
@@ -142,7 +149,7 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 	return resultString
 }
 
-func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64, uuid string, rcuid string) string {
+func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64, uuid string, rcuid string, browserID string) string {
 	if !strings.Contains(setCookieValue, "expires") {
 		t := time.Unix(expiryValue, 0)
 		setCookieValue += "; expires=" + t.UTC().Format("Mon, 02-Jan-2006 15:04:05 GMT")
@@ -155,6 +162,12 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechani
 			cookieValue[1] = gorot.Encode(string(cookieValue[1])) + "_moscap"
 		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor:
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
+		case envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt:
+			encrypted, err := cipher_suite.CustomEncryptCookie(cookieValue[1], browserID)
+			if err != nil {
+				fmt.Println("Cookie Encryption Error:", err)
+			}
+			cookieValue[1] = encrypted + "_moscap"
 		default:
 			cookieValue[1] = cipher_suite.EncryptXOR(cookieValue[1], envConfig.RetrieveAuthConfig().CookieEncryptionKey) + "_moscap"
 		}
