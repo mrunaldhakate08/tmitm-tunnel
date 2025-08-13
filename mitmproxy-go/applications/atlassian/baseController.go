@@ -14,17 +14,16 @@ import (
 
 func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 	logger.Info("Starting Atlassian base controller for %s cycle", webCycleType)
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v, Body: %s",
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v",
 		flow.Request.Method,
 		flow.Request.URL.String(),
 		flow.Request.URL.Host,
-		flow.Request.Header,
-		flow.Request.Body)
+		flow.Request.Header)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().AtlassianAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 
-	logger.Debug("Extracted token value - Token: %s, AccessTokenKey: %s", tokenValue, envConfig.RetrieveStaticEnvConfig().AtlassianAccessTokenKey)
+	logger.Debug("Extracted token value - Token: %s", tokenValue)
 
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
@@ -79,11 +78,10 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 		}
 
 		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
-		logger.Debug("Error context for unauthorized access - ErrorContext: %+v", errContextMap)
 
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 
-		logger.Info("Applying unauthorized access restriction response handler")
+		logger.Info("Applying unauthorized access restriction response handler for atlassian")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 
 	} else {
@@ -94,13 +92,11 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 		case "request":
 			{
 				logger.Info("Request handler flow initiated")
-				logger.Debug("Request handler details - JWTToken: %v", jwtToken)
 				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
 				logger.Info("Response handler flow initiated")
-				logger.Debug("Response handler details - JWTToken: %v", jwtToken)
 				responseHandler(flow, jwtToken, uuid, rcuid)
 				logger.Info("Setting UUID cookie in response header")
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
@@ -124,7 +120,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
-	logger.Info("Handling CASB request")
+	logger.Info("Handling CASB request for atlassian")
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 	logger.Info("Completed Atlassian request handler processing")
 }
@@ -133,5 +129,5 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid 
 	logger.SetRequestID(uuid)
 	logger.Info("Atlassian CASB Response flow initiated")
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
-	logger.Info("Completed Atlassian response handler processing")
+	logger.Info("Atlassian response handler processing completed")
 }

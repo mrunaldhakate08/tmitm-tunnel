@@ -27,7 +27,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 	logger.Info("Checking if the request URL is an Atlassian domain")
 	if isAtlassianBaseDomain.MatchString(flow.Request.URL.Host) {
 		appName = pathApplications(flow.Request.URL.Path)
-		logger.Debug("Atlassian application matched - Application: %s", appName)
+		logger.Debug("Atlassian application matched - Application Name: %s", appName)
 	}
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", "atlassian", uuid, rcuid)
@@ -36,7 +36,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 
 	if !access {
 		logger.Debug("Access is restricted for the application: %s", appName)
-		logger.Info("Applying restricted access response handler")
+		logger.Info("Applying restricted access response handler for atlassian application %s", appName)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
@@ -70,11 +70,11 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	logger.Info("Evaluating CASB response restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "atlassian", uuid, rcuid)
-	logger.Debug("CASB response restriction check result - Access: %v, RestrictionTemplate: %v", access, RestrictionTemplate)
+	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
 		logger.Debug("Response headers for restricted access to Atlassian: %+v", flow.Response.Header)
-		logger.Info("Applying restricted access response handler for Atlassian")
+		logger.Info("Applying restricted access response handler for Atlassian application %s", appName)
 
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
@@ -86,20 +86,14 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			logger.Info("Clipboard restriction script exists for Atlassian")
-			logger.Debug("Clipboard restriction script: %+v", clipboardScriptBody)
-
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 
-			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, ClipboardScriptBody: %s, HeaderInfo: %v", contentTypeCheck, clipboardScriptBody, headerInfo)
+			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, uuid, rcuid, contentTypeCheck)
 
-			logger.Info("Body substitution completed successfully for Atlassian")
-			logger.Debug("Updating content length for Atlassian - OriginalLength: %d, NewLength: %d",
-				headerInfo.ContentLength, len(flow.Response.Body))
-
+			logger.Debug("Updating content length for Atlassian - ContentLength: %d", *headerInfo.ContentLength)	
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Info("Content length updated successfully for Atlassian")
-			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
+			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
 		}
 	}
 
@@ -108,15 +102,13 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
 		logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
+		logger.Info("CASB response handling completed successfully for Atlassian")
 	}
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	logger.SetRequestID(uuid)
-	logger.Info("Starting SAML request modification for Atlassian")
-	logger.Debug("Request body before SAML modification - Body: %s", string(flow.Request.Body))
-
-	logger.Info("Checking if SAMLResponse exists in the request body")
+	logger.Info("Starting SAML request modification for Atlassian and checking if SAML response exists")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
 		logger.Info("Found SAML response in request body")
@@ -134,21 +126,16 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		}
 
 		logger.Info("SAML response parts rotated successfully")
-		logger.Debug("SAML Response rotated successfully - OriginalLength: %d, RotatedLength: %d, Parts: %d",
-			len(samlResponse),
-			len(strings.Join(samlResponseRotated, "")),
-			len(samlResponseRotated)/10)
 
-		logger.Debug("Updating query parameter - QueryParam: SAMLResponse:%s", strings.Join(samlResponseRotated, ""))
+		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
 			logger.Info("SAML response updated successfully")
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 
 			flow.Request.Body = []byte(updatedValue)
-			logger.Debug("Updated request body - RequestBody: %s", string(flow.Request.Body))
 		} else {
-			logger.Error("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
+			logger.Error("Failed to update SAML response in request body")
 		}
 	}
 	logger.Info("SAML request modification completed for Atlassian")
@@ -157,7 +144,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string, contentTypeCheck bool) {
 	logger.SetRequestID(uuid)
 	logger.Info("Starting body substitution for Atlassian")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes: %s, ReplacementBodyByteArr: %+v, ContentTypeCheck: %v", headerInfo, findBytes, replacementBodyByteArr, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -169,14 +156,11 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		}
 		if len(bodyBytes) > 0 {
 			logger.Info("Processing body substitution for Atlassian")
-			logger.Debug("Applying script injections for Atlassian - Find Bytes: %s, BodyBytes: %s, Replacement Body Byte Arr: %+v", findBytes, bodyBytes, replacementBodyByteArr)
-
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 			
-			logger.Debug("Script injections applied successfully for Atlassian - BodyBytes: %s", string(bodyBytes))
-			logger.Info("Body substitution completed successfully for Atlassian")
+			logger.Debug("Script injections applied successfully for Atlassian - BodyBytes Contains: %t", string(bodyBytes) != "")
 
-			logger.Debug("Re-encoding response body for Atlassian - BodyBytes: %s, HeaderInfo: %v", string(bodyBytes), headerInfo)
+			logger.Debug("Re-encoding response body for Atlassian - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Body substitution and re-encoding completed for Atlassian")
 		}
