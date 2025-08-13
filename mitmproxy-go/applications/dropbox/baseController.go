@@ -44,10 +44,6 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 		logger.Debug("No JWT token found, UUID processing skipped - TokenValue: %s", tokenValue)
 	}
 
-	if uuid != "" {
-		logger.SetRequestID(uuid)
-	}
-
 	if updateUuid {
 		flow.Request.Header.Set("MOUUID", uuid)
 		flow.Request.Header.Set("MOUUID-Set-Value", "true")
@@ -68,6 +64,7 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 		})
 	}
 
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	if err != nil {
 		jwtToken = nil
 		logger.Error("Invalid JWT Access token found in the request - Token: %s, Error: %v", tokenValue, err)
@@ -114,7 +111,7 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Dropbox request handler flow initiated")
 	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
@@ -130,7 +127,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 
 	logger.Info("Dropbox response handler flow initiated")
 

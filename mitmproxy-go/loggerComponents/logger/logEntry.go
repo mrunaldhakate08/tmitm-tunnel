@@ -25,6 +25,7 @@ const (
 
 type LogEntry struct {
 	RequestID    string    `json:"request_id"`
+	UserID       string    `json:"user_id"`
 	Timestamp    time.Time `json:"timestamp"`
 	Level        LogLevel  `json:"level"`
 	Message      string    `json:"message"`
@@ -37,6 +38,7 @@ type LogEntry struct {
 
 type Logger struct {
 	RequestID string
+	UserID    string
 	mutex     sync.Mutex
 	config    *envConfig.LoggerConfig
 }
@@ -65,12 +67,9 @@ func InitializeStructuredLogger() {
 	fmt.Println("Structured logger initialized successfully")
 }
 
-// SetRequestID initializes the global logger with a request ID
-func SetRequestID(requestID string) {
-	if globalLogger == nil {
-		InitializeStructuredLogger()
-	}
+func SetRequestIDAndUUID(requestID string, userID string) {
 	globalLogger.RequestID = requestID
+	globalLogger.UserID = userID
 }
 
 func getLogLevelFromString(level string) LogLevel {
@@ -186,6 +185,7 @@ func (l *Logger) createLogEntry(level LogLevel, message string, err error, skip 
 
 	entry := LogEntry{
 		RequestID:    l.RequestID,
+		UserID:       l.UserID,
 		Timestamp:    timestamp,
 		Level:        level,
 		Message:      message,
@@ -239,13 +239,14 @@ func (l *Logger) output(entry LogEntry) {
 		// Create a colored version for console output using the converted format
 		timestamp := entry.Timestamp.Format("2006-01-02 15:04:05")
 
-		output = fmt.Sprintf("%s %s [%s] %s => %s => %s:%d | %s",
+		output = fmt.Sprintf("%s %s [%s] [%s] %s => %s => %s:%d | %s",
 			timestamp,
 			colorFunc(fmt.Sprintf("[%s]", entry.Level)),
 			entry.RequestID,
+			entry.UserID,
 			entry.PackageName,
-			entry.FunctionName,
 			entry.FileName,
+			entry.FunctionName,
 			entry.LineNumber,
 			entry.Message,
 		)
@@ -334,43 +335,43 @@ func ensureGlobalLogger() {
 
 // Debug logs a debug message with printf-style formatting
 func Debug(format string, args ...interface{}) {
-	ensureGlobalLogger()
+	//ensureGlobalLogger()
 	globalLogger.log(DEBUG, 4, format, args...)
 }
 
 // Info logs an info message with printf-style formatting
 func Info(format string, args ...interface{}) {
-	ensureGlobalLogger()
+	//ensureGlobalLogger()
 	globalLogger.log(INFO, 4, format, args...)
 }
 
 // Warn logs a warning message with printf-style formatting
 func Warn(format string, args ...interface{}) {
-	ensureGlobalLogger()
+	//ensureGlobalLogger()
 	globalLogger.log(WARN, 4, format, args...)
 }
 
 // Error logs an error message with printf-style formatting
 func Error(format string, args ...interface{}) {
-	ensureGlobalLogger()
+	//ensureGlobalLogger()
 	globalLogger.log(ERROR, 4, format, args...)
 }
 
 // ErrorWithErr logs an error message with an error object
 func ErrorWithErr(err error, format string, args ...interface{}) {
-	ensureGlobalLogger()
+	//ensureGlobalLogger()
 	globalLogger.logWithError(ERROR, 4, err, format, args...)
 }
 
 // Fatal logs a fatal message and exits the program
 func Fatal(format string, args ...interface{}) {
-	ensureGlobalLogger()
+	//ensureGlobalLogger()
 	globalLogger.logWithError(FATAL, 4, nil, format, args...)
 }
 
 // FatalWithErr logs a fatal message with an error object and exits the program
 func FatalWithErr(err error, format string, args ...interface{}) {
-	ensureGlobalLogger()
+	//ensureGlobalLogger()
 	globalLogger.logWithError(FATAL, 4, err, format, args...)
 }
 

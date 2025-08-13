@@ -5,7 +5,6 @@ import (
 	_ "mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/access_log_stream"
 	"mitmproxy-go/loggerComponents/logger"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/serverComponents/serverHealthCheckHandlers"
 	"mitmproxy-go/serverConfig"
 	"mitmproxy-go/services/grpcService"
@@ -14,9 +13,6 @@ import (
 )
 
 func main() {
-	// Initializing the Server Debug and Error Logs Streams
-	server_log_recorder.InitializeServerLogStream()
-
 	// Initializing the structured logger
 	logger.InitializeStructuredLogger()
 
