@@ -17,7 +17,7 @@ import (
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
-
+	logger.SetRequestID(uuid)
 	logger.Info("Starting CASB request handling for Asana application")
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
@@ -32,7 +32,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 		logger.Info("Access restricted for Asana application")
 		logger.Debug("Request headers for restricted access to Asana: %+v", flow.Request.Header)
 
-		logger.Info("Applying restricted access response handler")
+		logger.Info("Applying restricted access response handler for asana")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
@@ -59,10 +59,10 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Generated nonce for Asana response - Nonce: %s", nonce)
 
-	logger.Info("Evaluating CASB response restriction")
+	logger.Info("Evaluating CASB response restriction for asana")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "asana", uuid, rcuid)
 
-	logger.Debug("CASB response restriction check result - Access: %v, RestrictionTemplate: %v", access, RestrictionTemplate)
+	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
 		logger.Info("Access restricted for Asana application")
@@ -77,20 +77,16 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			logger.Info("Clipboard restriction script exists for Asana")
-			logger.Debug("Clipboard restriction script: %+v", clipboardScriptBody)
 
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 
-			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, ClipboardScriptBody: %s, HeaderInfo: %v", contentTypeCheck, clipboardScriptBody, headerInfo)
+			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, uuid, rcuid, contentTypeCheck)
 
-			logger.Info("Body substitution completed successfully for Asana")
-
-			logger.Debug("Updating content length for Asana - OriginalLength: %d, NewLength: %d",
-				headerInfo.ContentLength, len(flow.Response.Body))
+			logger.Debug("Updating content length for Asana - ContentLength: %d", *headerInfo.ContentLength)
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Info("Content length updated successfully for Asana")
+			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
 		}
 	}
 
@@ -101,15 +97,13 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AsanaAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
 
 		logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
-		logger.Info("CASB response handling completed successfully for Dropbox")
+		logger.Info("CASB response handling completed successfully for Asana")
 	}
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	logger.SetRequestID(uuid)
-	logger.Info("Starting SAML request modification for Asana")
-	logger.Debug("Request body before SAML modification - Body: %s", string(flow.Request.Body))
-
+	logger.Info("Starting SAML request modification for Asana and checking if SAML response exists")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
 		logger.Info("Found SAML response in request body")
@@ -125,12 +119,8 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			logger.Error("Error occurred in rotating SAML response parts - SAML Response Parts: %s, Error: %v", samlResponseParts, err)
 		}
 		logger.Info("SAML response rotated successfully")
-		logger.Debug("SAML Response rotated successfully - OriginalLength: %d, RotatedLength: %d, Parts: %d",
-			len(samlResponse),
-			len(strings.Join(samlResponseRotated, "")),
-			len(samlResponseRotated)/10)
 
-		logger.Debug("Updating query parameter - QueryParam: SAMLResponse, UpdatedValue: %s", strings.Join(samlResponseRotated, ""))
+		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
 
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
@@ -138,9 +128,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 
 			flow.Request.Body = []byte(updatedValue)
-			logger.Debug("Updated request body - RequestBody: %s", string(flow.Request.Body))
 		} else {
-			logger.Debug("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
 			logger.Error("Failed to update SAML response in request body")
 		}
 	}
@@ -151,7 +139,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 	logger.SetRequestID(uuid)
 
 	logger.Info("Starting body substitution for Asana")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes: %s, ReplacementBodyByteArr: %+v, ContentTypeCheck: %v", headerInfo, findBytes, replacementBodyByteArr, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -161,15 +149,13 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for Dropbox")
-			logger.Debug("Applying script injections for Dropbox - Find Bytes: %s, BodyBytes: %s, Replacement Body Byte Arr: %+v", findBytes, bodyBytes, replacementBodyByteArr)
+			logger.Info("Processing body substitution for Asana")
 
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 
-			logger.Debug("Script injections applied successfully for Dropbox - BodyBytes: %s", string(bodyBytes))
-			logger.Info("Body substitution completed successfully for Asana")
-			logger.Debug("Re-encoding response body for Asana - BodyBytes: %s, HeaderInfo: %v", string(bodyBytes), headerInfo)
+			logger.Debug("Script injections applied successfully for Asana - BodyBytes Contains: %t", string(bodyBytes) != "")
 
+			logger.Debug("Re-encoding response body for Asana - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Body substitution and re-encoding completed for Asana")
 		}
