@@ -1,6 +1,7 @@
 package customizedCasbRestriction
 
 import (
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/dropboxCustomFeature"
@@ -8,6 +9,9 @@ import (
 )
 
 func customizedDropboxRequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
+	logger.SetRequestID(uuid)
+	logger.Info("Starting customized Dropbox request restriction controller")
+	logger.Debug("Customized Dropbox request restriction controller details - AppName: %s", appName)
 	resultRestriction := &restrictionStructures.CasbAppAccess{Access: true, AppFound: false}
 	var auditData *restrictionStructures.RestrictionAuditContext
 
@@ -46,6 +50,8 @@ func customizedDropboxRequestRestrictionController(flow *proxy.Flow, token *jwtO
 			}
 		}
 	}
+	logger.Info("Customized Dropbox request restriction controller completed")
+	logger.Debug("Customized Dropbox request restriction controller details - AppName: %s, Access: %t, AuditData: %+v", appName, resultRestriction.Access, auditData)
 	return resultRestriction, auditData
 }
 

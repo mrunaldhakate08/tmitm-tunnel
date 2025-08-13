@@ -1,6 +1,7 @@
 package customizedCasbRestriction
 
 import (
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
@@ -10,6 +11,9 @@ import (
 )
 
 func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
+	logger.SetRequestID(uuid)
+	logger.Info("Starting customized Casb restriction controller")
+	logger.Debug("Customized Casb restriction controller details - AppName: %s, FlowType: %s, CasbApp: %s", appName, flowType, casbApp)
 	var auditContext *restrictionStructures.RestrictionAuditContext
 	var casbAccess *restrictionStructures.CasbAppAccess
 	switch casbApp {
@@ -45,6 +49,7 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 
 	if casbAccess != nil && !casbAccess.Access && parsedToken.Auditing {
 		if parsedToken.Auditing && auditContext != nil && appName != "public" && !strings.Contains(flow.Request.URL.Path, "favicon.ico") {
+			logger.Debug("Preparing audit for customized Casb restriction")
 			go grpcService.PrepareAudit(parsedToken, &grpcService.AuditingContext{
 				Status:      auditContext.RestrictionType,
 				Details:     auditContext.Details,
@@ -57,5 +62,7 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 			})
 		}
 	}
+	logger.Info("Customized Casb restriction controller completed")
+	logger.Debug("Customized Casb restriction controller details - CasbApp: %s, Access: %t", casbApp, casbAccess.Access)
 	return casbAccess
 }
