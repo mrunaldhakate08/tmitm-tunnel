@@ -17,7 +17,7 @@ import (
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB request handling for Asana application")
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
@@ -47,7 +47,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	appName := ""
 
 	logger.Info("Starting CASB response handling for Asana application")
@@ -102,7 +102,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting SAML request modification for Asana and checking if SAML response exists")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
@@ -136,7 +136,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string, contentTypeCheck bool) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 
 	logger.Info("Starting body substitution for Asana")
 	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)

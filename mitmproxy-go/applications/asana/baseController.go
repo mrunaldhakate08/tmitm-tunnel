@@ -43,10 +43,6 @@ func BaseControllerAsana(flow *proxy.Flow, webCycleType string) {
 		logger.Debug("No JWT token found, UUID processing skipped - TokenValue: %s", tokenValue)
 	}
 
-	if uuid != "" {
-		logger.SetRequestID(uuid)
-	}
-
 	if updateUuid {
 		flow.Request.Header.Set("MOUUID", uuid)
 		flow.Request.Header.Set("MOUUID-Set-Value", "true")
@@ -60,6 +56,7 @@ func BaseControllerAsana(flow *proxy.Flow, webCycleType string) {
 	var updateRcuid bool
 
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
@@ -114,7 +111,7 @@ func BaseControllerAsana(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Asana request handler flow initiated")
 
 	if loginCondition(flow) {
@@ -128,7 +125,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Asana response handler flow initiated")
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
