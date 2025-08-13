@@ -98,8 +98,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 			logger.Info("Body substitution completed successfully for Dropbox")
 
-			logger.Debug("Updating content length for Dropbox - OriginalLength: %d, NewLength: %d",
-				headerInfo.ContentLength, len(flow.Response.Body))
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 			logger.Info("Content length updated successfully for Dropbox")
 			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
