@@ -16,7 +16,7 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB request handling for Slack application")
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
@@ -42,10 +42,8 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting SAML request modification for Slack")
-	logger.Debug("Request body before SAML modification - Body: %s", string(flow.Request.Body))
-
+	logger.SetRequestIDAndUUID(rcuid, uuid)
+	logger.Info("Starting SAML request modification for Slack and checking if SAMLResponse exists in the request body")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
 		logger.Info("Found SAML response in request body")
@@ -63,12 +61,8 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		}
 
 		logger.Info("SAML response rotated successfully")
-		logger.Debug("SAML Response rotated successfully - OriginalLength: %d, RotatedLength: %d, Parts: %d",
-			len(samlResponse),
-			len(strings.Join(samlResponseRotated, "")),
-			len(samlResponseRotated)/10)
 
-		logger.Debug("Updating query parameter - QueryParam: SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
+		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
 
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
@@ -76,7 +70,6 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 
 			flow.Request.Body = []byte(updatedValue)
-			logger.Debug("Updated request body - RequestBody: %s", string(flow.Request.Body))
 		} else {
 			logger.Error("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
 		}
@@ -85,7 +78,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB response handling for Slack application")
 	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ContentType: %s",
 		jwtToken, flow.Response.StatusCode, flow.Response.Header.Get("Content-Type"))
@@ -99,7 +92,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	logger.Info("Evaluating CASB response restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().SlackAppKey, uuid, rcuid)
-	logger.Debug("CASB response restriction check result - Access: %v, RestrictionTemplate: %v", access, RestrictionTemplate)
+	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
 		logger.Info("Access restricted for Slack application")
@@ -114,21 +107,16 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			logger.Info("Clipboard restriction script exists for Slack")
-			logger.Debug("Clipboard restriction script: %+v", clipboardScriptBody)
-
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
-
-			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, ClipboardScriptBody: %s, HeaderInfo: %v", contentTypeCheck, clipboardScriptBody, headerInfo)
+			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
 
 			logger.Info("Body substitution completed successfully for Slack")
-			logger.Debug("Updating content length for Slack - OriginalLength: %d, NewLength: %d",
-				headerInfo.ContentLength, len(flow.Response.Body))
 
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 			logger.Info("Content length updated successfully for Slack")
-			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
+			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
 		}
 	}
 	logger.Info("Response cookie update flow initiated for Slack")
@@ -141,9 +129,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting body substitution for Slack")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes: %s, ReplacementBodyByteArr: %+v, ContentTypeCheck: %v", headerInfo, findBytes, replacementBodyByteArr, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -154,13 +142,12 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		}
 		if len(bodyBytes) > 0 {
 			logger.Info("Processing body substitution for Slack")
-			logger.Debug("Applying script injections for Slack - Find Bytes: %s, BodyBytes: %s, Replacement Body Byte Arr: %+v", findBytes, bodyBytes, replacementBodyByteArr)
 
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Script injections applied successfully for Slack - BodyBytes: %s", string(bodyBytes))
+			logger.Debug("Script injections applied successfully for Slack - BodyBytes Contains: %t", string(bodyBytes) != "")
 			logger.Info("Body substitution completed successfully for Slack")
 
-			logger.Debug("Re-encoding response body for Slack - BodyBytes: %s, HeaderInfo: %v", string(bodyBytes), headerInfo)
+			logger.Debug("Re-encoding response body for Slack - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Body substitution and re-encoding completed for Slack")
 		}
