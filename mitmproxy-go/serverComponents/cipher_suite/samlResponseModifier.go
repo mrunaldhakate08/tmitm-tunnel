@@ -6,7 +6,7 @@ import (
 )
 
 func SplitSamlXmlIntoParts(xmlString string, partLength int, uuid string, rcuid string) ([]string, error) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting SAML XML splitting")
 	logger.Debug("Starting SAML XML splitting - XML: %s, PartLength: %d", xmlString, partLength)
 
@@ -35,7 +35,7 @@ func SplitSamlXmlIntoParts(xmlString string, partLength int, uuid string, rcuid 
 }
 
 func ShiftSamlResponsePartsForward(elements []string, shiftAmount int, uuid string, rcuid string) ([]string, error) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting SAML response parts forward shift")
 	logger.Debug("Starting SAML response parts forward shift - Elements: %+v, ShiftAmount: %d", elements, shiftAmount)
 
@@ -65,7 +65,7 @@ func ShiftSamlResponsePartsForward(elements []string, shiftAmount int, uuid stri
 }
 
 func ShiftSamlResponsePartsBackward(elements []string, shiftAmount int, uuid string, rcuid string) ([]string, error) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting SAML response parts backward shift")
 	logger.Debug("Starting SAML response parts backward shift - Elements: %+v, ShiftAmount: %d", elements, shiftAmount)
 

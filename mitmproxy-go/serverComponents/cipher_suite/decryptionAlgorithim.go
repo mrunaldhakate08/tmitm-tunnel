@@ -5,11 +5,13 @@ import (
 	"crypto/cipher"
 	"encoding/base64"
 	"encoding/hex"
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	"strings"
 )
 
 func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting AES decryption")
 	logger.Debug("Starting AES decryption - Key Contains: %v, Encrypted Contains: %t, IV Contains: %v",
 		key != nil, encrypted, iv != nil)
@@ -17,19 +19,19 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 	logger.Debug("Creating AES cipher block")
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		logger.Error("Failed to create AES cipher block, Key Contains: %v, Error: %v", key != nil, err)
+		logger.Error("Failed to create AES cipher block: Error: %v", err)
 		return "", err
 	}
 	logger.Info("AES cipher block created successfully")
 
 	logger.Debug("Creating CBC decrypter")
 	decrypter := cipher.NewCBCDecrypter(block, iv)
-	logger.Debug("CBC decrypter created successfully - BlockSize: %d, Decrypter: %v", block.BlockSize(), decrypter)
+	logger.Debug("CBC decrypter created successfully - BlockSize: %d, Decrypter Contains: %v", block.BlockSize(), decrypter != nil)
 
 	logger.Debug("Decoding hex string to ciphertext")
 	ciphertext, err := hex.DecodeString(encrypted)
 	if err != nil {
-		logger.Error("Failed to decode hex string to ciphertext, Encrypted: %s, Error: %v", encrypted, err)
+		logger.Error("Failed to decode hex string to ciphertext: Error: %v", err)
 		return "", err
 	}
 	logger.Debug("Hex decoding completed - Ciphertext Contains: %t", string(ciphertext) != "")
@@ -44,13 +46,14 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 }
 
 func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting XOR decryption")
 	logger.Debug("Starting XOR decryption - EncryptedData Contains: %t, EncryptionKey Contains: %v", encryptedData != "", encryptionKey != "")
 
 	logger.Debug("Decoding base64 encrypted data")
 	data, err := base64.StdEncoding.DecodeString(encryptedData)
 	if err != nil {
-		logger.Error("Failed to decode base64 encrypted data, EncryptedData Contains: %t, Error: %v", encryptedData != "", err)
+		logger.Error("Failed to decode base64 encrypted data: Error: %v", err)
 		return encryptedData, err
 	}
 	logger.Debug("Base64 decoding completed - Data Contains: %t", string(data) != "")
@@ -61,13 +64,14 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 }
 
 func CustomDecryptCookie(encrypted, browserID string) (string, error) {
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting custom cookie decryption")
 	logger.Debug("Starting custom cookie decryption - Encrypted Contains: %t, BrowserID: %s", encrypted != "", browserID)
 
 	logger.Debug("Deriving key from browserID")
 	key, err := deriveKey(browserID)
 	if err != nil {
-		logger.Error("Failed to derive key from browserID, BrowserID: %s, Error: %v", browserID, err)
+		logger.Error("Failed to derive key from browserID: Error: %v", err)
 		return "", err
 	}
 	logger.Debug("Key derivation completed - Key Contains: %v", key != nil)

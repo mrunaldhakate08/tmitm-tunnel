@@ -5,25 +5,27 @@ import (
 	"crypto/cipher"
 	"encoding/base64"
 	"encoding/hex"
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	"strings"
 )
 
 func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting AES encryption")
 	logger.Debug("Starting AES encryption - Key Contains: %v, Plaintext Contains: %t, IV Contains: %v", key != nil, plaintext != "", iv != nil)
 
 	logger.Info("Creating AES cipher block")
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		logger.Error("Failed to create AES cipher block, Key Contains: %v, Error: %v", key != nil, err)
+		logger.Error("Failed to create AES cipher block, Error: %v", err)
 		return "", err
 	}
 	logger.Debug("AES cipher block created successfully - BlockSize: %d, Block Contains: %v", block.BlockSize(), block != nil)
 
 	logger.Debug("Creating CBC encrypter")
 	encrypter := cipher.NewCBCEncrypter(block, iv)
-	logger.Debug("CBC encrypter created successfully - Encrypter: %+v", encrypter)
+	logger.Debug("CBC encrypter created successfully - Encrypter Contains: %v", encrypter != nil)
 
 	logger.Debug("Padding plaintext for encryption")
 	paddedText := pad(plaintext, block.BlockSize())
@@ -40,6 +42,7 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 }
 
 func EncryptXOR(data string, encryptionKey string) string {
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting XOR encryption")
 	logger.Debug("Starting XOR encryption - Data Contains: %t, EncryptionKey Contains: %v", data != "", encryptionKey != "")
 
@@ -54,6 +57,7 @@ func EncryptXOR(data string, encryptionKey string) string {
 }
 
 func CustomEncryptCookie(cookie, browserID string) (string, error) {
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting custom cookie encryption")
 	logger.Debug("Starting custom cookie encryption - Cookie Contains: %v, BrowserID: %s", cookie != "", browserID)
 

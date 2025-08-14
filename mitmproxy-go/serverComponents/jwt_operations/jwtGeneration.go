@@ -9,6 +9,7 @@ import (
 )
 
 func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName string) string {
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting JWT access token generation")
 	logger.Debug("JWT generation details - TenantId: %s, ApplicationName: %s, GoogleGroupName: %s",
 		tenantId, applicationName, googleGroupName)
@@ -40,7 +41,7 @@ func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName 
 	logger.Debug("Starting API response JSON unmarshaling")
 	err := json.Unmarshal(apiRespBody, &apiResponseJson)
 	if err != nil {
-		logger.Error("Failed to unmarshal JWT generation API response, Response Contains: %t, Error: %v", string(apiRespBody) != "", err)
+		logger.Error("Failed to unmarshal JWT generation API response, Error: %v", err)
 		return ""
 	}
 
