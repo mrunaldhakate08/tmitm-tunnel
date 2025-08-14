@@ -17,7 +17,7 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	hostSelector := GoogleApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
 
@@ -43,11 +43,10 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			}
 			flow.Response = &response
 			flow.Response.Header.Set("Content-Type", "application/json; charset=UTF-8")
-			logger.Debug("Returning JSON error response for restricted access to Google - Response: %+v", flow.Response)
 			logger.Info("Returning JSON error response for restricted access to Google")
 			return
 		}
-		logger.Info("Applying custom response handler for restricted access")
+		logger.Info("Applying custom response handler for restricted access for Google")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
@@ -62,7 +61,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 
 }
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	hostSelector := GoogleApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
 
@@ -74,9 +73,9 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Generated nonce for Google response - Nonce: %s", nonce)
 
-	logger.Info("Evaluating CASB response restriction")
+	logger.Info("Evaluating CASB response restriction for Google")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().GoogleAppKey, uuid, rcuid)
-	logger.Debug("CASB response restriction check result - Access: %v, RestrictionTemplate: %v", access, RestrictionTemplate)
+	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
 		logger.Info("Access restricted for Google application: %s", appName)
@@ -92,22 +91,16 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			logger.Info("Clipboard restriction script exists for Google")
-			logger.Debug("Clipboard restriction script: %+v", clipboardScriptBody)
-
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
-
-			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, ClipboardScriptBody: %s, HeaderInfo: %v", contentTypeCheck, clipboardScriptBody, headerInfo)
+			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
 
 			logger.Info("Body substitution completed successfully for Google")
-			logger.Debug("Updating content length for Google - OriginalLength: %d, NewLength: %d",
-				headerInfo.ContentLength, len(flow.Response.Body))
-
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 
 			logger.Info("Content length updated successfully for Google")
-			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
+			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
 		}
 	}
 
@@ -122,9 +115,8 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting SAML request modification for Google")
-	logger.Debug("Request body before SAML modification - Body: %s", string(flow.Request.Body))
+	logger.SetRequestIDAndUUID(rcuid, uuid)
+	logger.Info("Starting SAML request modification for Google and checking if SAMLResponse exists in the request body")
 
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
@@ -141,30 +133,23 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		}
 
 		logger.Info("SAML response rotated successfully")
-		logger.Debug("SAML Response rotated successfully - OriginalLength: %d, RotatedLength: %d, Parts: %d",
-			len(samlResponse),
-			len(strings.Join(samlResponseRotated, "")),
-			len(samlResponseRotated)/10)
-
-		logger.Debug("Updating query parameter - QueryParam: SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
-
+		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
 			logger.Info("SAML Response updated successfully in request body")
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 			flow.Request.Body = []byte(updatedValue)
-			logger.Debug("Updated request body - RequestBody: %s", string(flow.Request.Body))
 		} else {
-			logger.Error("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
+			logger.Error("Failed to update SAML response in request body")
 		}
 	}
 	logger.Info("SAML request modification completed for Google")
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting body substitution for Google")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes: %s, ReplacementBodyByteArr: %+v, ContentTypeCheck: %v", headerInfo, findBytes, replacementBodyByteArr, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -175,13 +160,12 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		}
 		if len(bodyBytes) > 0 {
 			logger.Info("Processing body substitution for Google")
-			logger.Debug("Applying script injections for Google - Find Bytes: %s, BodyBytes: %s, Replacement Body Byte Arr: %+v", findBytes, bodyBytes, replacementBodyByteArr)
 
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Script injections applied successfully for Google - BodyBytes: %s", string(bodyBytes))
+			logger.Debug("Script injections applied successfully for Google - BodyBytes Contains: %t", string(bodyBytes) != "")
 			logger.Info("Body substitution completed successfully for Google")
 
-			logger.Debug("Re-encoding response body for Google - BodyBytes: %s, HeaderInfo: %v", string(bodyBytes), headerInfo)
+			logger.Debug("Re-encoding response body for Google - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Response body re-encoded successfully for Google")
 			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
