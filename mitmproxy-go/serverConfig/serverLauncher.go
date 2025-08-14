@@ -14,12 +14,11 @@ import (
 )
 
 func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
-	logger.SetRequestID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting MITM server launch process")
 	logger.Debug("Server launch details - Debug: %d, Addr: %s, WebAddr: %s, Ssl_insecure: %t", 
 		config.Debug, config.Addr, config.WebAddr, config.Ssl_insecure)
 
-	logger.Debug("Creating proxy server options")
 	opts := &proxy.Options{
 		Debug:                       config.Debug,
 		Addr:                        config.Addr,
@@ -29,7 +28,7 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		ProxyAuthenticationUsername: envConfig.RetrieveAuthConfig().ProxyAuthenticationUsername,
 		ProxyAuthenticationPassword: envConfig.RetrieveAuthConfig().ProxyAuthenticationPassword,
 	}
-	logger.Debug("Proxy server options created successfully")
+	logger.Info("Proxy server options created successfully")
 	logger.Debug("Proxy options details - Debug: %d, Addr: %s, StreamLargeBodies: %d, InsecureSkipVerifyTLS: %t, AuthUsername Configured: %t, ServerOperationName: %s, ServerOperationsId: %s", 
 		opts.Debug, opts.Addr, opts.StreamLargeBodies, opts.InsecureSkipVerifyTLS, opts.ProxyAuthenticationUsername != "", envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 
