@@ -1,34 +1,26 @@
 #!/bin/bash
 
-# Set the base URL for the logging service
 BASE_URL="http://localhost:8004"
 
-# Define applications and their configurations
-declare -A APPLICATIONS=(
-    ["ShopifyPlus"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["ShopifyNonPlus"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Google"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Office365"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Atlassian"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Github"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Slack"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Figma"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
-    ["Zoho"]="Enabled EnableAll SamlDebugLog CookieDebugLog RestrictionDebugLog CasbDebugLog SsoDebugLog MultiStaffDebugLog ResponseDebugLog RequestDebugLog EncryptionDebugLog DecryptionDebugLog JwtDebugLog MongoDebugLog ProxyDebugLog"
+declare -A LOGGER_CONFIGURATION=(
+    ["enableDebugLevel"]="Enable Debug Level Logging"
+    ["enableInfoLevel"]="Enable Info Level Logging" 
+    ["enableWarningLevel"]="Enable Warning Level Logging"
+    ["enableErrorLevel"]="Enable Error Level Logging"
+    ["enableConsoleLogging"]="Enable Console Logging"
+    ["colorOutput"]="Enable Color Output"
 )
 
-function fetch_logging_config {
-    # Fetch the current logging configuration
-    loggingConfigJSON=$(curl -s -X GET "$BASE_URL/api/logging")
+function fetch_logger_config {
+    loggerConfigJSON=$(curl -s -X GET "$BASE_URL/get-logger-config")
 
-    # Check if the request succeeded
-    if [[ -z "$loggingConfigJSON" || "$loggingConfigJSON" == "404 Not Found" ]]; then
-        echo "Error: Unable to retrieve logging configuration from $BASE_URL/api/logging"
+    if [[ -z "$loggerConfigJSON" || "$loggerConfigJSON" == "404 Not Found" ]]; then
+        echo "Error: Unable to retrieve logger configuration from $BASE_URL/get-logger-config"
         exit 1
     fi
 }
 
 function parse_json {
-    # Use Python to extract values from JSON and convert booleans to strings
     python3 -c "
 import json, sys
 data = json.load(sys.stdin)
@@ -37,154 +29,207 @@ if isinstance(value, bool):
     print(str(value).lower())
 else:
     print(value)
-" <<< "$loggingConfigJSON"
+" <<< "$loggerConfigJSON"
 }
 
-function enable_debug_log {
-    # Extract EnableDebugLog value
-    enable_debug_value=$(parse_json '["EnableDebugLog"]')
-
-    if [[ "$enable_debug_value" == "null" ]]; then
-        echo "Error: EnableDebugLog key not found in the logging configuration."
-        exit 1
-    fi
-
-    if [[ "$enable_debug_value" != "true" && "$enable_debug_value" != "false" ]]; then
-        echo "Error: Invalid value for EnableDebugLog: $enable_debug_value"
-        exit 1
-    fi
-
-    if [[ "$enable_debug_value" == "false" ]]; then
-        echo "EnableDebugLog is currently set to false. You must enable it before configuring application logs."
-        read -p "Do you want to enable EnableDebugLog? (y/n): " enable_choice
-        if [[ "$enable_choice" == "y" ]]; then
-            json_data="{\"key\": \"EnableDebugLog\", \"value\": \"true\"}"
-            response=$(curl -s -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data")
-
-            if [[ "$response" == *"Successfully updated"* ]]; then
-                echo "EnableDebugLog has been set to true."
-            else
-                echo "Failed to update EnableDebugLog. Server response: $response"
-            fi
-        else
-            echo "EnableDebugLog must be enabled to configure application logging. Exiting."
-            exit 1
-        fi
-    else
-        echo "EnableDebugLog is already enabled."
-    fi
+function display_current_logger_configuration {
+    echo "=== Current Logger Configuration ==="
+    for key in "${!LOGGER_CONFIGURATION[@]}"; do
+        current_value=$(parse_json "['$key']")
+        printf "%-25s: %-8s\n" "$key" "$current_value"
+    done
+    echo ""
 }
 
-function select_application {
-    echo "Select an application from the options below:"
-    select app in "${!APPLICATIONS[@]}"; do
-        if [[ -n $app ]]; then
-            echo "You selected: $app"
-            break
-        else
-            echo "Invalid selection. Please try again."
-        fi
-    done
-}
-function select_configuration {
-    config_options=(${APPLICATIONS[$app]})
-    fetch_logging_config
-
-    echo "Current logging statuses for \"$app\":"
-    for key in "${config_options[@]}"; do
-        current_status=$(parse_json "['ApplicationDebugLog']['${app}DebugLog']['$key']")
-        echo "$key: $current_status"
-    done
-
-    echo "Select configurations to change (separate choices with space):"
-    for i in "${!config_options[@]}"; do
-        echo "$((i + 1)). ${config_options[$i]}"
-    done
-
-    read -p "Enter option numbers (e.g., 1 2 3): " choices
-    selected_keys=()
-    for choice in $choices; do
-        if [[ $choice =~ ^[1-9][0-9]*$ ]] && [ "$choice" -le "${#config_options[@]}" ]; then
-            selected_keys+=("${config_options[$((choice - 1))]}")
-        else
-            echo "Invalid selection: $choice"
-        fi
-    done
-
-    # Check if EnableAll is selected and handle its logic
-    if [[ " ${selected_keys[@]} " =~ " EnableAll " ]]; then
-        enabled_status=$(parse_json "['ApplicationDebugLog']['${app}DebugLog']['Enabled']")
-        if [[ "$enabled_status" != "true" ]]; then
-            echo "To enable all debug flags, 'Enabled' must be set to true."
-            read -p "Set Enabled to true? (y/n): " enable_choice
-            if [[ "$enable_choice" =~ ^[Yy]$ ]]; then
-                json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.Enabled\", \"value\": \"true\"}"
-                curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
-                echo "Enabled has been set to true."
-            else
-                echo "Cannot enable all debug flags without setting 'Enabled' to true. Exiting."
-                exit 1
-            fi
-        fi
-
-        # Set EnableAll and all other debug flags to true
-        json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.EnableAll\", \"value\": \"true\"}"
-        curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
-        echo "EnableAll has been set to true. All debug flags for \"$app\" have been enabled."
-
-        for key in "${config_options[@]}"; do
-            if [[ "$key" != "Enabled" && "$key" != "EnableAll" ]]; then
-                json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.${key}\", \"value\": \"true\"}"
-                curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
-                echo "$key has been set to true."
+function update_single_logger_configuration {
+    while true; do
+        echo "Select logger configuration(s) to update:"
+        
+        keys=()
+        i=1
+        for key in "${!LOGGER_CONFIGURATION[@]}"; do
+            current_value=$(parse_json "['$key']")
+            echo "$i. $key (current value: $current_value)"
+            keys+=("$key")
+            ((i++))
+        done
+        echo "$i. Exit to main menu"
+        
+        echo -n "Enter option number(s) separated by spaces (e.g., 1 3 5) or single number (1-$i): "
+        read -a selections
+        
+        for selection in "${selections[@]}"; do
+            if [[ "$selection" == "$i" ]]; then
+                return 0
             fi
         done
-        return
-    fi
-
-    # Check if Enabled is true before allowing other flag changes
-    enabled_status=$(parse_json "['ApplicationDebugLog']['${app}DebugLog']['Enabled']")
-    if [[ "$enabled_status" != "true" ]]; then
-        echo "To modify other flags, 'Enabled' must be set to true."
-        read -p "Set Enabled to true? (y/n): " enable_choice
-        if [[ "$enable_choice" =~ ^[Yy]$ ]]; then
-            json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.Enabled\", \"value\": \"true\"}"
-            curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
-            echo "Enabled has been set to true."
-        else
-            echo "Cannot modify other flags without setting 'Enabled' to true. Exiting."
-            exit 1
+        
+        valid_selections=()
+        invalid_found=false
+        
+        for selection in "${selections[@]}"; do
+            if [[ ! "$selection" =~ ^[1-9][0-9]*$ ]] || [ "$selection" -gt "${#keys[@]}" ]; then
+                echo "Invalid selection: $selection"
+                invalid_found=true
+            else
+                valid_selections+=("$selection")
+            fi
+        done
+        
+        if [[ "$invalid_found" == true ]]; then
+            echo "Please try again with valid option numbers."
+            echo ""
+            continue
         fi
-    fi
 
-    # Loop through selected flags and apply changes
-    for key in "${selected_keys[@]}"; do
-        if [[ "$key" != "Enabled" && "$key" != "EnableAll" ]]; then
-            read -p "Set $key to true or false? (default: false): " new_value
-            new_value="${new_value:-false}"
-            json_data="{\"key\": \"ApplicationDebugLog.${app}DebugLog.${key}\", \"value\": \"$new_value\"}"
-            curl -X POST "$BASE_URL/update-logging" -H "Content-Type: application/json" -d "$json_data"
-            echo "$key has been set to $new_value."
-        fi
+        for selection in "${valid_selections[@]}"; do
+            selected_key="${keys[$((selection-1))]}"
+            current_value=$(parse_json "['$selected_key']")
+            
+            while true; do
+                echo ""
+                echo "Configuring: $selected_key - Current value: $current_value"
+                echo -n "Set to (true/false) or 'skip' to skip this setting or 'exit' to go back to main menu: "
+                read new_value
+                
+                if [[ "$new_value" == "exit" || "$new_value" == "EXIT" ]]; then
+                    return 0
+                fi
+                
+                if [[ "$new_value" == "skip" || "$new_value" == "SKIP" ]]; then
+                    echo "Skipped $selected_key"
+                    break
+                fi
+                
+                if [[ "$new_value" != "true" && "$new_value" != "false" ]]; then
+                    echo "Invalid value. Please enter 'true', 'false', 'skip', or 'exit'."
+                    continue
+                fi
+                
+                json_data="{\"key\": \"$selected_key\", \"value\": \"$new_value\"}"
+                response=$(curl -s -X POST "$BASE_URL/update-logger-config" -H "Content-Type: application/json" -d "$json_data")
+                
+                if [[ "$response" == *"Successfully"* ]]; then
+                    echo "✓ $response"
+                else
+                    echo "✗ Failed to update. Server response: $response"
+                fi
+                break
+            done
+        done
+        
+        echo ""
+        echo "Finished updating selected settings."
+        break
     done
 }
 
+function update_all_logger_configuration {
+    while true; do
+        echo "Update all logger configuration:"
+        echo "1. Enable all logger configuration"
+        echo "2. Disable all logger configuration"
+        echo "3. Exit to main menu"
+        echo -n "Choose option (1-3): "
+        read choice
+        
+        case $choice in
+            1)
+                enable_value="true"
+                action="enable"
+                break
+                ;;
+            2)
+                enable_value="false"
+                action="disable"
+                break
+                ;;
+            3)
+                return 0
+                ;;
+            *)
+                echo "Invalid choice. Please select 1, 2, or 3."
+                echo ""
+                continue
+                ;;
+        esac
+    done
+    
+    json_data="{\"enable\": $(echo $enable_value)}"
+    response=$(curl -s -X POST "$BASE_URL/update-all-logger-config" -H "Content-Type: application/json" -d "$json_data")
+    
+    success=$(echo "$response" | python3 -c "
+import json, sys
+try:
+    data = json.load(sys.stdin)
+    print(data.get('success', 'false'))
+except:
+    print('false')
+")
+    
+    if [[ "$success" == "True" ]]; then
+        echo "✓ All logger configuration have been ${action}d successfully."
+    else
+        echo "✗ Failed to update all logger configuration. Server response: $response"
+    fi
+}
+
+function show_menu {
+    echo "=== Logger Configuration Management ==="
+    echo "1. View current logger configuration"
+    echo "2. Update single logger"
+    echo "3. Enable/Disable all logger"
+    echo "4. Exit"
+    echo -n "Choose an option (1-4): "
+}
 
 function main {
-    fetch_logging_config
-    enable_debug_log
+    fetch_logger_config
+    display_current_logger_configuration
 
     while true; do
-        select_application
-        select_configuration
-
-        read -p "Do you want to continue? (y/n): " continue_choice
-        if [[ "$continue_choice" != "y" ]]; then
-            echo "Exiting."
-            break
-        fi
+        show_menu
+        read choice
+        echo ""
+        
+        case $choice in
+            1)
+                fetch_logger_config
+                display_current_logger_configuration
+                echo "Press Enter to continue..."
+                read
+                clear
+                ;;
+            2)
+                fetch_logger_config
+                update_single_logger_configuration
+                continue
+                ;;
+            3)
+                update_all_logger_configuration
+                continue
+                ;;
+            4)
+                echo "Exiting logger configuration tool."
+                exit 0
+                ;;
+            *)
+                echo "Invalid option. Please choose between 1-4."
+                echo ""
+                continue
+                ;;
+        esac
     done
 }
 
-# Run the main function
+if ! command -v curl &> /dev/null; then
+    echo "Error: curl is required but not installed."
+    exit 1
+fi
+
+if ! command -v python3 &> /dev/null; then
+    echo "Error: python3 is required but not installed."
+    exit 1
+fi
+
 main

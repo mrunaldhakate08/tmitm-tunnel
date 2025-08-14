@@ -18,48 +18,91 @@ func StartHealthCheckService() {
 			responseWriter.WriteHeader(http.StatusOK)
 			fmt.Fprint(responseWriter, "Successful")
 
-		case "/api/logging":
+		case "/get-logger-config":
 			if request.Method == "GET" {
-				loggingConfig := envConfig.RetrieveLoggingConfig()
+				loggerConfiguration := envConfig.RetrieveLoggerConfiguration()
 				responseWriter.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(responseWriter).Encode(loggingConfig)
+				json.NewEncoder(responseWriter).Encode(loggerConfiguration)
 			}
 
-		case "/update-logging":
-			var input struct {
-				Key   string `json:"key"`
-				Value string `json:"value"`
+		case "/update-logger-config":
+			if request.Method == "POST" {
+				var input struct {
+					Key   string `json:"key"`
+					Value string `json:"value"`
+				}
+
+				body, err := io.ReadAll(request.Body)
+				if err != nil {
+					http.Error(responseWriter, "Invalid request body", http.StatusBadRequest)
+					return
+				}
+				defer request.Body.Close()
+
+				if err := json.Unmarshal(body, &input); err != nil {
+					http.Error(responseWriter, "Invalid JSON format", http.StatusBadRequest)
+					return
+				}
+
+				key := input.Key
+				value := input.Value
+
+				if key == "" || value == "" {
+					http.Error(responseWriter, "Key or value cannot be empty", http.StatusBadRequest)
+					return
+				}
+
+				result := envConfig.UpdateLoggerConfig(key, value)
+
+				responseWriter.Header().Set("Content-Type", "text/plain")
+				responseWriter.Write([]byte(result))
 			}
 
-			// Read and decode the JSON body
-			body, err := io.ReadAll(request.Body)
-			if err != nil {
-				http.Error(responseWriter, "Invalid request body", http.StatusBadRequest)
-				return
+		case "/update-all-logger-config":
+			if request.Method == "POST" {
+				var input struct {
+					Enable bool `json:"enable"`
+				}
+
+				body, err := io.ReadAll(request.Body)
+				if err != nil {
+					http.Error(responseWriter, "Invalid request body", http.StatusBadRequest)
+					return
+				}
+				defer request.Body.Close()
+
+				if err := json.Unmarshal(body, &input); err != nil {
+					http.Error(responseWriter, "Invalid JSON format", http.StatusBadRequest)
+					return
+				}
+
+				valueStr := "false"
+				if input.Enable {
+					valueStr = "true"
+				}
+
+				loggerFields := []string{
+					"enableDebugLevel",
+					"enableInfoLevel",
+					"enableWarningLevel",
+					"enableErrorLevel",
+					"enableConsoleLogging",
+					"colorOutput",
+				}
+
+				var results []string
+				for _, field := range loggerFields {
+					result := envConfig.UpdateLoggerConfig(field, valueStr)
+					results = append(results, result)
+				}
+
+				responseWriter.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(responseWriter).Encode(map[string]interface{}{
+					"success": true,
+					"message": fmt.Sprintf("All logger configuration set to %s", valueStr),
+					"results": results,
+				})
 			}
-			defer request.Body.Close()
-
-			if err := json.Unmarshal(body, &input); err != nil {
-				http.Error(responseWriter, "Invalid JSON format", http.StatusBadRequest)
-				return
-			}
-
-			key := input.Key
-			value := input.Value
-
-			// Validate input
-			if key == "" || value == "" {
-				http.Error(responseWriter, "Key or value cannot be empty", http.StatusBadRequest)
-				return
-			}
-
-			// Call the update function and retrieve the result message
-			result := envConfig.UpdateLoggingConfig(key, value)
-
-			// Send result message back to the user
-			responseWriter.Header().Set("Content-Type", "text/plain")
-			responseWriter.Write([]byte(result))
-
 		case "/":
 			http.ServeFile(responseWriter, request, "./static/index.html")
 		default:
@@ -67,7 +110,6 @@ func StartHealthCheckService() {
 		}
 	})
 
-	// Starting the healthcheck service with the custom handler
 	err := http.ListenAndServe(envConfig.RetrieveServerConfig().HealthCheckServicePort, handler)
 	if err != nil {
 		log.Fatal(err)
