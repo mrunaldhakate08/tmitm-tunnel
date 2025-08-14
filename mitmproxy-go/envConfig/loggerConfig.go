@@ -11,10 +11,10 @@ type LoggerConfig struct {
 }
 
 type LoggerSettings struct {
-	EnableDebugLevel    bool `yaml:"enabledebuglevel"`
-	EnableInfoLevel     bool `yaml:"enableinfolevel"`
-	EnableWarningLevel  bool `yaml:"enablewarninglevel"`
-	EnableErrorLevel    bool `yaml:"enableerrorlevel"`
+	EnableDebugLevel     bool `yaml:"enabledebuglevel"`
+	EnableInfoLevel      bool `yaml:"enableinfolevel"`
+	EnableWarningLevel   bool `yaml:"enablewarninglevel"`
+	EnableErrorLevel     bool `yaml:"enableerrorlevel"`
 	EnableConsoleLogging bool `yaml:"enableconsolelogging"`
 	ColorOutput          bool `yaml:"coloroutput"`
 }
@@ -22,18 +22,17 @@ type LoggerSettings struct {
 func RetrieveLoggerConfig() *LoggerConfig {
 	if loggerConfig == nil {
 		config := &LoggerConfig{}
-		
-		err := viper.Unmarshal(config)
-		
+		err := viper.UnmarshalKey("logger", &config.Logger)
+
 		if err != nil {
 			loggerConfig = &LoggerConfig{
 				Logger: LoggerSettings{
-					EnableDebugLevel:      false,
-					EnableInfoLevel:       true,
-					EnableWarningLevel:    true,
-					EnableErrorLevel:      true,
-					EnableConsoleLogging:  true,
-					ColorOutput:           true,
+					EnableDebugLevel:     false,
+					EnableInfoLevel:      true,
+					EnableWarningLevel:   false,
+					EnableErrorLevel:     true,
+					EnableConsoleLogging: true,
+					ColorOutput:          true,
 				},
 			}
 		} else {
