@@ -16,7 +16,7 @@ import (
 )
 
 func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string, appNameForFlow string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB request handling for shopify application")
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s, RequestHeader: %v",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method, flow.Request.Header)
@@ -39,7 +39,7 @@ func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTok
 }
 
 func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string, appNameForFlow string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB response handling for %s", appNameForFlow)
 	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
 		jwtToken, flow.Response.StatusCode, flow.Response.Header)
@@ -60,11 +60,10 @@ func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTo
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
 			logger.Info("Clipboard restriction script exists for %s", appNameForFlow)
-			logger.Debug("Clipboard restriction script: %+v", clipboardScriptBody)
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 			logger.Debug("Content type check: %v", contentTypeCheck)
 
-			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, ClipboardScriptBody: %s, HeaderInfo: %v", contentTypeCheck, clipboardScriptBody, headerInfo)
+			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid, appNameForFlow)
 			logger.Info("Body substitution completed successfully for %s", appNameForFlow)
 
@@ -82,8 +81,7 @@ func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTo
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string, appNameForFlow string) {
-	logger.SetRequestID(uuid)
-
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Stared SAML request modifier flow and checking if SAML response exists in the request body for %s", appNameForFlow)
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
@@ -100,11 +98,6 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string, appNameFor
 			logger.Error("Error occurred in rotating SAML response parts for %s - SAML Response Parts: %s, Error: %v", appNameForFlow, samlResponseParts, err)
 		}
 		logger.Info("SAML response parts rotated successfully for %s", appNameForFlow)
-		logger.Debug("SAML Response rotated successfully - OriginalLength: %d, RotatedLength: %d, Parts: %d",
-			len(samlResponse),
-			len(strings.Join(samlResponseRotated, "")),
-			len(samlResponseRotated)/10,
-		)
 
 		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
@@ -120,9 +113,9 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string, appNameFor
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string, appNameForFlow string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting body substitution for %s", appNameForFlow)
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes: %s, ReplacementBodyByteArr: %+v, ContentTypeCheck: %v", headerInfo, findBytes, replacementBodyByteArr, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
@@ -132,12 +125,11 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		}
 		if len(bodyBytes) > 0 {
 			logger.Info("Processing body substitution for %s", appNameForFlow)
-			logger.Debug("Applying script injections for %s - Find Bytes: %s, BodyBytesContains: %v, Replacement Body Byte Arr: %+v", appNameForFlow, string(findBytes), string(bodyBytes) != "", replacementBodyByteArr)
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Script injections applied successfully for %s - BodyBytesContains: %v", appNameForFlow, string(bodyBytes) != "")
+			logger.Debug("Script injections applied successfully for %s - BodyBytesContains: %t", appNameForFlow, string(bodyBytes) != "")
 			logger.Info("Body substitution completed successfully for %s", appNameForFlow)
 
-			logger.Debug("Re-encoding response body for %s - BodyBytesContains: %v, HeaderInfo: %v", appNameForFlow, string(bodyBytes) != "", headerInfo)
+			logger.Debug("Re-encoding response body for %s - HeaderInfo: %v", appNameForFlow, headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Response body re-encoded successfully for %s", appNameForFlow)
 			logger.Debug("Response body substitution and re-encoding completed for %s - Headers: %+v", appNameForFlow, flow.Response.Header)

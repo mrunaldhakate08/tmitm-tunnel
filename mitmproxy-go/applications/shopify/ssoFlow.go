@@ -13,7 +13,7 @@ import (
 )
 
 func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting SSO credentials injection for shopify-non-plus")
 	logger.Debug("SSO credentials injection details - JWTToken: %v, RequestHeader: %v, RequestURL: %s, RequestMethod: %s",
 		jwtToken, flow.Request.Header, flow.Request.URL.String(), flow.Request.Method)
@@ -48,7 +48,7 @@ func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, 
 }
 
 func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) (string, string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting user mapped credentials fetching for shopify-non-plus")
 	logger.Debug("User mapped credentials fetching details - JWTToken: %v", jwtToken)
 

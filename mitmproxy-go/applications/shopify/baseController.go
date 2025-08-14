@@ -117,11 +117,6 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 			uuid, updateUuid = "", false
 			logger.Debug("No JWT token found, UUID processing skipped - TokenValue: %s", tokenValue)
 		}
-
-		if uuid != "" {
-			logger.SetRequestID(uuid)
-		}
-
 		logger.Debug("Adding UUID to custom parameters for shopify - UUID: " + uuid)
 		flow.Request.CustomParameters["uuid"] = uuid
 		logger.Debug("Adding updateUuid to custom parameters for shopify - UpdateUUID: %v", updateUuid)
@@ -146,6 +141,7 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 	var updateRcuid bool
 
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(morcuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
@@ -163,7 +159,6 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		}
 
 		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
-		logger.Debug("Error context for unauthorized access - ErrorContext: %+v", errContextMap)
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 
 		logger.Info("Applying unauthorized access restriction template for shopify")
@@ -177,13 +172,11 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		case "request":
 			{
 				logger.Info("Request handler flow initiated for shopify")
-				logger.Debug("Request handler details - JWTToken: %v", jwtToken)
 				requestHandler(flow, jwtToken, jwtToken.AppType.AppName, uuid, rcuid)
 			}
 		case "response":
 			{
 				logger.Info("Response handler flow initiated for shopify")
-				logger.Debug("Response handler details - JWTToken: %v", jwtToken)
 				responseHandler(flow, jwtToken, jwtToken.AppType.AppName, uuid, rcuid)
 				logger.Info("Setting UUID cookie in response header for shopify")
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
@@ -199,7 +192,7 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting shopify request handler")
 	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
@@ -292,7 +285,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting shopify response handler")
 	logger.Debug("Response handler details - JWTToken: %v, FlowType: %s", jwtToken, flowType)
 	switch flowType {
