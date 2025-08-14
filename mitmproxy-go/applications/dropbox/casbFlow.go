@@ -17,8 +17,6 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
-
 	hostSelector := DropboxApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
 
@@ -59,8 +57,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
-
 	hostSelector := DropboxApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
 
@@ -112,8 +108,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
-
 	logger.Info("Starting SAML request modification for Dropbox and checking if SAML response exists")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
@@ -149,8 +143,6 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
-
 	logger.Info("Starting body substitution for Dropbox")
 	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %t", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
