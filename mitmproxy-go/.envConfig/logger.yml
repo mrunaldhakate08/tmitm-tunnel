@@ -1,5 +1,5 @@
 logger:
-  enableDebugLevel: true
+  enableDebugLevel: false
   enableInfoLevel: true
   enableWarningLevel: true
   enableErrorLevel: true
