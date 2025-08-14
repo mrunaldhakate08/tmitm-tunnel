@@ -8,7 +8,7 @@ import (
 )
 
 func (a *ResponseModifier) Response(flow *proxy.Flow) {
-	logger.SetRequestID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	
 	logger.Info("Starting response handler processing")
 	logger.Debug("Response details - Method: %s, URL: %s, Host: %s, Headers: %+v", 

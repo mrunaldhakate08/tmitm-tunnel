@@ -1,7 +1,7 @@
 logger:
-  enableDebugLevel: true
+  enableDebugLevel: false
   enableInfoLevel: true
-  enableWarningLevel: true
+  enableWarningLevel: false
   enableErrorLevel: true
   enableConsoleLogging: true
   colorOutput: true

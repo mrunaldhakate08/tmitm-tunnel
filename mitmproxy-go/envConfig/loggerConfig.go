@@ -26,15 +26,14 @@ type LoggerSettings struct {
 func RetrieveLoggerConfig() *LoggerConfig {
 	if loggerConfig == nil {
 		config := &LoggerConfig{}
-
-		err := viper.Unmarshal(config)
+		err := viper.UnmarshalKey("logger", &config.Logger)
 
 		if err != nil {
 			loggerConfig = &LoggerConfig{
 				Logger: LoggerSettings{
 					EnableDebugLevel:     false,
 					EnableInfoLevel:      true,
-					EnableWarningLevel:   true,
+					EnableWarningLevel:   false,
 					EnableErrorLevel:     true,
 					EnableConsoleLogging: true,
 					ColorOutput:          true,
