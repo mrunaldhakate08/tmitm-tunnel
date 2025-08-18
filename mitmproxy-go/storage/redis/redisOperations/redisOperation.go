@@ -4,103 +4,81 @@ import (
 	"context"
 	"time"
 
-	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/storage/redis/redisConnection"
-	"mitmproxy-go/utility"
 )
 
 // Sliding TTL duration
 const slidingTTL = 15 * time.Minute
 
-var (
-	uuid  = envConfig.RetrieveServerConfig().ServerLoggerConstant
-	rcuid = envConfig.RetrieveServerConfig().ServerLoggerConstant
-	// Variables for loservicesgs
-	//mitmproxy-go/storage/redis/redisOperations/redisOperation.go
-	packageName = "storage => redis => redisOperations => redisOperation"
-	filePath    = utility.GetWorkingDirectory() + "/redis//redisOperations/redisOperation.go"
-)
-
 func CheckKeyExistsInRedisDb(key string) bool {
+	logger.Info("Checking key existence in Redis DB")
+	logger.Debug("Key: %s", key)
 	exists, err := redisConnection.Client.Exists(context.Background(), key).Result()
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(key,
-			uuid, rcuid,
-			filePath, packageName,
-			"CheckKeyExistsInRedisDb",
-			map[string]interface{}{},
-			err.Error(),
-			"Error checking key existence: "+key)
+		logger.Error("Error checking key existence in Redis DB - Error: %s", err)
 		return false
 	}
 	if exists == 0 {
+		logger.Debug("Key does not exist in Redis DB")
 		return false
 	} else {
+		logger.Debug("Key exists in Redis DB")
 		return true
 	}
 }
 
 func RetriveAllHashValuesForTheKey(key string) map[string]string {
+	logger.Info("Retrieving all hash values for the key")
+	logger.Debug("Key: %s", key)
 	hashValues, err := redisConnection.Client.HGetAll(context.Background(), key).Result()
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(key,
-			uuid, rcuid,
-			filePath, packageName,
-			"RetriveAllHashValuesForTheKey",
-			map[string]interface{}{},
-			err.Error(),
-			"Error getting hash values: "+key)
+		logger.Error("Error retrieving all hash values for the key - Error: %s", err)
 		return nil
 	}
+	logger.Info("Hash values retrieved for the key")
+	logger.Debug("Hash values: %v", hashValues)
 	return hashValues
 }
 
 func RetriveValueForTheKey(key string) string {
+	logger.Info("Retrieving value for the key")
+	logger.Debug("Key: %s", key)
 	value, err := redisConnection.Client.Get(context.Background(), key).Result()
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(key,
-			uuid, rcuid,
-			filePath, packageName,
-			"RetriveValueForTheKey",
-			map[string]interface{}{},
-			err.Error(),
-			"Error getting value: "+key)
+		logger.Error("Error retrieving value for the key - Error: %s", err)
 		return ""
 	}
+	logger.Info("Value retrieved for the key")
+	logger.Debug("Value: %s", value)
 	return value
 }
 
-func SetValueForTheKey(key string, value string) bool {
+func SetValueForTheKey(key string, value string) (bool, error) {
+	logger.Info("Setting value for the key")
+	logger.Debug("Key: %s, Value: %s", key, value)
 	err := redisConnection.Client.Set(context.Background(), key, value, slidingTTL).Err()
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(key,
-			uuid, rcuid,
-			filePath, packageName,
-			"SetValueForTheKey",
-			map[string]interface{}{},
-			err.Error(),
-			"Error setting value: "+key)
-		return false
+		logger.Error("Error setting value for the key - Error: %s", err)
+		return false, err
 	}
-	return true
+	logger.Info("Value set for the key")
+	return true, nil
 }
 
 func DeleteKeyFromRedisDb(key string) bool {
+	logger.Info("Deleting key from Redis DB")
+	logger.Debug("Key: %s", key)
 	deleted, err := redisConnection.Client.Del(context.Background(), key).Result()
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(key,
-			uuid, rcuid,
-			filePath, packageName,
-			"DeleteKeyFromRedisDb",
-			map[string]interface{}{},
-			err.Error(),
-			"Error deleting value: "+key)
+		logger.Error("Error deleting key from Redis DB - Error: %s", err)
 		return false
 	}
 	if deleted == 0 {
+		logger.Debug("Key not found in Redis DB")
 		return false
 	} else {
+		logger.Debug("Key deleted from Redis DB")
 		return true
 	}
 }

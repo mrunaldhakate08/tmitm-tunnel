@@ -51,8 +51,6 @@ func EstablishGrpcConnection() {
 	fmt.Println("Connected Auditing Service: ", envConfig.RetrieveAuditConfig().AuditReceiverAddress)
 
 	logger.Info("Starting gRPC connection establishment")
-	logger.Debug("gRPC connection details - AuditReceiverAddress: %s, ContextTimeout: %d ms",
-		envConfig.RetrieveAuditConfig().AuditReceiverAddress, contextTimeout)
 
 	err := connectGRPCClient(envConfig.RetrieveAuditConfig().AuditReceiverAddress)
 	if err != nil {
@@ -74,7 +72,6 @@ func connectGRPCClient(address string) error {
 	dialCtx, cancel := context.WithTimeout(context.Background(), contextTimeout*time.Millisecond)
 	defer cancel()
 
-	logger.Debug("Creating gRPC dial context with timeout")
 	Conn, err = grpc.DialContext(dialCtx, address, grpc.WithInsecure(), grpc.WithBlock())
 	if err != nil {
 		logger.Error("Failed to connect gRPC client to receiver Address: %s - Error: %s", address, err)
@@ -85,7 +82,6 @@ func connectGRPCClient(address string) error {
 	auditingClient = pb.NewAuditingServiceClient(Conn)
 	logger.Info("Auditing service client initialized successfully")
 	fmt.Println("Auditing Server Connected Successfully")
-	logger.Debug("Auditing service client initialized - Address: %s", address)
 	return nil
 }
 
@@ -96,17 +92,15 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), contextTimeout*time.Millisecond)
 	defer cancel()
-	logger.Debug("gRPC communication context created successfully - Context: %v", ctx)
+	logger.Debug("gRPC communication context created successfully - Converting audit details map for protobuf serialization- Context: %v", ctx)
 
-	logger.Debug("Converting audit details map for protobuf serialization")
 	// Convert the `auditData.Details` map to a map of strings for protobuf
 	details := make(map[string]string)
 	for key, value := range auditData.Details {
 		details[key] = value.(string)
 	}
-	logger.Debug("Audit details converted",)
 
-	logger.Debug("Creating audit request for gRPC communication")
+	logger.Debug("Audit details converted - Creating audit request for gRPC communication details: %v", details)
 	request := &pb.AuditRequest{
 		Service:     auditData.Service,
 		User:        auditData.User,
@@ -140,15 +134,13 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 	logger.Debug("Audit preparation details - AccessToken: %v, AuditingContext: %v",
 		accessToken, auditingContext)
 
-	logger.Debug("Marshaling restriction policy to JSON - auditingContext.Policy: %v", auditingContext.Policy)
 	policy, err := json.Marshal(auditingContext.Policy)
 	if err != nil {
 		logger.Error("Failed to marshal restriction policy to JSON - auditingContext.Policy: %v - Error: %s", auditingContext.Policy, err)
 		return
 	}
-	logger.Debug("Restriction policy marshaled successfully")
+	logger.Debug("Restriction policy marshaled successfully - Creating audit request schema")
 
-	logger.Info("Creating audit request schema")
 	auditRequest := SampleAuditSchema{
 		Service:     "casb-server",
 		User:        accessToken.Email,
@@ -174,6 +166,4 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 	}
 
 	logger.Info("Audit data sent successfully")
-	logger.Debug("Audit preparation completed - AccessToken: %v, AuditingContext: %v",
-		accessToken, auditingContext)
 }
