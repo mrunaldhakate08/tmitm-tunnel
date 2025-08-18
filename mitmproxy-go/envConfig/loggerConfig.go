@@ -53,9 +53,9 @@ func UpdateLoggerConfig(key, value string) string {
 
 	var boolValue bool
 	switch strings.ToLower(value) {
-	case "true", "1", "yes", "on":
+	case "true":
 		boolValue = true
-	case "false", "0", "no", "off":
+	case "false":
 		boolValue = false
 	default:
 		return fmt.Sprintf("Invalid value '%s'. Use true/false", value)

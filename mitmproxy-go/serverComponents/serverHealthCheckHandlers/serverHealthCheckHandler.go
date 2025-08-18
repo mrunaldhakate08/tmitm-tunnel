@@ -18,15 +18,14 @@ func StartHealthCheckService() {
 			responseWriter.WriteHeader(http.StatusOK)
 			fmt.Fprint(responseWriter, "Successful")
 
-		case "/get-logger-config":
-			if request.Method == "GET" {
+		case "/logger-config":
+			switch request.Method {
+			case "GET":
 				loggerConfiguration := envConfig.RetrieveLoggerConfiguration()
 				responseWriter.Header().Set("Content-Type", "application/json")
 				json.NewEncoder(responseWriter).Encode(loggerConfiguration)
-			}
 
-		case "/update-logger-config":
-			if request.Method == "POST" {
+			case "PATCH":
 				var input struct {
 					Key   string `json:"key"`
 					Value string `json:"value"`
@@ -44,22 +43,17 @@ func StartHealthCheckService() {
 					return
 				}
 
-				key := input.Key
-				value := input.Value
-
-				if key == "" || value == "" {
+				if input.Key == "" || input.Value == "" {
 					http.Error(responseWriter, "Key or value cannot be empty", http.StatusBadRequest)
 					return
 				}
 
-				result := envConfig.UpdateLoggerConfig(key, value)
+				result := envConfig.UpdateLoggerConfig(input.Key, input.Value)
 
 				responseWriter.Header().Set("Content-Type", "text/plain")
 				responseWriter.Write([]byte(result))
-			}
 
-		case "/update-all-logger-config":
-			if request.Method == "POST" {
+			case "PUT":
 				var input struct {
 					Enable bool `json:"enable"`
 				}
@@ -102,6 +96,9 @@ func StartHealthCheckService() {
 					"message": fmt.Sprintf("All logger configuration set to %s", valueStr),
 					"results": results,
 				})
+
+			default:
+				http.Error(responseWriter, "Method not allowed", http.StatusMethodNotAllowed)
 			}
 		case "/":
 			http.ServeFile(responseWriter, request, "./static/index.html")

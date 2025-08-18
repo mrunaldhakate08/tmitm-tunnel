@@ -151,7 +151,7 @@
         }
 
         function loadLoggerConfig() {
-            fetch('/get-logger-config')
+            fetch('/logger-config')
                 .then(response => response.json())
                 .then(data => {
                     const container = document.getElementById('loggerSettings');
@@ -174,8 +174,8 @@
             const isActive = toggle.classList.contains('active');
             const newValue = !isActive;
 
-            fetch('/update-logger-config', {
-                method: 'POST',
+            fetch('/logger-config', {
+                method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json'
                 },
@@ -216,8 +216,8 @@
             const isActive = toggleAll.classList.contains('active');
             const newValue = !isActive;
 
-            fetch('/update-all-logger-config', {
-                method: 'POST',
+            fetch('/logger-config', {
+                method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
                 },

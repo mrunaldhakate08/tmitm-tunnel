@@ -12,10 +12,10 @@ declare -A LOGGER_CONFIGURATION=(
 )
 
 function fetch_logger_config {
-    loggerConfigJSON=$(curl -s -X GET "$BASE_URL/get-logger-config")
+    loggerConfigJSON=$(curl -s -X GET "$BASE_URL/logger-config")
 
     if [[ -z "$loggerConfigJSON" || "$loggerConfigJSON" == "404 Not Found" ]]; then
-        echo "Error: Unable to retrieve logger configuration from $BASE_URL/get-logger-config"
+        echo "Error: Unable to retrieve logger configuration from $BASE_URL/logger-config"
         exit 1
     fi
 }
@@ -107,7 +107,7 @@ function update_single_logger_configuration {
                 fi
                 
                 json_data="{\"key\": \"$selected_key\", \"value\": \"$new_value\"}"
-                response=$(curl -s -X POST "$BASE_URL/update-logger-config" -H "Content-Type: application/json" -d "$json_data")
+                response=$(curl -s -X PATCH "$BASE_URL/logger-config" -H "Content-Type: application/json" -d "$json_data")
                 
                 if [[ "$response" == *"Successfully"* ]]; then
                     echo "✓ $response"
@@ -156,7 +156,7 @@ function update_all_logger_configuration {
     done
     
     json_data="{\"enable\": $(echo $enable_value)}"
-    response=$(curl -s -X POST "$BASE_URL/update-all-logger-config" -H "Content-Type: application/json" -d "$json_data")
+    response=$(curl -s -X PUT "$BASE_URL/logger-config" -H "Content-Type: application/json" -d "$json_data")
     
     success=$(echo "$response" | python3 -c "
 import json, sys
