@@ -9,7 +9,7 @@
     "serverLoggerConstant": "server-log",
     "enableDebuggingMode": false,
     "bypassDatabaseSessionCheck": false,
-    "reverseProxyHost": "https://local.miniorange.net"
+    "reverseProxyHost": "https://proxy.miniorange.com"
   },
   "auth": {
     "jwtSigningKey": "qwertyuiop",
@@ -21,7 +21,8 @@
     "aesEncryptionKey": "oD4qGoCTtvJFipJf",
     "authTokenHeaderName": "mo-access-auth",
     "proxyAuthenticationUsername": "",
-    "proxyAuthenticationPassword": ""
+    "proxyAuthenticationPassword": "",
+    "agentApiKey": "fvasdqrijnxuvtdjkyasf"
   },
   "staticEnv": {
     "googleAppKey": "google",

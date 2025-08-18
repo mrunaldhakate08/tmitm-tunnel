@@ -1,0 +1,27 @@
+{
+    "manifest_version": 3,
+    "name": "miniOrange - CASB Debugger",
+    "version": "1.0",
+    "description": "Turns on proxy for entered domains, and adds custom headers",
+    "icons": {
+        "128": "/icons/icon.png"
+    },
+    "permissions": [
+        "proxy",
+        "storage",
+        "declarativeNetRequest"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "content_scripts": [],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_icon": {
+            "16": "icons/icon.png"
+        }
+    }
+}
