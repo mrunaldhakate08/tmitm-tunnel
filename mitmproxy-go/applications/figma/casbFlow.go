@@ -16,7 +16,6 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	appName := ""
 	logger.Info("Starting CASB request handling for Figma application")
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
@@ -29,10 +28,8 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 	access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Info("Access restricted for Figma application")
 		logger.Debug("Request headers for restricted access to Figma: %+v", flow.Request.Header)
-
-		logger.Info("Applying restricted access response handler")
+		logger.Info("Access restricted for Figma application applying restricted access response handler")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
@@ -46,7 +43,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	appName := ""
 	logger.Info("Starting CASB response handling for Figma application")
 	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
@@ -64,7 +60,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	if !access {
 		logger.Info("Access restricted for Figma application - Applying restricted access response handler")
-		logger.Debug("Response headers for access restriction details for Figma: %+v", flow.Response.Header)
+		logger.Debug("Response headers for restricted access to Figma: %+v", flow.Response.Header)
 
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
@@ -101,7 +97,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting SAML request modification for Figma and checking if SAMLResponse exists in the request body")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
@@ -136,7 +131,6 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string, contentTypeCheck bool) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting body substitution for Figma")
 	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
