@@ -17,7 +17,6 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB request handling for office365 application")
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
@@ -62,7 +61,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB response handling for office365 application")
 	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
 		jwtToken, flow.Response.StatusCode, flow.Response.Header)
@@ -123,7 +121,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Stared SAML request modifier flow and checking if SAML response exists in the request body for office365")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
@@ -158,7 +155,6 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting body substitution for office365")
 	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
@@ -174,7 +170,6 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 			logger.Debug("Script injections applied successfully for office365 - BodyBytes Contains: %t", string(bodyBytes) != "")
 
-			logger.Debug("Re-encoding response body for office365 - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Response body re-encoded successfully for office365")
 			logger.Debug("Response headers after body substitution and re-encoding - Headers: %+v", flow.Response.Header)
