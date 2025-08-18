@@ -14,7 +14,6 @@ func DropboxFileCopyRestriction(flow *proxy.Flow) bool {
 		return false
 	}
 	logger.Info("Dropbox file copy restriction not matched")
-	logger.Debug("Dropbox file copy restriction not matched - RequestURL: %s", flow.Request.URL.String())
 	return true
 }
 
@@ -26,6 +25,5 @@ func DropboxFileDeleteRestriction(flow *proxy.Flow) bool {
 		return false
 	}
 	logger.Info("Dropbox file delete restriction not matched")
-	logger.Debug("Dropbox file delete restriction not matched - RequestURL: %s", flow.Request.URL.String())
 	return true
 }

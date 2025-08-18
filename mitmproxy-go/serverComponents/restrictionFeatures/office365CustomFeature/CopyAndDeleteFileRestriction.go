@@ -16,7 +16,6 @@ func OnedriveFileCopyRestriction(flow *proxy.Flow) bool {
 		return false
 	}
 	logger.Info("Onedrive file copy restriction not matched")
-	logger.Debug("Onedrive file copy restriction not matched - RequestURL: %s", flow.Request.URL.String())
 	return true
 }
 
@@ -28,7 +27,6 @@ func OnedriveFileDeleteRestriction(flow *proxy.Flow) bool {
 		return false
 	}
 	logger.Info("Onedrive file delete restriction not matched")
-	logger.Debug("Onedrive file delete restriction not matched - RequestURL: %s", flow.Request.URL.String())
 	return true
 }
 
@@ -40,7 +38,6 @@ func SharepointAppsFileCopyRestriction(flow *proxy.Flow) bool {
 		return false
 	}
 	logger.Info("Sharepoint apps file copy restriction not matched")
-	logger.Debug("Sharepoint apps file copy restriction not matched - RequestURL: %s", flow.Request.URL.String())
 	return true
 }
 
@@ -52,6 +49,5 @@ func SharepointAppsFileDeleteRestriction(flow *proxy.Flow) bool {
 		return false
 	}
 	logger.Info("Sharepoint apps file delete restriction not matched")
-	logger.Debug("Sharepoint apps file delete restriction not matched - RequestBody not contains recycle")
 	return true
 }

@@ -40,7 +40,6 @@ var LocationListSession = make(map[string]string)
 
 func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, error) {
 	logger.Info("Starting geolocation API request")
-	logger.Debug("Geolocation request details - HostName: %s, IPAddress: %s", locationRestrictionConfig.HostName, locationRestrictionConfig.IPAddress)
 
 	url := fmt.Sprintf("http://%s/json/%s?key=%s&fields=%s", locationRestrictionConfig.HostName, locationRestrictionConfig.IPAddress, locationRestrictionConfig.APIKey, locationRestrictionConfig.QueryKey)
 
@@ -74,7 +73,6 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 	remoteAddr := strings.Split(ipAddress, ":")[0]
 	logger.Debug("Extracted IP address from remote address - RemoteAddr: %s, ExtractedIP: %s", ipAddress, remoteAddr)
 
-	logger.Debug("Checking location cache for existing entry")
 	if value, exists := LocationListSession[remoteAddr]; exists {
 		userLocation = value
 		logger.Debug("Location found in cache - CachedLocation: %s", userLocation)

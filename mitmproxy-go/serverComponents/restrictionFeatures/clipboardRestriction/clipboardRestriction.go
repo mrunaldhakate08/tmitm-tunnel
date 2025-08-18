@@ -39,7 +39,6 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 	}
 	logger.Debug("Base script content loaded - Content Contains: %t", baseScriptContent != "")
 
-	logger.Debug("Adding base script to clipboard script")
 	clipboardRestrictionScript.WriteString(fmt.Sprintf(
 		`<script nonce="%s">%s</script>`,
 		scriptNonce,
@@ -64,9 +63,8 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 			logger.Error("Error reading restriction script file - Path: %s, Error: %v", scriptPath, err)
 			return
 		}
-		logger.Debug("Script content loaded - Content Contains: %t", scriptContent != "")
+		logger.Debug("Script content loaded Adding inline script to clipboard script - Content Contains: %t", scriptContent != "")
 
-		logger.Debug("Adding inline script to clipboard script")
 		clipboardRestrictionScript.WriteString(fmt.Sprintf(
 			`<script nonce="%s">if(!window.%s){%s}</script>`,
 			scriptNonce,
