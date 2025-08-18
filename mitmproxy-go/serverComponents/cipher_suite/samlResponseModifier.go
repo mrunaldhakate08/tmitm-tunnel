@@ -42,13 +42,10 @@ func ShiftSamlResponsePartsForward(elements []string, shiftAmount int, uuid stri
 		return nil, fmt.Errorf("array must contain exactly 10 elements")
 	}
 
-	logger.Debug("Elements count validation passed - Elements: %+v", elements)
-
 	shiftedElements := make([]string, len(elements))
 	shiftedElements[9] = elements[9]
 	logger.Debug("Copied last element (index 9) to new position - Element: %s", shiftedElements[9])
 
-	logger.Debug("Starting forward shift of first 9 elements")
 	for i := 0; i < 9; i++ {
 		newPosition := (i + shiftAmount) % 9
 		shiftedElements[newPosition] = elements[i]
@@ -71,13 +68,10 @@ func ShiftSamlResponsePartsBackward(elements []string, shiftAmount int, uuid str
 		return nil, fmt.Errorf("array must contain exactly 10 elements")
 	}
 
-	logger.Debug("Elements count validation passed - Elements: %+v", elements)
-
 	shiftedElements := make([]string, len(elements))
 	shiftedElements[9] = elements[9]
 	logger.Debug("Copied last element (index 9) to new position - Element: %s", shiftedElements[9])
 
-	logger.Debug("Starting backward shift of first 9 elements")
 	for i := 0; i < 9; i++ {
 		newPosition := (i + 9 - shiftAmount%9) % 9
 		shiftedElements[newPosition] = elements[i]

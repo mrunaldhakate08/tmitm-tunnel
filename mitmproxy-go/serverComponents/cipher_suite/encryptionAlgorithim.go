@@ -13,7 +13,6 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 	logger.Info("Starting AES encryption")
 	logger.Debug("Starting AES encryption - Key Contains: %v, Plaintext Contains: %t, IV Contains: %v", key != nil, plaintext != "", iv != nil)
 
-	logger.Info("Creating AES cipher block")
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		logger.Error("Failed to create AES cipher block, Error: %v", err)
@@ -21,16 +20,13 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 	}
 	logger.Debug("AES cipher block created successfully - BlockSize: %d, Block Contains: %v", block.BlockSize(), block != nil)
 
-	logger.Debug("Creating CBC encrypter")
 	encrypter := cipher.NewCBCEncrypter(block, iv)
 	logger.Debug("CBC encrypter created successfully - Encrypter Contains: %v", encrypter != nil)
 
-	logger.Debug("Padding plaintext for encryption")
 	paddedText := pad(plaintext, block.BlockSize())
 	logger.Debug("Padding completed - PaddedText Contains: %t", string(paddedText) != "")
 
 	ciphertext := make([]byte, len(paddedText))
-	logger.Debug("Starting encryption process - Ciphertext Contains: %t", string(ciphertext) != "")
 	encrypter.CryptBlocks(ciphertext, paddedText)
 	logger.Debug("Encryption completed - Ciphertext Contains: %t", string(ciphertext) != "")
 
@@ -43,11 +39,9 @@ func EncryptXOR(data string, encryptionKey string) string {
 	logger.Info("Starting XOR encryption")
 	logger.Debug("Starting XOR encryption - Data Contains: %t, EncryptionKey Contains: %v", data != "", encryptionKey != "")
 
-	logger.Debug("Performing XOR operation")
 	xorData := xor([]byte(data), encryptionKey)
 	logger.Debug("XOR operation completed - xorData Contains: %t", string(xorData) != "")
 
-	logger.Debug("Encoding XOR result to base64")
 	result := base64.StdEncoding.EncodeToString(xorData)
 	logger.Info("XOR encryption completed successfully")
 	return result
@@ -57,7 +51,6 @@ func CustomEncryptCookie(cookie, browserID string) (string, error) {
 	logger.Info("Starting custom cookie encryption")
 	logger.Debug("Starting custom cookie encryption - Cookie Contains: %v, BrowserID: %s", cookie != "", browserID)
 
-	logger.Debug("Deriving key from browserID")
 	key, err := deriveKey(browserID)
 	if err != nil {
 		logger.Error("Failed to derive key from browserID, BrowserID: %s, Error: %v", browserID, err)

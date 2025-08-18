@@ -14,19 +14,16 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 	logger.Debug("Starting AES decryption - Key Contains: %v, Encrypted Contains: %t, IV Contains: %v",
 		key != nil, encrypted, iv != nil)
 
-	logger.Debug("Creating AES cipher block")
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		logger.Error("Failed to create AES cipher block: Error: %v", err)
 		return "", err
 	}
-	logger.Info("AES cipher block created successfully")
+	logger.Info("AES cipher block created successfully now creating CBC decrypter")
 
-	logger.Debug("Creating CBC decrypter")
 	decrypter := cipher.NewCBCDecrypter(block, iv)
 	logger.Debug("CBC decrypter created successfully - BlockSize: %d, Decrypter Contains: %v", block.BlockSize(), decrypter != nil)
 
-	logger.Debug("Decoding hex string to ciphertext")
 	ciphertext, err := hex.DecodeString(encrypted)
 	if err != nil {
 		logger.Error("Failed to decode hex string to ciphertext: Error: %v", err)
@@ -53,7 +50,6 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 		logger.Error("Failed to decode base64 encrypted data: Error: %v", err)
 		return encryptedData, err
 	}
-	logger.Debug("Base64 decoding completed - Data Contains: %t", string(data) != "")
 
 	result := string(xor(data, encryptionKey))
 	logger.Info("XOR decryption completed successfully")

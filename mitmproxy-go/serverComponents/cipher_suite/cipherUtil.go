@@ -34,8 +34,6 @@ func unpad(src string) string {
 	length := len(src)
 	unpadding := int(src[length-1])
 
-	logger.Debug("Unpadding calculation - TotalLength: %d, Unpadding: %d", length, unpadding)
-
 	result := src[:(length - unpadding)]
 	logger.Info("Unpadding operation completed")
 
@@ -69,7 +67,6 @@ func deriveKey(browserID string) ([]int, error) {
 	logger.Debug("Computing SHA256 hash of browserID")
 	hash := sha256.Sum256([]byte(browserID))
 	hexHash := hex.EncodeToString(hash[:])
-	logger.Debug("SHA256 hash computed - HexHash: %s", hexHash)
 
 	key := make([]int, len(hexHash))
 	logger.Debug("Converting hex hash to integer key")

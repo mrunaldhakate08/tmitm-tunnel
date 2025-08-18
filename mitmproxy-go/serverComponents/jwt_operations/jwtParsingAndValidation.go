@@ -26,10 +26,8 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	}
 	logger.Debug("JWT token parsed successfully - ParsedToken Contains: %t", token != nil)
 
-	logger.Debug("Creating ProxyToken structure for claims extraction")
 	parsedToken := &ProxyToken{}
 
-	logger.Debug("Extracting JWT claims using access key")
 	logger.Debug("Claims extraction details - AccessKey Contains: %v, ParsedToken Contains: %t", AccessKeyJWT != "", parsedToken != nil)
 	err = token.Claims([]byte(AccessKeyJWT), parsedToken)
 	if err != nil {
@@ -67,10 +65,8 @@ func ParseGroupJWTToken(tokenString string) (*ProxyGroupToken, error) {
 	}
 	logger.Debug("Group JWT token parsed successfully - ParsedToken Contains: %t", token != nil)
 
-	logger.Debug("Creating ProxyGroupToken structure for claims extraction")
 	parsedGroupToken := &ProxyGroupToken{}
 
-	logger.Debug("Extracting group JWT claims using access key")
 	logger.Debug("Group claims extraction details - AccessKeyJWT Contains: %v, ParsedGroupToken Contains: %t", AccessKeyJWT != "", parsedGroupToken != nil)
 	err = token.Claims([]byte(AccessKeyJWT), parsedGroupToken)
 	if err != nil {
