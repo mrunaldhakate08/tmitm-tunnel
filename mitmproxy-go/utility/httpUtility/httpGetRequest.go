@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"io"
+	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	"net/http"
 	"net/url"
@@ -11,9 +12,10 @@ import (
 
 // GetRequest sends a GET request with the given URL, query parameters, and headers
 func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[interface{}]interface{}) ([]byte, error) {
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting HTTP GET request")
 	logger.Debug("GET request details - URL: %s, Query: %+v, Headers: %+v", urlStr, query, headers)
-	
+
 	if urlStr == "" {
 		logger.Error("URL is empty - cannot proceed with GET request")
 		return nil, fmt.Errorf("URL is empty")
@@ -64,7 +66,7 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 		return nil, fmt.Errorf("error making GET request: %v", err)
 	}
 	defer apiResp.Body.Close()
-	
+
 	logger.Debug("HTTP GET request executed successfully")
 	logger.Debug("Response details - Status: %s, StatusCode: %d, Response headers: %+v", apiResp.Status, apiResp.StatusCode, apiResp.Header)
 
@@ -75,8 +77,7 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 		logger.Error("Failed to read response body for URL: %s - Error: %s", urlStr, err)
 		return nil, fmt.Errorf("error reading response body: %v", err)
 	}
-	
-	logger.Debug("Response body read successfully - Response body: %s", string(apiRespBody))
+
 	logger.Info("HTTP GET request completed successfully")
 
 	return apiRespBody, nil

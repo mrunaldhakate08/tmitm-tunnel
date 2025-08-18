@@ -14,8 +14,6 @@ import (
 )
 
 func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, uuid string, rcuid string) ([]byte, error) {
-	logger.SetRequestID(uuid)
-	
 	logger.Info("Starting response body decoding")
 	logger.Debug("Response details - URL: %s, Content-Encoding: %s, Content-Length: %d", 
 		flow.Request.URL.String(), 
@@ -28,7 +26,6 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 	switch contentEncoding {
 	case "br":
 		logger.Info("Using Brotli decompression")
-		logger.Debug("Response body contains: %t", string(flow.Response.Body) != "")
 
 		reader := cbrotli.NewReader(bytes.NewReader(flow.Response.Body))
 		defer reader.Close()
@@ -43,7 +40,6 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 		
 	case "gzip", "deflate":
 		logger.Info("Using Gzip/Deflate decompression")
-		logger.Debug("Response body contains: %t", string(flow.Response.Body) != "")
 
 		reader, err := gzip.NewReader(bytes.NewReader(flow.Response.Body))
 		if err != nil {
@@ -62,7 +58,6 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 
 	default:
 		logger.Info("No compression detected - Reading raw response body")
-		logger.Debug("Response body contains: %t", string(flow.Response.Body) != "")
 
 		responseBytes, err := io.ReadAll(bytes.NewReader(flow.Response.Body))
 		if err != nil {
@@ -76,8 +71,6 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 }
 
 func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *serviceModels.HeaderInfo, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
-	
 	logger.Info("Starting response body re-encoding")
 	logger.Debug("Re-encoding details - URL: %s, Content-Encoding: %s, Response Body Contains: %t", 
 		flow.Request.URL.String(), 
@@ -90,7 +83,6 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 	switch contentEncoding {
 	case "br", "gzip", "deflate":
 		logger.Info("Using Brotli encoding for response body")
-		logger.Debug("Response body contains: %t", string(responseBytes) != "")
 
 		encodedBytes, err := cbrotli.Encode(responseBytes, cbrotli.WriterOptions{})
 		if err != nil {
@@ -114,7 +106,6 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 }
 
 func UpdateResponseBody(flow *proxy.Flow, encodedBytes []byte, contentLength *int64, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
 	logger.Info("Updating response body")
 	logger.Debug("Updating response body - URL: %s, New body contains: %t",
 		flow.Request.URL.String(), encodedBytes != nil)
@@ -127,7 +118,6 @@ func UpdateResponseBody(flow *proxy.Flow, encodedBytes []byte, contentLength *in
 }
 
 func UpdateContentLength(flow *proxy.Flow, contentLength *int64, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
 	logger.Info("Updating content length header")
 
 	if *contentLength > 0 {
@@ -142,8 +132,6 @@ func UpdateContentLength(flow *proxy.Flow, contentLength *int64, uuid string, rc
 }
 
 func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid string) string {
-	logger.SetRequestID(uuid)
-	
 	logger.Info("Starting application nonce extraction")
 	logger.Debug("Nonce extraction details - CASB App: %s, URL: %s, Host: %s", 
 		casbApp, flow.Request.URL.String(), flow.Request.URL.Host)
@@ -204,7 +192,6 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 }
 
 func extractNonceFromCSP(flow *proxy.Flow, uuid string, rcuid string) string {
-	logger.SetRequestID(uuid)
 	logger.Info("Extracting nonce from Content Security Policy headers")
 	
 	contentSecurityPolicy := flow.Response.Header.Values("content-security-policy")

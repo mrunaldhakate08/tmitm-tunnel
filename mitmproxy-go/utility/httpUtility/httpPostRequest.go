@@ -57,7 +57,6 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 		return nil
 	}
 	
-	logger.Debug("Response body read successfully - Response body: %s", string(apiRespBody))
 	logger.Info("HTTP POST request completed successfully")
 
 	return apiRespBody

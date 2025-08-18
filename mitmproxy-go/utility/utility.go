@@ -17,15 +17,10 @@ import (
 )
 
 func GetWorkingDirectory() string {
-	logger.Info("Getting working directory")
 	cwd, err := os.Getwd()
 	if err != nil {
-		logger.Error("Failed to get working directory - Error: %s", err)
 		panic(err)
 	}
-
-	logger.Debug("Working directory retrieved: %s", cwd)
-	logger.Info("Working directory retrieved successfully")
 	return fmt.Sprintf(cwd)
 }
 
@@ -49,10 +44,10 @@ func LogsOutput(request *http.Request, filepath string, funcName string, descrip
 
 func GetClientIp(flow *proxy.Flow) string {
 	logger.Info("Extracting client IP address")
-	
+
 	if flow.Request.Header.Get("X-Forwarded-For") != "" {
 		logger.Debug("X-Forwarded-For header found: %s", flow.Request.Header.Get("X-Forwarded-For"))
-		
+
 		if strings.Contains(flow.Request.Header.Get("X-Forwarded-For"), ",") {
 			clientIP := strings.Split(flow.ConnContext.ClientConn.Conn.RemoteAddr().String(), ":")[0]
 			logger.Debug("Multiple IPs in X-Forwarded-For - Using remote address: %s", clientIP)
@@ -81,14 +76,14 @@ func ParseCookieString(cookieString string) map[string]string {
 	}
 
 	logger.Debug("Found cookie pairs: %+v", cookies != nil)
-	
+
 	for i, cookiePair := range cookies {
 		cookieParts := strings.SplitN(cookiePair, "=", 2)
 		if len(cookieParts) != 2 {
 			logger.Debug("Invalid cookie pair %d: %s", i+1, cookiePair != "")
 			continue
 		}
-		
+
 		key := cookieParts[0]
 		value, err := url.QueryUnescape(cookieParts[1])
 		if err != nil {
@@ -107,7 +102,7 @@ func ParseCookieString(cookieString string) map[string]string {
 func BuildCookieString(cookieMap map[string]string) string {
 	logger.Info("Building cookie string from map")
 	logger.Debug("Cookie map contains: %t", cookieMap != nil)
-	
+
 	cookiePairs := make([]string, 0, len(cookieMap))
 	for key, value := range cookieMap {
 		encodedValue := url.QueryEscape(value)
@@ -115,7 +110,7 @@ func BuildCookieString(cookieMap map[string]string) string {
 		cookiePairs = append(cookiePairs, cookiePair)
 		logger.Debug("Built cookie pair - Key: %s, Encoded Value Contains: %t", key, encodedValue != "")
 	}
-	
+
 	result := strings.Join(cookiePairs, "; ")
 	logger.Info("Cookie string built successfully")
 	logger.Debug("Cookie string contains: %t", result != "")
@@ -125,24 +120,22 @@ func BuildCookieString(cookieMap map[string]string) string {
 func ConvertStringToObjectId(objectId string) primitive.ObjectID {
 	logger.Info("Converting string to ObjectID")
 	logger.Debug("ObjectID string: %s", objectId)
-	
+
 	objectID, err := primitive.ObjectIDFromHex(objectId)
 	if err != nil {
 		logger.Error("Failed to convert string to ObjectID: %s - Error: %s", objectId, err)
 		return primitive.ObjectID{}
 	}
-	
+
 	logger.Info("ObjectID conversion successful")
 	logger.Debug("ObjectID: %s", objectID.Hex())
 	return objectID
 }
 
 func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid string) (string, bool) {
-	logger.SetRequestID(uuid)
-	
 	logger.Info("Updating query parameter")
 	logger.Debug("Query parameter update details - Key: %s, New Value: %s", key, newValue)
-	
+
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
@@ -152,7 +145,7 @@ func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid strin
 
 	currentValue := values.Get(key)
 	logger.Debug("Current value of '%s': %s", key, currentValue)
-	
+
 	if currentValue == "" {
 		logger.Debug("Key '%s' not found in query string", key)
 		return "", false
@@ -170,10 +163,9 @@ func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid strin
 }
 
 func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, bool) {
-	logger.SetRequestID(uuid)
 	logger.Info("Getting query parameter")
 	logger.Debug("Query parameter: %s", key)
-	
+
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
@@ -183,7 +175,7 @@ func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, b
 
 	currentValue := values.Get(key)
 	logger.Debug("Current value of '%s': %s", key, currentValue)
-	
+
 	if currentValue == "" {
 		logger.Debug("Key '%s' not found in query string", key)
 		return "", false
@@ -197,7 +189,7 @@ func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, b
 func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusProxy {
 	logger.Info("Converting BSON data to ShopifyNonPlusProxy struct")
 	logger.Debug("BSON data: %+v", data)
-	
+
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
@@ -220,7 +212,7 @@ func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusP
 func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
 	logger.Info("Converting BSON data to Customer struct")
 	logger.Debug("BSON data: %+v", data)
-	
+
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
@@ -242,7 +234,7 @@ func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
 
 func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGroup {
 	logger.Debug("Converting BSON data to ShopifyNonPlusGroup struct")
-	
+
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
@@ -263,18 +255,16 @@ func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGro
 }
 
 func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string, uuid string, rcuid string) string {
-	logger.SetRequestID(uuid)
-	
 	logger.Info("Starting template context value replacement")
-	logger.Debug("Template replacement details - Template String: %s, Context entries: %d", 
+	logger.Debug("Template replacement details - Template String: %s, Context entries: %+v",
 		templateString, errContextMap)
-	
+
 	// Replacing substrings
 	for key, value := range errContextMap {
 		logger.Debug("Replacing template placeholder - Key: %s, Value: %s", key, value)
 		templateString = strings.ReplaceAll(templateString, key, value)
 	}
-	
+
 	logger.Debug("Template context replacement completed - Final Template String: %s", templateString)
 	logger.Info("Template context replacement completed successfully")
 	return templateString
@@ -283,7 +273,7 @@ func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap ma
 func ExtractNonceFromCSP(csp string) (string, error) {
 	logger.Info("Extracting nonce from CSP string")
 	logger.Debug("CSP string: %s", csp)
-	
+
 	// Split the CSP header into parts by spaces
 	parts := strings.Split(csp, " ")
 	logger.Debug("CSP split into %+v parts", parts)
@@ -307,7 +297,7 @@ func ExtractNonceFromCSP(csp string) (string, error) {
 func ReadFileAsString(filePath string) (string, error) {
 	logger.Info("Reading file as string")
 	logger.Debug("File path: %s", filePath)
-	
+
 	// Read the entire file content
 	data, err := os.ReadFile(filePath)
 	if err != nil {
@@ -318,21 +308,20 @@ func ReadFileAsString(filePath string) (string, error) {
 	// Convert the byte slice to a string and return
 	result := string(data)
 	logger.Info("File read successfully")
-	logger.Debug("File Content: %s", result)
 	return result, nil
 }
 
 func StringContainsInArr(arr []string, str string) bool {
 	logger.Info("Checking if string exists in array")
 	logger.Debug("String: %s, Array: %+v", str, arr)
-	
+
 	for i, v := range arr {
 		if v == str {
 			logger.Debug("String found at index %d", i)
 			return true
 		}
 	}
-	
+
 	logger.Info("String not found in array")
 	return false
 }
