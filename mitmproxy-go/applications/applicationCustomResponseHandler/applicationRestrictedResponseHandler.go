@@ -108,7 +108,6 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 		}
 
 		bodyContent = string(data)
-		logger.Debug("Template loaded successfully - BodyContent: %s", bodyContent )
 		
 		bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap, uuid, rcuid)
 		logger.Debug("Template context values replaced successfully - BodyContent: %s", bodyContent)
@@ -124,8 +123,6 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 		} else {
 			logger.Error("Error occurred while parsing custom status code: %s - Error: %v", statusCodeStr, err)
 		}
-	} else {
-		logger.Debug("No custom error code found - Using default status code: %d", statusCode)
 	}
 	
 	response := proxy.Response{
@@ -139,6 +136,5 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 
 	flow.Response = &response
 
-	logger.Debug("Application restricted response sent successfully - Response Contains: %t", flow.Response != nil)
 	logger.Info("Application restricted response sent successfully")
 }
