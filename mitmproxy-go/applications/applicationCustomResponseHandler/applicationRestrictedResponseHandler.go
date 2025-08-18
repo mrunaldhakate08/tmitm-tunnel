@@ -73,8 +73,6 @@ func getContentTypeMapping(acceptHeader string, isXHR bool) ContentTypeMapping {
 }
 
 func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string, uuid string, rcuid string) {
-	logger.SetRequestID(uuid)
-	
 	logger.Info("Starting application restricted response handler")
 	logger.Debug("Request details - Method: %s, URL: %s, Accept: %s", 
 		flow.Request.Method, 
