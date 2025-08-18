@@ -31,7 +31,7 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 		defer reader.Close()
 		responseBytes, err := io.ReadAll(reader)
 		if err != nil {
-			logger.Error("Brotli decompression failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
+			logger.Error("Brotli decompression failed - Error: %s", err)
 			return nil, err
 		}
 		logger.Debug("Brotli decompression successful - Decompressed Response Body Contains: %t", responseBytes != nil)
@@ -43,13 +43,13 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 
 		reader, err := gzip.NewReader(bytes.NewReader(flow.Response.Body))
 		if err != nil {
-			logger.Error("Gzip/Deflate reader creation failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
+			logger.Error("Gzip/Deflate reader creation failed - Error: %s", err)
 			return nil, err
 		}
 		defer reader.Close()
 		responseBytes, err := io.ReadAll(reader)
 		if err != nil {
-			logger.Error("Gzip/Deflate decompression failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
+			logger.Error("Gzip/Deflate decompression failed - Error: %s", err)
 			return nil, err
 		}
 		logger.Debug("Gzip/Deflate decompression successful - Decompressed Response Body Contains: %t", responseBytes != nil)
@@ -61,7 +61,7 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 
 		responseBytes, err := io.ReadAll(bytes.NewReader(flow.Response.Body))
 		if err != nil {
-			logger.Error("Raw response body reading failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
+			logger.Error("Raw response body reading failed - Error: %s", err)
 			return nil, err
 		}
 		logger.Debug("Raw response body read successfully - Response body contains: %t", string(responseBytes) != "")
@@ -86,11 +86,10 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 
 		encodedBytes, err := cbrotli.Encode(responseBytes, cbrotli.WriterOptions{})
 		if err != nil {
-			logger.Error("Brotli encoding failed for URL: %s - Error: %s", flow.Request.URL.String(), err)
+			logger.Error("Brotli encoding failed - Error: %s", err)
 			return
 		}
 		flow.Response.Header.Set("Content-Encoding", "br")
-		logger.Debug("Brotli encoding successful - Encoded Response Body Contains: %t", encodedBytes != nil)
 		
 		logger.Debug("Updating response body - Encoded Response Body Contains: %t, Content-Encoding: %s", encodedBytes != nil, headerInfo.ContentEncoding)
 		UpdateResponseBody(flow, encodedBytes, headerInfo.ContentLength, uuid, rcuid)
@@ -126,8 +125,6 @@ func UpdateContentLength(flow *proxy.Flow, contentLength *int64, uuid string, rc
 		
 		flow.Response.Header.Set("content-length", strconv.FormatInt(*contentLength, 10))
 		logger.Debug("Content length header updated successfully: %d", *contentLength)
-	} else {
-		logger.Debug("Content length is 0 or negative - Skipping header update for URL: %s", flow.Request.URL.String())
 	}
 }
 
@@ -197,15 +194,15 @@ func extractNonceFromCSP(flow *proxy.Flow, uuid string, rcuid string) string {
 	contentSecurityPolicy := flow.Response.Header.Values("content-security-policy")
 	logger.Debug("Found CSP headers: %+v", contentSecurityPolicy)
 	
-	for i, csp := range contentSecurityPolicy {
-		logger.Debug("Processing CSP header %d: %s", i, csp)
+	for _, csp := range contentSecurityPolicy {
+		logger.Debug("Processing CSP header: %s", csp)
 		parts := strings.Split(csp, " ")
 
-		for j, part := range parts {
+		for _, part := range parts {
 			if strings.HasPrefix(part, "'nonce-") {
 				nonce := strings.TrimPrefix(part, "'nonce-")
 				nonce = strings.Trim(nonce, "'")
-				logger.Debug("Nonce found in CSP part %d: %s", j, nonce)
+				logger.Debug("Nonce found in CSP part: %s", nonce)
 				return nonce
 			}
 		}

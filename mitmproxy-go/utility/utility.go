@@ -75,12 +75,10 @@ func ParseCookieString(cookieString string) map[string]string {
 		return nil
 	}
 
-	logger.Debug("Found cookie pairs: %+v", cookies != nil)
-
-	for i, cookiePair := range cookies {
+	for _, cookiePair := range cookies {
 		cookieParts := strings.SplitN(cookiePair, "=", 2)
 		if len(cookieParts) != 2 {
-			logger.Debug("Invalid cookie pair %d: %s", i+1, cookiePair != "")
+			logger.Debug("Invalid cookie pair: %s", cookiePair != "")
 			continue
 		}
 
@@ -279,12 +277,12 @@ func ExtractNonceFromCSP(csp string) (string, error) {
 	logger.Debug("CSP split into %+v parts", parts)
 
 	// Loop through each part and find the one starting with 'nonce-'
-	for i, part := range parts {
+	for _, part := range parts {
 		if strings.HasPrefix(part, "'nonce-") {
 			// Extract the value after 'nonce-' and trim the surrounding single quotes
 			nonce := strings.TrimPrefix(part, "'nonce-")
 			nonce = strings.Trim(nonce, "'")
-			logger.Debug("Nonce found in CSP part %d: %s", i+1, nonce)
+			logger.Debug("Nonce found in CSP part: %s", nonce)
 			return nonce, nil
 		}
 	}
@@ -315,9 +313,9 @@ func StringContainsInArr(arr []string, str string) bool {
 	logger.Info("Checking if string exists in array")
 	logger.Debug("String: %s, Array: %+v", str, arr)
 
-	for i, v := range arr {
+	for _, v := range arr {
 		if v == str {
-			logger.Debug("String found at index %d", i)
+			logger.Debug("String found: %s", v)
 			return true
 		}
 	}
