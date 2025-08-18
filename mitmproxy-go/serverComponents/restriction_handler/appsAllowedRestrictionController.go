@@ -11,8 +11,7 @@ import (
 )
 
 func checkApplicationInAllowedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting application in allowed list evaluation")
+	logger.Info("Starting application evaluation in allowed list")
 	logger.Debug("Application in allowed list evaluation details - AppName: %s, CasbApp: %s, Path: %s", appName, casbApp, flow.Request.URL.Path)
 	for i := 0; i < len(parsedToken.AppConfig.AppsAllowed); i++ {
 		if appName == parsedToken.AppConfig.AppsAllowed[i] {
@@ -33,6 +32,6 @@ func checkApplicationInAllowedList(flow *proxy.Flow, parsedToken *jwtOperations.
 			return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: nil}
 		}
 	}
-	logger.Info("Application not found in allowed list and access is allowed for %s", appName)
+	logger.Info("Application not found in allowed list for %s", appName)
 	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: true, Template: nil}
 }

@@ -9,9 +9,9 @@ import (
 )
 
 func customizedDropboxRequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting customized Dropbox request restriction controller")
-	logger.Debug("Customized Dropbox request restriction controller details - AppName: %s", appName)
+	logger.Info("Starting Dropbox request restriction controller")
+	logger.Debug("Dropbox request restriction controller details - AppName: %s", appName)
+
 	resultRestriction := &restrictionStructures.CasbAppAccess{Access: true, AppFound: false}
 	var auditData *restrictionStructures.RestrictionAuditContext
 

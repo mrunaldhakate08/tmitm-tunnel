@@ -11,9 +11,8 @@ import (
 )
 
 func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting customized Casb restriction controller")
-	logger.Debug("Customized Casb restriction controller details - AppName: %s, FlowType: %s, CasbApp: %s", appName, flowType, casbApp)
+	logger.Info("Starting Casb restriction controller")
+	logger.Debug("Casb restriction controller details - AppName: %s, FlowType: %s, CasbApp: %s", appName, flowType, casbApp)
 	var auditContext *restrictionStructures.RestrictionAuditContext
 	var casbAccess *restrictionStructures.CasbAppAccess
 	switch casbApp {

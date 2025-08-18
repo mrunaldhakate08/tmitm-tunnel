@@ -21,7 +21,6 @@ var (
 )
 
 func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate) {
-	logger.SetRequestID(uuid)
 	logger.Info("Starting CASB restriction service")
 	logger.Debug("Restriction service details - AppName: %s, FlowType: %s, CasbApp: %s, URL: %s",
 		appName, flowType, casbApp, flow.Request.URL.Path)

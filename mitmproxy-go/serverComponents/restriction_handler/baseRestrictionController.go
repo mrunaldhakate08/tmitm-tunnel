@@ -19,7 +19,6 @@ import (
 )
 
 func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate, *restrictionStructures.RestrictionAuditContext) {
-	logger.SetRequestID(uuid)
 	logger.Info("Starting restriction evaluation")
 	logger.Debug("Restriction evaluation details - PolicyType: %s, FlowType: %s, CasbApp: %s, Layer: %s",
 		policy.Type, flowType, casbApp, policy.Layer)
@@ -59,7 +58,8 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					}
 					logger.Info("IP restriction applied for %s - Access denied for IP: %s", casbApp, requestIP[0])
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
-				}
+				} 
+				logger.Info("IP restriction passed for %s - Access granted for IP: %s", casbApp, requestIP[0])
 			}
 		case "TIME":
 			{
@@ -85,8 +85,8 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 						}
 						logger.Info("Time restriction applied for %s - Access denied for time: %s", casbApp, accessTime)
 						resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
-
 					}
+					logger.Info("Time restriction passed for %s - Access granted for time: %s", casbApp, accessTime)
 				}
 			}
 
@@ -116,6 +116,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("Country-based restriction applied for %s - Access denied for country: %s", casbApp, accessLocation)
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				}
+				logger.Info("Country-based restriction passed for %s - Access granted for country: %s", casbApp, accessLocation)
 			}
 
 		case "FILE_RESTRICT":
@@ -137,6 +138,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("File restriction applied for %s - Access denied for file", casbApp)
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				}
+				logger.Info("File restriction passed for %s - Access granted for file operation", casbApp)
 			}
 
 		default:
@@ -175,6 +177,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("File restriction applied for %s - Access denied for file", casbApp)
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context, IsBodyInjection: false}
 				}
+				logger.Info("File restriction passed for %s - Access granted for file download", casbApp)
 			}
 
 		case "FILE_FORMAT_RESTRICT":
@@ -197,6 +200,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("File format restriction applied for %s - Access denied for file format: %s", casbApp, fileFormatDownloaded)
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context, IsBodyInjection: false}
 				}
+				logger.Info("File format restriction passed for %s - Access granted for file format: %s", casbApp, fileFormatDownloaded)
 			}
 
 		case "CLIPBOARD_RESTRICT":
@@ -211,14 +215,13 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					}
 				}
 				resultRestrictionTemplate.BodyInjection[policy.Type] = append(resultRestrictionTemplate.BodyInjection[policy.Type], bodyBytes)
-				logger.Info("Clipboard restriction applied for %s", casbApp)
+				logger.Info("Clipboard restriction applied for %s - Script injection completed", casbApp)
 				resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{BodyInjection: resultRestrictionTemplate.BodyInjection, IsBodyInjection: true}
-
 			}
 
 		default:
 			{
-				logger.Info("Processing default restriction for %s", casbApp)
+				logger.Info("Processing default restriction for %s - No specific response restriction", casbApp)
 				allowed = true
 				resultRestrictionTemplate = nil
 			}
@@ -229,12 +232,12 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 }
 
 func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate) {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting application restriction access evaluation")
+	logger.Info("Starting evaluation for application restriction access")
 	logger.Debug("Application restriction access details - AppName: %s, FlowType: %s, CasbApp: %s",
 		appName, flowType, casbApp)
 
 	if parsedJwtToken.DeviceRestrictionData.Enable {
+		logger.Debug("Device restriction enabled - Checking device verification")
 		access, _ := deviceBasedRestriction.DeviceVerificationHandler(flow, parsedJwtToken)
 		if !access {
 			logger.Info("Device restriction failed - Access denied for device")
@@ -242,6 +245,7 @@ func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperat
 		}
 	}
 	if appName == "" {
+		logger.Debug("No application name found - Checking complete application restriction")
 		completeAppRestrictionRestriction := checkCompleteApplicationRestriction(flow, parsedJwtToken, flowType, casbApp, uuid, rcuid)
 		if completeAppRestrictionRestriction.AppFound == true {
 			logger.Info("Complete application restriction found - Access allowed")

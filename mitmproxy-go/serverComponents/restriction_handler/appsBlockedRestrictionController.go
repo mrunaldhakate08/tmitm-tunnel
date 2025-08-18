@@ -11,8 +11,7 @@ import (
 )
 
 func checkApplicationInBlockedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting application in blocked list evaluation")
+	logger.Info("Starting application evaluation in blocked list")
 	logger.Debug("Application in blocked list evaluation details - AppName: %s, CasbApp: %s, Path: %s", appName, casbApp, flow.Request.URL.Path)
 	for i := 0; i < len(parsedToken.AppConfig.AppsBlocked); i++ {
 		if appName == parsedToken.AppConfig.AppsBlocked[i] {
@@ -45,6 +44,6 @@ func checkApplicationInBlockedList(flow *proxy.Flow, parsedToken *jwtOperations.
 			}
 		}
 	}
-	logger.Info("Application not found in blocked list and access is allowed for %s", appName)
+	logger.Info("Application not found in blocked list for %s", appName)
 	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: true, Template: nil}
 }

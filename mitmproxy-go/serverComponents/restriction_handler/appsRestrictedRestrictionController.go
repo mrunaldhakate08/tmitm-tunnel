@@ -11,8 +11,7 @@ import (
 )
 
 func checkApplicationInRestrictedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting application in restricted list evaluation")
+	logger.Info("Starting application evaluation in restricted list")
 	logger.Debug("Application in restricted list evaluation details - AppName: %s, FlowType: %s, CasbApp: %s", appName, flowType, casbApp)
 
 	var casbAccess bool
@@ -52,6 +51,6 @@ func checkApplicationInRestrictedList(flow *proxy.Flow, parsedToken *jwtOperatio
 		logger.Info("Application found in restricted list and access is allowed for %s", appName)
 		return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: restrictionTemplate}
 	}
-	logger.Info("Application not found in restricted list and access is allowed for %s", appName)
+	logger.Info("Application not found in restricted list for %s", appName)
 	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: true, Template: nil}
 }

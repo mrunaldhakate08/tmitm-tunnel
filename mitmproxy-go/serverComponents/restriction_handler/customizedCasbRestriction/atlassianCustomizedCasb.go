@@ -9,7 +9,6 @@ import (
 )
 
 func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
-	logger.SetRequestID(uuid)
 	logger.Info("Starting customized Atlassian request restriction controller")
 	logger.Debug("Customized Atlassian request restriction controller details - AppName: %s", appName)
 	resultRestriction := &restrictionStructures.CasbAppAccess{Access: true, AppFound: false}
@@ -23,7 +22,7 @@ func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jw
 				var jiraBoardName string
 				logger.Debug("Checking JIRA board access for path: %s", flow.Request.URL.Path)
 				resultRestriction.Access, jiraBoardName = atlassianCustomFeature.JiraBoardAccessHandler(flow.Request.URL.Path, token.AtlassianCustomRestriction.Jira.ProjectAccess, uuid, rcuid)
-				logger.Debug("JIRA board access result: %t", resultRestriction.Access)
+				logger.Debug("JIRA Board Access: %t for Board: %s", resultRestriction.Access, jiraBoardName)
 				if !resultRestriction.Access {
 					logger.Debug("JIRA board access denied")
 					context := map[string]string{
@@ -49,7 +48,7 @@ func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jw
 			if len(token.AtlassianCustomRestriction.Confluence.SpaceAccess.List) > 0 {
 				var confluenceSpaceName string
 				resultRestriction.Access, confluenceSpaceName = atlassianCustomFeature.ConfluenceSpaceAccessHandler(flow.Request.URL.Path, token.AtlassianCustomRestriction.Confluence.SpaceAccess, uuid, rcuid)
-				logger.Debug("Confluence space access result: %t", resultRestriction.Access)
+				logger.Debug("Confluence Access: %t for Space: %s", resultRestriction.Access, confluenceSpaceName)
 				if !resultRestriction.Access {
 					logger.Debug("Confluence space access denied")
 					context := map[string]string{

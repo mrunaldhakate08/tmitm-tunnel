@@ -10,7 +10,6 @@ import (
 )
 
 func checkCompleteApplicationRestriction(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
-	logger.SetRequestID(uuid)
 	logger.Info("Starting complete application restriction evaluation")
 	logger.Debug("Complete application restriction evaluation details - CasbApp: %s, RestrictionPolicies: %v", casbApp, parsedToken.RestrictionPolicies)
 	var casbAccess bool

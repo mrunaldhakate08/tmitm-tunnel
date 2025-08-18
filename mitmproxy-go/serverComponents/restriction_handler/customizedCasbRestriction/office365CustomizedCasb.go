@@ -9,9 +9,8 @@ import (
 )
 
 func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
-	logger.SetRequestID(uuid)
-	logger.Info("Starting customized Office365 request restriction controller")
-	logger.Debug("Customized Office365 request restriction controller details - AppName: %s", appName)
+	logger.Info("Starting Office365 request restriction controller")
+	logger.Debug("Office365 request restriction controller details - AppName: %s", appName)
 	resultRestriction := &restrictionStructures.CasbAppAccess{Access: true, AppFound: false}
 	var auditData *restrictionStructures.RestrictionAuditContext
 
