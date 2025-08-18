@@ -28,11 +28,10 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		ProxyAuthenticationUsername: envConfig.RetrieveAuthConfig().ProxyAuthenticationUsername,
 		ProxyAuthenticationPassword: envConfig.RetrieveAuthConfig().ProxyAuthenticationPassword,
 	}
-	logger.Info("Proxy server options created successfully")
 	logger.Debug("Proxy options details - Debug: %d, Addr: %s, StreamLargeBodies: %d, InsecureSkipVerifyTLS: %t, AuthUsername Configured: %t, ServerOperationName: %s, ServerOperationsId: %s", 
 		opts.Debug, opts.Addr, opts.StreamLargeBodies, opts.InsecureSkipVerifyTLS, opts.ProxyAuthenticationUsername != "", envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
+	logger.Info("Proxy server options created successfully. Creating new proxy server instance")
 
-	logger.Info("Creating new proxy server instance")
 	proxyServer, err := proxy.NewProxy(opts)
 	if err != nil {
 		logger.Error("Failed to create proxy server instance - Error: %s", err)
