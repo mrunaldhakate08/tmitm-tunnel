@@ -111,7 +111,6 @@ func BaseControllerAsana(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Asana request handler flow initiated")
 
 	if loginCondition(flow) {
@@ -125,7 +124,6 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Asana response handler flow initiated")
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
