@@ -7,24 +7,20 @@ import (
 )
 
 func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string, uuid string, rcuid string) (bool, string) {
-	logger.SetRequestID(uuid)
 	logger.Info("Starting time-based restriction handler")
 	logger.Debug("Time restriction details - StartTime: %s, EndTime: %s, TimeZone: %s, AccessControl: %s",
 		startTime, endTime, timeZoneLocation, accessControl)
 
-	logger.Debug("Loading target timezone")
 	targetTimeZone, err := time.LoadLocation(timeZoneLocation)
 	if err != nil {
 		logger.Error("Failed to load timezone location - TimeZone: %s, Error: %v", timeZoneLocation, err)
 	}
 	logger.Debug("Timezone loaded successfully - TimeZone: %s", targetTimeZone.String())
 
-	logger.Debug("Getting current time in target timezone")
 	currentTime := time.Now().In(targetTimeZone)
 	today := TruncateToStartOfDay(currentTime)
 	logger.Debug("Current time details - CurrentTime: %v, TodayStart: %v", currentTime, today)
 
-	logger.Debug("Parsing start time boundary")
 	lowerBound, err := time.Parse("15:04", startTime)
 	if err != nil {
 		logger.Error("Invalid start time format - StartTime: %s, Error: %v", startTime, err)
@@ -32,7 +28,6 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 	}
 	logger.Debug("Start time parsed successfully - LowerBound: %v", lowerBound)
 
-	logger.Debug("Parsing end time boundary")
 	upperBound, err := time.Parse("15:04", endTime)
 	if err != nil {
 		logger.Error("Invalid end time format - EndTime: %s, Error: %v", endTime, err)
@@ -41,7 +36,6 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 	logger.Debug("End time parsed successfully - UpperBound: %v", upperBound)
 
 	// If upperbound lower bound than upper bound is of next day.
-	logger.Debug("Checking if time bounds span across days")
 	if upperBound.Equal(lowerBound) || upperBound.Before(lowerBound) {
 		logger.Debug("Upper bound is before/equal to lower bound, adjusting to next day")
 		upperBound = upperBound.Add(24 * time.Hour)
@@ -56,14 +50,12 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 	withinLimits := (currentTime.Equal(lowerBound) || currentTime.After(lowerBound)) && (currentTime.Equal(upperBound) || currentTime.Before(upperBound))
 	logger.Debug("Time boundary check - CurrentTime: %v, WithinLimits: %t", currentTime, withinLimits)
 
-	logger.Debug("Processing access control setting")
 	if strings.TrimSpace(accessControl) == "" {
 		logger.Debug("Empty access control, defaulting to 'allow'")
 		accessControl = "allow"
 	}
 	logger.Debug("Access control determined - AccessControl: %s", accessControl)
 
-	logger.Debug("Evaluating time-based access decision")
 	if accessControl == "allow" && withinLimits {
 		logger.Info("Time-based restriction passed - access allowed within time window")
 		logger.Debug("Access granted - AccessControl: allow, WithinLimits: true, CurrentTime: %v", currentTime)

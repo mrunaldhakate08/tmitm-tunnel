@@ -11,11 +11,9 @@ import (
 )
 
 func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, uuid string, rcuid string) []byte {
-	logger.SetRequestID(uuid)
 	logger.Info("Starting clipboard restriction script injection")
 	logger.Debug("Clipboard injection details - PolicyConfig: %+v, URL: %s, Custom Parameters Contains: %t", policy.Config, flow.Request.URL.String(), flow.Response.CustomParameters != nil)
 
-	logger.Debug("Extracting script nonce from response")
 	scriptNonce, exists := flow.Response.CustomParameters["nonce"]
 	if !exists {
 		logger.Debug("Script nonce not found, setting empty nonce")
@@ -104,7 +102,6 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 		}
 	}
 
-	logger.Debug("Combining all clipboard scripts")
 	clipboardScript.WriteString(clipboardRestrictionScript.String())
 	clipboardScript.WriteString("<body")
 

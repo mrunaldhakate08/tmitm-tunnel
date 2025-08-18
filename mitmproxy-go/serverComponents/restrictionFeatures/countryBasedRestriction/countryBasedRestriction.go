@@ -54,7 +54,6 @@ func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, err
 	defer response.Body.Close()
 	logger.Debug("HTTP response received - StatusCode: %d", response.StatusCode)
 
-	logger.Debug("Reading response body from geolocation API")
 	body, err := ioutil.ReadAll(response.Body)
 	if err != nil {
 		logger.Error("Failed to read response body from geolocation API - Error: %v", err)
@@ -67,7 +66,6 @@ func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, err
 }
 
 func EvaluateRestriction(ipAddress string, locations []string, accessControl bool, uuid string, rcuid string) (bool, string) {
-	logger.SetRequestID(uuid)
 	logger.Info("Starting country-based restriction evaluation")
 	logger.Debug("Country restriction details - IPAddress: %s, AllowedLocations: %v, AccessControl: %t",
 		ipAddress, locations, accessControl)
@@ -92,7 +90,6 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 		}
 		logger.Debug("Geolocation API response received - Response: %s", string(locationData))
 
-		logger.Debug("Parsing JSON response from geolocation API")
 		var locationDataJson LocationData
 		err = json.Unmarshal(locationData, &locationDataJson)
 		if err != nil {
@@ -106,8 +103,7 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 		logger.Debug("Location cached for future requests - IPAddress: %s, Country: %s", remoteAddr, userLocation)
 	}
 
-	logger.Debug("Starting location matching against allowed list")
-	logger.Debug("Location comparison - UserLocation: %s, AllowedLocations: %v", userLocation, locations)
+	logger.Debug("Starting location matching against allowed list - UserLocation: %s, AllowedLocations: %v", userLocation, locations)
 
 	for i := 0; i < len(locations); i++ {
 		logger.Debug("Checking location match - UserLocation: %s, AllowedLocation: %s", userLocation, locations[i])

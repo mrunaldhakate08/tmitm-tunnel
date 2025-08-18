@@ -7,7 +7,6 @@ import (
 )
 
 func ConfluenceSpaceAccessHandler(requestPath string, ConfluenceSpaceData jwtOperations.AtlassianConfluenceSpace, uuid string, rcuid string) (bool, string) {
-	logger.SetRequestID(uuid)
 	logger.Info("Evaluating Confluence space access")
 	logger.Debug("Evaluating Confluence space access - RequestPath: %s, ConfluenceSpaceData: %+v", requestPath, ConfluenceSpaceData)
 	for i := 0; i < len(ConfluenceSpaceData.List); i++ {

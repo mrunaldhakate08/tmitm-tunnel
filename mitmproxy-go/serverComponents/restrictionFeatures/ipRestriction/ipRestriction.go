@@ -5,12 +5,10 @@ import (
 )
 
 func IpRestrictionHandler(ipList []string, restrictIP bool, ip string, uuid string, rcuid string) bool {
-	logger.SetRequestID(uuid)
 	logger.Info("Starting IP-based restriction handler")
 	logger.Debug("IP restriction details - IP: %s, RestrictIP: %t, IPListCount: %d, IPList: %v",
 		ip, restrictIP, len(ipList), ipList)
 
-	logger.Debug("Evaluating IP restriction logic")
 	if restrictIP == true {
 		logger.Debug("Whitelist mode - checking if IP is in allowed list")
 		for i, str := range ipList {

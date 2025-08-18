@@ -17,7 +17,6 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 	deviceRestrictionData := parsedJwtToken.DeviceRestrictionData
 	logger.Debug("Device restriction data retrieved from parsed JWT token - DeviceRestrictionData %+v", deviceRestrictionData)
 
-	logger.Debug("Extracting MAC address from request header")
 	macAddressEncrypted := flow.Request.Header.Get("Macaddress")
 	logger.Debug("Encrypted MAC address in request header - EncryptedMAC: %s", macAddressEncrypted)
 	macAddress, err := cipher_suite.DecryptXOR(macAddressEncrypted, envConfig.RetrieveAuthConfig().DeviceRestrictionEncryptionKey)

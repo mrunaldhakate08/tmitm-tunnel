@@ -7,7 +7,6 @@ import (
 )
 
 func JiraBoardAccessHandler(requestPath string, jiraProjData jwtOperations.AtlassianJiraProject, uuid string, rcuid string) (bool, string) {
-	logger.SetRequestID(uuid)
 	logger.Info("Evaluating Jira board access")
 	logger.Debug("Evaluating Jira board access - RequestPath: %s, JiraProjData: %+v", requestPath, jiraProjData)
 	for i := 0; i < len(jiraProjData.Boards); i++ {
