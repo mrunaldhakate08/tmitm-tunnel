@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 )
 
@@ -13,7 +12,6 @@ const allowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 
 // pad adds padding to the plaintext
 func pad(src string, blockSize int) []byte {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting padding operation")
 	logger.Debug("Starting padding operation - Source Contains: %t, BlockSize: %d", src != "", blockSize)
 
@@ -30,7 +28,6 @@ func pad(src string, blockSize int) []byte {
 
 // unpad removes padding from the plaintext
 func unpad(src string) string {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting unpadding operation")
 	logger.Debug("Starting unpadding operation - src Contains: %t", src != "")
 
@@ -46,7 +43,6 @@ func unpad(src string) string {
 }
 
 func xor(data []byte, key string) []byte {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting XOR operation")
 	logger.Debug("Starting XOR operation - Data Contains: %t, Key Contains: %v", string(data) != "", key != "")
 
@@ -62,7 +58,6 @@ func xor(data []byte, key string) []byte {
 }
 
 func deriveKey(browserID string) ([]int, error) {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting key derivation")
 	logger.Debug("Starting key derivation - BrowserID: %s", browserID)
 

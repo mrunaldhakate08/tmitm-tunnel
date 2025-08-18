@@ -2,7 +2,6 @@ package jwtOperations
 
 import (
 	"fmt"
-	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	"time"
 
@@ -11,7 +10,6 @@ import (
 
 // ParseJWTToken parses a JWT token string and returns the claims.
 func ParseJWTToken(tokenString string) (*ProxyToken, error) {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting JWT token parsing and validation")
 	logger.Debug("JWT parsing details - Token: %s", tokenString)
 
@@ -53,7 +51,6 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 
 // ParseGroupJWTToken parses a JWT token string and returns the claims.
 func ParseGroupJWTToken(tokenString string) (*ProxyGroupToken, error) {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting group JWT token parsing and validation")
 	logger.Debug("Group JWT parsing details - Token: %s", tokenString)
 

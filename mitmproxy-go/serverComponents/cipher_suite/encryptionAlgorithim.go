@@ -5,13 +5,11 @@ import (
 	"crypto/cipher"
 	"encoding/base64"
 	"encoding/hex"
-	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	"strings"
 )
 
 func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting AES encryption")
 	logger.Debug("Starting AES encryption - Key Contains: %v, Plaintext Contains: %t, IV Contains: %v", key != nil, plaintext != "", iv != nil)
 
@@ -42,7 +40,6 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 }
 
 func EncryptXOR(data string, encryptionKey string) string {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting XOR encryption")
 	logger.Debug("Starting XOR encryption - Data Contains: %t, EncryptionKey Contains: %v", data != "", encryptionKey != "")
 
@@ -57,7 +54,6 @@ func EncryptXOR(data string, encryptionKey string) string {
 }
 
 func CustomEncryptCookie(cookie, browserID string) (string, error) {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting custom cookie encryption")
 	logger.Debug("Starting custom cookie encryption - Cookie Contains: %v, BrowserID: %s", cookie != "", browserID)
 

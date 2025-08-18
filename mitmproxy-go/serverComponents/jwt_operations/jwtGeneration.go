@@ -9,7 +9,6 @@ import (
 )
 
 func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName string) string {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting JWT access token generation")
 	logger.Debug("JWT generation details - TenantId: %s, ApplicationName: %s, GoogleGroupName: %s",
 		tenantId, applicationName, googleGroupName)
