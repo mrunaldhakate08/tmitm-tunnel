@@ -38,7 +38,7 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) (bool, bool) {
 		},
 	}
 
-	logger.Debug("Processing session validation for CASB application: %s", parsedToken.CasbApplication)
+	logger.Debug("Processing session validation for CASB application: %s , Filter: %v", parsedToken.CasbApplication, filter)
 	switch parsedToken.CasbApplication {
 
 	case "shopify":
