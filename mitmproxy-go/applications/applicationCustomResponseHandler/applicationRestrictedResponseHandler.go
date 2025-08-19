@@ -108,7 +108,7 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 		bodyContent = string(data)
 		
 		bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap, uuid, rcuid)
-		logger.Debug("Template context values replaced successfully - BodyContent: %s", bodyContent)
+		logger.Info("Template context values replaced successfully")
 	}
 
 	statusCode := mapping.StatusCode
