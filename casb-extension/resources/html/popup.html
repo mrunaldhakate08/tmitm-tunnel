@@ -8,6 +8,7 @@
   <link rel="stylesheet" type="text/css" href="/resources/css/popup.css">
   <link href='https://fonts.googleapis.com/css?family=Poppins' rel='stylesheet'>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" crossorigin="anonymous">
+  <script src="/applications/common/storage-cache.js"></script>
   <script src="/resources/js/workers/worker.js"></script>
   <script src="/resources/js/extension/bootstrap5.js"></script>
   <script src="/application-constants/application-properties.js"></script>
@@ -22,7 +23,8 @@
       <ul style="margin-top: 10px;">
         <li class="home"  data-bs-toggle="tooltip" data-bs-placement="right" data-bs-html="true" title='<img src="/resources/images/miniorange-logo.png" alt="ext-logo" width="110">'>
           <a href="#" >
-          <img src="/resources/images/mo-icon.png" alt="miniorange"  class="menu-icon"></a>
+            <img src="/resources/images/mo-icon.png" alt="miniorange"  class="menu-icon">
+          </a>
         </li>
         <li class="app-config-tab app-config-link" data-bs-toggle="tooltip" data-bs-placement="right" data-bs-html="true" data-bs-custom-class="custom-tooltip" title="<b>Configure Applications</b>Choose apps for access in workspace">
           <a href="#">
@@ -48,116 +50,131 @@
     </div>
   </div>
 
-  <div id="screen-1" class="configurations">
-    <div class="container mo-container">
-      <div class="row">
-        <div class="d-flex justify-content-center align-items-center pt-2">
-          <img src="/resources/images/mo-extension-logo.webp" alt="ext-logo" width="160" height="auto">
+     <!-- OS Selection Screen -->
+    <div id="screen-1" class="configurations os-selection">
+      <div class="container mo-container">
+        <div class="row">
+          <div class="d-flex justify-content-center align-items-center pt-2 mt-3">
+            <img src="/resources/images/miniorange-logo.png" alt="ext-logo">
+          </div>
+        </div>
+        <div class="row" id="os-selector">
+          <div class="app-text text-center">
+            <p>Download Secure Trust Module</p>
+          </div>
+          <div class="ms-3 py-3 d-flex justify-content-center">
+            <label class="app-text text-center mt-4 mb-2">Select your Operating System</label>
+          </div>
+          <div class="os-wrapper">
+            <div class="d-flex os-option-card gap-3 flex-column mo-os-button align-items-center justify-content-center mo-btn-base-inactive option os-option os-selector-div" data-os="windows">
+              <input type="radio" name="os" id="windows-radio" class="hidden-radio">
+              <span class="float-left">
+                <img src="/resources/images/windows.png" alt="Windows">
+              </span>
+              <span class="mo-font-style os-option" data-os="windows">Windows</span>
+            </div>
+            <div class="d-flex os-option-card gap-3 flex-column mo-os-button align-items-center justify-content-center mo-btn-base-inactive option os-option os-selector-div" data-os="macos">
+              <input type="radio" name="os" id="macos-radio" class="hidden-radio">
+              <span class="float-left">
+                <img src="/resources/images/apple-logo.png" alt="Apple">
+              </span>
+              <span class="mo-font-style os-option" data-os="macos">MacOS</span>
+            </div>
+          </div>
+          <div class="mac-agent-setting">
+            <div class="form-check-2">
+              <!-- <input class="form-check2-input" type="checkbox" id="mac-address-enable">
+              <label class="form-check2-label" for="mac-address-enable">
+                Mac address enable agent
+              </label> -->
+            </div>
+          </div>
+          <button type="button" class="btn mo-font-style mo-btn-base-inactive custom-s mo-next-btn next-btn" index="1">
+            Next   <i class="fas fa-arrow-right icon-size" index="1"></i>
+          </button>
         </div>
       </div>
-      <hr class="mt-1 mo-hr-color">
-      <div class="row mt-4" id="os-selector">
-        <div class="app-text text-center">
-          <h4>Download Secure Trust Agent</h4>
+    </div>
+
+  <!-- displays the extension power button screen-->
+  <div id="screen-3"  class="configurations power-screen light_mode">
+    <div class="power-wrapper">
+      <div class="d-flex justify-content-center align-items-center mt-5">
+        <div id="power-id" class="power btn-white btn-animate">
+            <img src="/resources/images/power-off.png" class="rounded-circle power-off" alt="ext-logo" width="150" height="150">
+            <img src="/resources/images/power-on.png" class="rounded-circle power-on transparent-image"  alt="ext-logo" width="150" height="150" style="display: none; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);">
+            <img src="/resources/images/power-icon.png" class="power-icon" alt="power-icon">
         </div>
-        <div class="ms-3 py-3">
-          <label class="app-text">Select your Operating System:</label>
+      </div>
+  
+      <div class="d-flex justify-content-center mt-4">
+          <p id="powerStatus" class="mo-text">Secure Channel is OFF</p>
+      </div>
+      <div class="applications-box">
+        <div class="applications-box-inner">
+          <span><img src="/resources/images/dark-secure.png" alt="secure" class="secure-icon"></span>
+          <p class="applications-text" id="enable_application">Enable Applications</p>
+          <span><i id="app-config" class="fa-solid fa-chevron-right"></i></span>
         </div>
-        <div class="d-flex mo-os-button align-items-center mo-btn-base-inactive ms-4 option os-option os-selector-div" data-os="windows">
-          <input type="radio" name="os" id="windows-radio" class="hidden-radio" />
-          <span class="float-left ms-3">
-            <img src="/resources/images/windows-logo.png" alt="Windows" width="30" height="30">
-          </span>
-          <span class="col-md-6 ms-4 mo-font-style os-option" data-os="windows">Windows</span>
+        <div class="divider"></div>
+          <div id="reload-ip" class="d-flex justify-content-center mt-2 ip-box align-items-center">
+            <p id="currentIP" class="mo-font-color-ip mt-2">Your IP: Loading</p>
         </div>
+      </div>
+    </div>
+
+    <div class="footer" style="display: block;">
+      <div class="footer-wrapper">
+        <p class="trbshoot">Configuration Troubleshooting</p>
+        <p class="contact">Contact Here</p>
+      </div>
+    </div>
+  </div> 
+  
+     <!-- Restart Configuration -->
+  <div id="screen-5" class="configurations light_mode" style="display: none;">    
+    <div class="right-container">
+      <nav>
+        <span class="nav-back-btn">
+          <i id="back-btn" class="fa-solid fa-chevron-left"></i>
+        </span>
+        <p class="nav-title">Reselect OS</p>
+      </nav>
       
-        <!-- Hide Linux Option -->
-        <!-- <div class="d-flex mo-os-button align-items-center mo-btn-base-inactive ms-4 mt-3 option os-option os-selector-div" data-os="linux" "> -->
-        <div class=" mo-os-button align-items-center mo-btn-base-inactive ms-4 mt-3 option os-option os-selector-div" data-os="linux" style="display: none;!important">
-          <input type="radio" name="os" id="linux-radio" class="hidden-radio" />
-          <span class="float-left ms-3">
-            <img src="/resources/images/linux-logo.png" alt="Linux" width="30" height="35">
-          </span>
-          <span class="col-md-6 ms-4 mo-font-style os-option" data-os="linux">Linux</span>
+      <div class="dialog-container">
+        <div class="dialog-box">
+          <p id="reset-os">Do you really want to proceed? This will restart your OS Configurations</p>
+          <div class="button-wrapper">
+            <button id="restart-yes" class="custom-button">YES</button>
+            <button id="restart-no" class="custom-button">NO</button>
+          </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+   <!-- Reset Settings -->
+   <div id="screen-6" class="configurations light_mode">
+    <div class="right-container">
+      <nav>
+        <span class="nav-back-btn">
+          <i id="rest-back-btn" class="fa-solid fa-chevron-left back-icon"></i>
+        </span>
+        <p class="reset-nav-title">Reset Settings</p>
+      </nav>
       
-        <div class="d-flex mo-os-button align-items-center mo-btn-base-inactive ms-4 mt-3 option os-option os-selector-div" data-os="macos">
-          <input type="radio" name="os" id="macos-radio" class="hidden-radio" />
-          <span class="float-left ms-3">
-            <img src="/resources/images/apple-logo.png" alt="Apple" width="30" height="35">
-          </span>
-          <span class="col-md-6 ms-4 mo-font-style os-option" data-os="macos">MacOS</span>
+      <div class="dialog-container">
+        <div class="dialog-box">
+          <p id="reset-settings-text">This will delete your current setup Are you sure you want 
+            to proceed?</p>
+          <div class="button-wrapper">
+            <button id="reset-yes" class="custom-button">YES</button>
+            <button id="reset-no" class="custom-button">NO</button>
+          </div>
         </div>
-        <button type="button" class="btn btn-outline-secondary lowered-back-button custom-toggle ms-4 back-btn-link" style="display: none;">
-          <span class="align-middle">
-            <i class="fas fa-arrow-left"></i>&nbsp; Back
-          </span>
-        </button>
-        <button type="button" class="btn mo-font-style mo-btn-base-inactive custom-s mo-next-btn mt-4 next-btn" index="1" >Next <i class="fas fa-arrow-right icon-size"></i></button>
       </div>
     </div>
   </div>
-
-  <!-- displays the screen to fetch the organization policies -->
-  <div id="screen-2"  class="configurations" style="display: none;">
-    <div class="row">
-      <div class="d-flex justify-content-center align-items-center pt-2">
-        <img src="/resources/images/mo-extension-logo.webp" alt="ext-logo" width="160" height="auto">
-      </div>
-      </div>
-      <hr class="mt-1 mo-hr-color">
-      <div class="d-grid align-items-center justify-content-center mt-4">
-        <p class="fetch-text mt-2">Fetch Organization Policy</p>
-        <p class="mo-small-font-style mt-2">Enter Organization Domain</p>
-        <input type="text" id ="domain-input" class="custom-toggle form-control" placeholder="example.com"></div>
-        <button type="button" id="fetchPolicy" class="btn mo-font-style custom-toggle mo-btn-base-inactive mo-fetch-btn mt-4">Fetch</button>
-        <button type="button" index="2" class="btn mo-font-style custom-toggle mo-btn-base-inactive mo-next-btn mt-4 next-btn">Next <i class="fas fa-arrow-right icon-size"></i></button>
-  </div>
-
-<!-- displays the extension power button screen with hamburger-menu hidden -->
-<div id="screen-3"  class="configurations"  style="display: none;">
-  <div class="row">
-    <div class="col-2 d-flex align-items-center">
-      <!-- Hamburger menu button -->
-      <div class="hamburger-menu ms-3" id="ham-menus">
-        <img src="/resources/images/hamburger.png" id="open-menu" alt="hamburger" width="24" height="26">
-        <img src="/resources/images/close.png" id="close-menu" style="display: none;" alt="hamburger" width="20" height="20">
-      </div>
-    </div>
-    <div class="col-8 d-flex justify-content-center align-items-center pt-2">
-      <img src="/resources/images/mo-extension-logo.webp" alt="ext-logo" width="160" height="auto">
-    </div>
-    </div>
-    <hr class="mt-1 mo-hr-color">
-    <div id="ham-menu" class="menu">
-      <ul>
-        <li><a href="#" class="app-config-link"><img src="/resources/images/settings.png" alt="Option 1" class="menu-icon"> <span>Configure Applications</span></a></li>
-        <!-- <li><a href="#" id="app-fetch-link"><img src="/resources/images/consolidate.png" alt="Option 2" class="menu-icon"> Fetch Organization Policy</a></li> -->
-        <li><a href="#" id="app-reselect-link"><img src="/resources/images/redo.png" alt="Option 3" class="menu-icon"> Reselect OS</a></li>
-        <li><a href="#" id="reset-settings"><img src="/resources/images/touchscreen.png" alt="Option 4" class="menu-icon"> Reset Setting</a></li>
-        <li><a href="https://faq.miniorange.com/kb/reverse-proxy/" target="_blank"><img src="/resources/images/conversation.png" alt="Option 5" class="menu-icon"> FAQs</a></li>
-      </ul>
-    </div>
-    <div class="d-flex justify-content-center align-items-center mt-5">
-      <div id="power-id" class="power btn-white btn-animate" style="position: relative; border-radius: 50%">
-          <img src="/resources/images/power-off.png" class="rounded-circle power-off" alt="ext-logo" width="110" height="110">
-          <img src="/resources/images/power-on.png" class="rounded-circle power-on transparent-image" alt="ext-logo" width="110" height="110" style="display: none;">
-          <img src="/resources/images/power-icon.png" class="power-icon" alt="power-icon" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
-      </div>
-  </div>
-
-  <div class="d-flex justify-content-center mt-4">
-      <p id="powerStatus" class="mo-text">Click to turn <b>On</b> secure channel</p>
-  </div>
-  <div class="d-flex justify-content-center mt-2 ip-box">
-      <p id="currentIP" class="mo-font-color mt-2">Current IP: Loading</p><span class="mt-2 px-2"><a href="#" id="reload-ip"><img src="/resources/images/redo.png" width="20px" height="20px" alt="Option 3" class="reload-icon"></a></span>
-  </div>
-
-  <!-- <div id="app-config-link"class="d-flex justify-content-center mt-2 ip-box"> -->
-    <!-- <div class="app-config-link quick-access-btn ip-box d-flex justify-content-center mt-2 ip-box">  
-    <img src="/resources/images/settings.png" alt="Option 1" class="menu-icon" style="
-    margin-top: 0.3em;"> <span><p class="mo-font-color mt-2">Configure Apps</p></span>
-  </div> -->
 
   <div id="screen-4" class="configurations light_mode">
     <div class="d-flex align-items-center justify-content-center  back-header">
@@ -170,19 +187,21 @@
     <div class="search-wrapper">
       <img src="/resources/images/search.png" alt="Search" class="search-icon" />
       <input type="text" id="search-input" placeholder="Search Application..." />
+      <div class="save-config-wrapper">
+        <button type="button" class="btn  save-config-btn" id="save-conf-link">
+          <span class="align-middle">
+          Save
+        </span>
+        </button>
+      </div>
     </div>
     
     <div id="mo-app-configuration-container">
     <div class="scroll-inner">
+      <!-- Your actual scrollable content goes here -->
     </div>
   </div>
-    <div class="save-config-wrapper">
-      <button type="button" class="btn  save-config-btn " id="save-conf-link">
-        <span class="align-middle">
-        Save Configuration
-      </span>
-      </button>
-    </div>
+    
   </div>
 
 </body>
