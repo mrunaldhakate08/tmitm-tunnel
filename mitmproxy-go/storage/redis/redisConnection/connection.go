@@ -3,8 +3,7 @@ package redisConnection
 import (
 	"context"
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
-	"mitmproxy-go/utility"
+	"mitmproxy-go/loggerComponents/logger"
 
 	"github.com/go-redis/redis/v8"
 )
@@ -18,15 +17,11 @@ var (
 	password           = envConfig.RetrieveRedisConfig().RedisPassword
 	connectionEndpoint = envConfig.RetrieveRedisConfig().RedisHost + ":" + envConfig.RetrieveRedisConfig().RedisPort
 	redisDB            = envConfig.RetrieveRedisConfig().RedisDB
-
-	// Variables for logs
-	packageName = "storage => redis => redisConnection"
-	filePath    = utility.GetWorkingDirectory() + "/storage/redis/redisConnection/connection.go"
 )
 
 func EstablishConnection() {
-	funcName := "func EstablishConnection()"
-	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Initiating Redis Server Connection "+connectionEndpoint)
+	logger.Info("Initiating Redis Server Connection")
+	logger.Debug("Connection Endpoint: %s", connectionEndpoint)
 
 	client := redis.NewClient(&redis.Options{
 		Addr:     connectionEndpoint,
@@ -39,10 +34,10 @@ func EstablishConnection() {
 	_, err := client.Ping(context.Background()).Result()
 	if err != nil {
 		Client = nil
-		go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, err.Error(), "Redis Server Connection Failed..!! "+connectionEndpoint)
+		logger.Error("Redis Server Connection Failed - Error: %s", err)
 	} else {
 		Client = client
-		go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Redis Server connected successfully..! "+connectionEndpoint)
+		logger.Info("Redis Server connected successfully")
 	}
 
 }
