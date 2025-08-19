@@ -178,13 +178,6 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 		logger.Debug("Default CSP nonce extracted: %s", nonce)
 	}
 	
-	if nonce != "" {
-		logger.Info("Application nonce extracted successfully")
-		logger.Debug("Nonce: %s", nonce)
-	} else {
-		logger.Info("No nonce found for application")
-	}
-	
 	return nonce
 }
 
