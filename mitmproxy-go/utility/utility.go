@@ -192,7 +192,6 @@ func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusP
 	bytes, err := bson.Marshal(data)
 	if err != nil {
 		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
-		fmt.Println(err)
 	}
 
 	// Unmarshal bytes to struct
