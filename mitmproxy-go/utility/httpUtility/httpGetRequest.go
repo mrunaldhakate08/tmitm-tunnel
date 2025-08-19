@@ -21,7 +21,6 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 		return nil, fmt.Errorf("URL is empty")
 	}
 
-	logger.Debug("Setting up HTTP client with TLS configuration")
 	// Set up a custom HTTP client that skips SSL verification (for testing purposes)
 	client := &http.Client{
 		Transport: &http.Transport{
