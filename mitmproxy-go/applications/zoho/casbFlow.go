@@ -16,7 +16,6 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB request handling for zoho application")
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
@@ -43,7 +42,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting CASB response handling for zoho application")
 	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
 		jwtToken, flow.Response.StatusCode, flow.Response.Header)
@@ -78,7 +76,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
 
-			logger.Info("Body substitution completed successfully for zoho")
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 			logger.Info("Content length updated successfully for zoho")
 			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
@@ -91,7 +88,6 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting SAML request modification for zoho and checking if SAMLResponse exists in the request body")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
@@ -124,7 +120,6 @@ func SamlRequestModifier(flow *proxy.Flow, uuid, rcuid string) {
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting body substitution for zoho")
 	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
@@ -140,11 +135,10 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 
 			logger.Debug("Script injections applied successfully for Zoho - BodyBytes Contains: %t", string(bodyBytes) != "")
-			logger.Info("Body substitution completed successfully for Zoho")
 
 			logger.Debug("Re-encoding response body for Zoho - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
-			logger.Info("Response body re-encoded successfully for Zoho")
+			logger.Info("Body substitution and re-encoding completed successfully for Zoho")
 			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
 		}
 	}

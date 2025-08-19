@@ -61,6 +61,7 @@ func BaseControllerZoho(flow *proxy.Flow, webCycleType string) {
 	var updateRcuid bool
 
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	logger.SetRequestIDAndUUID(rcuid, uuid)
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
@@ -111,7 +112,6 @@ func BaseControllerZoho(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting zoho request handler")
 	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
@@ -126,7 +126,6 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Zoho CASB response flow initiated")
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 	logger.Info("Completed zoho response handler processing")
