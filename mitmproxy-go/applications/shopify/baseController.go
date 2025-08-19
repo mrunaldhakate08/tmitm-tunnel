@@ -65,15 +65,13 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		logger.Info("Custom parameters are present for shopify")
 		logger.Debug("Custom parameters for shopify: %v", flow.Request.CustomParameters)
 		sessionKey = flow.Request.CustomParameters["sessionKey"].(string)
-		logger.Debug("SessionKey fetched from custom parameters for shopify - SessionKey: %s", sessionKey)
 		tokenValue = flow.Request.CustomParameters["jwt-token"].(string)
-		logger.Debug("TokenValue fetched from custom parameters for shopify - TokenValue: %s", tokenValue)
+		logger.Debug("SessionKey and TokenValue fetched from custom parameters for shopify - SessionKey: %s, TokenValue: %s", sessionKey, tokenValue)
 		flow.Request.Header.Set("Macaddress", flow.Request.CustomParameters["Macaddress"].(string))
-		logger.Debug("Request Header after adding Macaddress from custom parameters: %v", flow.Request.Header)
 		flow.Request.Header.Set("Ostype", flow.Request.CustomParameters["Ostype"].(string))
-		logger.Debug("Request Header after adding Ostype from custom parameters: %v", flow.Request.Header)
+		logger.Debug("Request Header after adding macaddress and ostype from custom parameters: %v", flow.Request.Header)
 
-		logger.Debug("Parsing JWT token for shopify - TokenValue: %s", tokenValue)
+		logger.Info("Parsing JWT token for shopify")
 		jwtToken, err = jwtOperations.ParseJWTToken(tokenValue)
 		if jwtToken != nil {
 			jwtToken.SessionKey = sessionKey
@@ -90,23 +88,19 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 		logger.Info("No custom parameters found for shopify, fetching from request header")
 		flow.Request.CustomParameters = make(map[string]interface{})
 		sessionKey = flow.Request.Header.Get("mo-x-session-key")
-		logger.Debug("SessionKey fetched from request header for shopify - SessionKey: " + sessionKey)
 		flow.Request.CustomParameters["sessionKey"] = sessionKey
-		logger.Debug("SessionKey added to custom parameters for shopify - SessionKey: " + sessionKey)
+		logger.Debug("SessionKey fetched from request header for shopify and added to custom parameters - SessionKey: " + sessionKey)
 
 		token := services.AuthToken{Flow: flow}
 		tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().ShopifyAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 		logger.Debug("TokenValue fetched from request header for shopify - TokenValue: " + tokenValue)
 		flow.Request.CustomParameters["jwt-token"] = tokenValue
-		logger.Debug("TokenValue added to custom parameters for shopify - TokenValue: " + tokenValue)
 
 		flow.Request.CustomParameters["Macaddress"] = flow.Request.Header.Get("Macaddress")
-		logger.Debug("Macaddress fetched from request header for shopify - Macaddress: " + flow.Request.Header.Get("Macaddress"))
 		flow.Request.CustomParameters["Ostype"] = flow.Request.Header.Get("Ostype")
-		logger.Debug("Ostype fetched from request header for shopify - Ostype: " + flow.Request.Header.Get("Ostype"))
 		logger.Debug("Custom parameters for shopify - CustomParameters: %v", flow.Request.CustomParameters)
 
-		logger.Debug("Parsing JWT token for shopify - TokenValue: " + tokenValue)
+		logger.Info("Parsing JWT token for shopify")
 		jwtToken, err = jwtOperations.ParseJWTToken(tokenValue)
 
 		if jwtToken != nil {
@@ -117,15 +111,12 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 			uuid, updateUuid = "", false
 			logger.Debug("No JWT token found, UUID processing skipped - TokenValue: %s", tokenValue)
 		}
-		logger.Debug("Adding UUID to custom parameters for shopify - UUID: " + uuid)
 		flow.Request.CustomParameters["uuid"] = uuid
-		logger.Debug("Adding updateUuid to custom parameters for shopify - UpdateUUID: %v", updateUuid)
 		flow.Request.CustomParameters["updateUuid"] = updateUuid
 
 		morcuid = flow.Request.Header.Get("MORCUID")
-		logger.Debug("MORCUID fetched from request header for shopify and adding to custom parameters - MORCUID: " + morcuid)
 		flow.Request.CustomParameters["morcuid"] = morcuid
-		logger.Debug("Custom parameters for shopify - CustomParameters: %v", flow.Request.CustomParameters)
+		logger.Debug("morcuid fetched from request header for shopify and added to custom parameters - morcuid: %s", morcuid)
 	}
 
 	if updateUuid {
@@ -192,7 +183,6 @@ func BaseControllerShopify(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting shopify request handler")
 	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
@@ -202,7 +192,6 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 			logger.Info("Shopify non-plus request handler initiated")
 			logger.Debug("Shopify non-plus request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
-			logger.Info("Fetching flow configuration for shopify non-plus")
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken, uuid, rcuid)
 			appNameForFlow := envConfig.RetrieveStaticEnvConfig().ShopifyAppKey + "NonPlus"
 
@@ -285,7 +274,6 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowType string, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting shopify response handler")
 	logger.Debug("Response handler details - JWTToken: %v, FlowType: %s", jwtToken, flowType)
 	switch flowType {
@@ -295,7 +283,6 @@ func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowT
 			logger.Info("Shopify non-plus response flow initiated")
 			logger.Debug("Shopify non-plus response flow details - FlowType: %s, ResponseHeader: %v", flowType, flow.Response.Header)
 
-			logger.Info("Fetching flow configuration for shopify non-plus")
 			flowConfig := getApplicationFlowConfigShopifyNonPlus(jwtToken, uuid, rcuid)
 			logger.Debug("Flow configuration for shopify non-plus - FlowConfig: %v", flowConfig)
 
