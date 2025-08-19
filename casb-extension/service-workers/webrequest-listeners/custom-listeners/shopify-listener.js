@@ -1,20 +1,36 @@
 
-// set cloudflare clearance cookie attributes in storage
-storage.get(["cf_cookie_attrs","moExtensionConfig"], function (conf) {
-  if (conf.cf_cookie_attrs == undefined) {
-    storage.set({ cf_cookie_attrs: app_constants.shopify.cf_cookie_config }, () => {
-      console.log('Configuration updated.', app_constants.shopify.cf_cookie_config);
+var moCasbUris;
+
+// Initialize moCasbUris from storage
+function initializeCasbUris() {
+    return new Promise((resolve) => {
+        globalStorage.get(["moExtensionConfig"], async function (conf) {
+            moCasbUris = createGlobalCasbUris(conf.moExtensionConfig);
+            setCasbUris(moCasbUris);
+            resolve();
+        });
     });
-  }
-});
+}
+
+// set cloudflare clearance cookie attributes in storage
+  globalStorage.get(["cf_cookie_attrs", "moExtensionConfig"], function (conf) {
+    if (conf.cf_cookie_attrs == undefined) {
+      globalStorage.set("cf_cookie_attrs", app_constants.shopify.cf_cookie_config, () => {
+        console.log('Configuration updated.', app_constants.shopify.cf_cookie_config);
+      });
+    }
+  });
 
 /* Handle all Shopify application requests
   check if session and access token exists and enable/disable proxy accordingly
 */
 
-chrome.webRequest.onBeforeSendHeaders.addListener(
+// Initialize and then set up the listener
+initializeCasbUris().then(() => {
+    chrome.webRequest.onBeforeSendHeaders.addListener(
     async function (details) {
-      storage.get(["moExtensionConfig", "session_exists", "redirection_flag", "cf_cookie_attrs"], async function (conf) {
+      globalStorage.get(["moExtensionConfig", "session_exists", "redirection_flag", "cf_cookie_attrs"], async function (conf) {
+
         if (conf.moExtensionConfig.state.is_extension_enabled) {
           
           if(!conf.moExtensionConfig.shopify_plus && !conf.moExtensionConfig.shopify_non_plus)
@@ -40,7 +56,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
             var expDate = new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate() + 15);
             conf.cf_cookie_attrs.cf_cookie_expiry_to_set = expDate.toString();
   
-            storage.set({ cf_cookie_attrs: conf.cf_cookie_attrs }, () => {
+            globalStorage.set("cf_cookie_attrs", conf.cf_cookie_attrs, () => {
             });
           }
   
@@ -76,7 +92,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           if (details && details.url.includes('accounts') && details.url.includes('personal')) {
             if (conf.redirection_flag && conf.redirection_flag.redirect_to_admin == true) {
               conf.redirection_flag.redirect_to_admin = false;
-              storage.set({ redirection_flag: conf.redirection_flag }, () => {
+              globalStorage.set("redirection_flag", conf.redirection_flag, () => {
               });
               chrome.tabs.update(details.tabId, { url: "https://admin.shopify.com" });
             }
@@ -93,7 +109,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           var deviceMetadata = {"macAddress":currMacAddrValue, "osType":currOsTypeValue}
   
           //always update header with updated cookie value
-          headerAssertionHandler(proxyTokenHeader, mo_proxy_token_value, moCasbUris.appSpecificDomains.shopify,deviceMetadata);
+          headerAssertionHandler(proxyTokenHeader, mo_proxy_token_value, deviceMetadata, false, 'shopify');
   
           //keep scap proxy enabled for shopify casb
           if (conf.session_exists == true && conf.moExtensionConfig.shopify_non_plus.casb.enable != true && conf.moExtensionConfig.shopify_plus.enable != true) {
@@ -111,12 +127,13 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
           //disable proxy and header if the extension is not enabled
           var defaultDeviceMetadata = {"macAddress":"default", "osType":"default"}
           disableScapProxy();
-          headerAssertionHandler(proxyTokenHeader, "default", moCasbUris.appSpecificDomains.shopify,defaultDeviceMetadata);
+          headerAssertionHandler(proxyTokenHeader, "default", defaultDeviceMetadata, false, 'shopify');
         }
-      })
+      });
     },
     {
       urls: moCasbUris.appSpecificDomains.shopify
     },
     ["requestHeaders"]
-  )
+  );
+});
