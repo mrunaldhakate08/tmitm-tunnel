@@ -42,7 +42,7 @@ func UpdateCASBWebsocketRequestCookies(request *http.Request, encryptionMechanis
 }
 
 func WebSocketRequestMiddlewareHandler(req *http.Request) bool {
-	logger.SetRequestID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting WebSocket request middleware handler")
 	logger.Debug("Request details - Host: %s, URL: %s, Method: %s, Headers: %+v", 
 		req.Host, 
