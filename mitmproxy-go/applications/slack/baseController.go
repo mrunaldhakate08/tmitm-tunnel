@@ -108,12 +108,9 @@ func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Starting Slack request handler")
-	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
+	logger.Debug("Request handler details - JWTToken: %v, Host: %s, Path: %s", jwtToken, flow.Request.URL.Host, flow.Request.URL.Path)
 
-	logger.Info("Checking if the request is to Slack's checkcookie endpoint")
-	logger.Debug("Request URL - Host: %s, Path: %s", flow.Request.URL.Host, flow.Request.URL.Path)
 	if flow.Request.URL.Host == "slack.com" && flow.Request.URL.Path == "/checkcookie" {
 		logger.Info("checkcookie endpoint found in the request")
 		redirectParam := flow.Request.URL.Query().Get("redir")
@@ -121,7 +118,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 			logger.Info("Redirect parameter found in the request - RedirectParam: %s", redirectParam)
 			decodedURL, err := url.QueryUnescape(redirectParam)
 			if err != nil {
-				logger.Error("Error occurred while decoding the redirect parameter - RedirectParam: %s, Error: %v", redirectParam, err)
+				logger.Error("Error occurred while decoding the redirect parameter: %s", redirectParam)
 				return
 			}
 
@@ -147,7 +144,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 
 			// Assign the response to the flow
 			flow.Response = &response
-			logger.Info("Redirect response created and assigned to flow for Slack - RedirectURL: %s, Response: %v", redirectURL, flow.Response)
+			logger.Info("Redirect response created and assigned to flow for Slack - RedirectURL: %s", redirectURL)
 			return
 		}
 	}
@@ -161,7 +158,6 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	logger.Info("Slack response handler flow initiated")
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
