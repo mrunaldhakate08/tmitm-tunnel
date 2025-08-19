@@ -2,7 +2,7 @@ const gulp = require('gulp');
 const uglify = require('gulp-uglify');
 const clean = require('gulp-clean');
 
-const srcPacScriptFile='../service-workers/proxy.js'
+const srcPacScriptFile='../service-workers/autoConfig.js'
 const pacScriptFile='../build/service-workers'
 const extMinifyDir='../minify-extension/**'
 const srcManifestFile = '../manifest.json'

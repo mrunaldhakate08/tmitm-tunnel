@@ -102,6 +102,18 @@ const app_constants = {
             {
                 domain:"office.com",
                 cookies:["OpenIdConnect.token.v1"]
+            },
+            {
+                domain:"login.microsoftonline.com",
+                cookies:["SignInStateCookie"]
+            },
+            {
+                domain:"m365.cloud.microsoft",
+                cookies:["msal.cache.encryption"]
+            },
+            {
+                domain:"login.microsoftonline.com",
+                cookies:["ESTSAUTHLIGHT"]
             }
         ],
         app_session_cookie_domain:"microsoft.com",
@@ -362,7 +374,71 @@ const app_constants = {
             }
         ]
     },
+    valgenesis:{
+        app_name:"Valgenesis",
+        mo_proxy_token_name :"MOPROXYTOKEN-VALGENESIS",
+        mo_proxy_cookie_domain:"valgenesis.net",
+        app_session_cookies:[
+            {
+                domain:".valgenesis.net",
+                cookies:["Login"]
+            }
+        ],
+        app_session_cookie_domain:".valgenesis.net",
+        mo_uuid_cookie_name:"MOUUID-valgenesis",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/SSO/SSOService.aspx",
+        app_logout_endpoint:"/Login/Logout.aspx",
+        post_logout_redirect_url:"",
+        app_domainlist:"*valgenesis.net|valgenesis.net",
+        app_subdomains:["*.valgenesis.net"],
+        inline_domains:"",
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"valgenesis",
+                label:"Valgenesis",
+                type:"toggle",
+                image_file_name:"valgenesis-logo.png",
+                additional_app_configurations:[
+                    {
+                        id:"inline_casb",
+                        label:"Inline CASB",
+                        type:"toggle"
+                    }
+                ]
+            }
+        ]
+    },
+    wrike:{
+        app_name:"Wrike",
+        mo_proxy_token_name :"MOPROXYTOKEN-WRIKE",
+        mo_proxy_cookie_domain:"www.wrike.com",
+        app_session_cookies:[
+            {
+                domain:"www.wrike.com",
+                cookies:["ai"]
+            },
+        ],
+        app_session_cookie_domain:"www.wrike.com",
+        mo_uuid_cookie_name:"MOUUID-WRIKE",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/saml/SSO",
+        app_logout_endpoint:"/saml/logout",
+        post_logout_redirect_url:"https://www.wrike.com/login",
+        app_domainlist:"*wrike.com|*www.wrike.com|www.wrike.com|*wrike.net",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"wrike",
+                label:"Wrike",
+                type:"toggle",
+                image_file_name:"wrike-logo.png"
+            }
+        ]
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth",
     mo_login_meta_cookies:["_meta_saml", "_meta_login"],
     mo_proxy_base_domain_regex:"*://proxy.miniorange.com/*",
-}
+};
