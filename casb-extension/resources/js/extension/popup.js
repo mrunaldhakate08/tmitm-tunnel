@@ -103,14 +103,17 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (modeToggle) {
-        modeToggle.addEventListener('click', function (e) {
-            e.preventDefault();
-            console.log('Dark mode toggle clicked. Current mode:', isLightMode ? 'light' : 'dark');
-            isLightMode = !isLightMode;
-            localStorage.setItem('darkMode', (!isLightMode).toString());
-            console.log('New mode:', isLightMode ? 'light' : 'dark');
-            applyModeChanges();
-        });
+        const modeToggleLi = modeToggle.closest('li');
+        if (modeToggleLi) {
+            modeToggleLi.addEventListener('click', function (e) {
+                e.preventDefault();
+                console.log('Dark mode toggle clicked. Current mode:', isLightMode ? 'light' : 'dark');
+                isLightMode = !isLightMode;
+                localStorage.setItem('darkMode', (!isLightMode).toString());
+                console.log('New mode:', isLightMode ? 'light' : 'dark');
+                applyModeChanges();
+            });
+        }
     } else {
         console.error('Mode toggle element not found');
     }
@@ -311,7 +314,8 @@ document.addEventListener('DOMContentLoaded', function () {
             showScreen(4)
         })
 
-        document.getElementById('enable_application').addEventListener('click', function(){
+        // Enable Applications button - attach to the entire button container
+        document.querySelector('.applications-box.action-tab').addEventListener('click', function(){
             const app_config = document.querySelector('.app-config-tab');
             document.querySelectorAll('.menu li').forEach(li => {
                 li.classList.remove('active-tab');
