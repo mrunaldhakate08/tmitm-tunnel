@@ -18,28 +18,23 @@ import (
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
 	logger.Info("Starting CASB request handling for Asana application")
-	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
-		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
+	logger.Debug("CASB request details - User: %s, URL: %s",
+		jwtToken.Email, flow.Request.URL.String())
 
-	logger.Info("Evaluating CASB request restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", "asana", uuid, rcuid)
 
 	logger.Debug("CASB restriction check result - Access: %v, HasRestrictionTemplate: %v",
 		access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Debug("Request headers for restricted access to Asana: %+v", flow.Request.Header)
-		logger.Info("Access restricted for Asana application applying restricted access response handler")
+		logger.Info("Access restricted for Asana application applying restricted access template")
+		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
-		logger.Info("Processing CASB request cookies for Asana")
-		logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
-
 		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
 
-		logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
 		logger.Info("CASB request handling completed successfully for Asana")
 	}
 }
@@ -51,19 +46,17 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ContentType: %s",
 		jwtToken, flow.Response.StatusCode, flow.Response.Header.Get("Content-Type"))
 
-	logger.Info("Generating nonce for Asana application")
 	nonce := utility.GetApplicationNonce(flow, "asana", uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Generated nonce for Asana response - Nonce: %s", nonce)
 
-	logger.Info("Evaluating CASB response restriction for asana")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "asana", uuid, rcuid)
 
 	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Debug("Response headers for access restriction details for Asana: %+v", flow.Response.Header)
-		logger.Info("Access restricted for Asana application applying restricted access response handler")
+		logger.Info("Access restricted for Asana application applying restricted access template")
+		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
@@ -83,17 +76,13 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 			logger.Debug("Updating content length for Asana - ContentLength: %d", *headerInfo.ContentLength)
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
+			logger.Debug("Content-Length after body substitution and content length update: %s", flow.Response.Header.Get("Content-Length"))
 		}
 	}
 
 	if access {
-		logger.Info("Response cookie update flow initiated for Asana")
-		logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
-
 		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AsanaAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
 
-		logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
 		logger.Info("CASB response handling completed successfully for Asana")
 	}
 }
@@ -133,7 +122,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string, contentTypeCheck bool) {
 	logger.Info("Starting body substitution for Asana")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -143,13 +132,9 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for Asana")
-
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 
-			logger.Debug("Script injections applied successfully for Asana - BodyBytes Contains: %t", string(bodyBytes) != "")
-
-			logger.Debug("Re-encoding response body for Asana - HeaderInfo: %v", headerInfo)
+			logger.Debug("Script injection applied successfully for Asana - Re-encoding response body - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Body substitution and re-encoding completed for Asana")
 		}
