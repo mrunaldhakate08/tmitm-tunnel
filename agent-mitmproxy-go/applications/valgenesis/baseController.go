@@ -7,15 +7,18 @@ import (
 	"agent-mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "agent-mitmproxy-go/serverComponents/jwt_operations"
 	"agent-mitmproxy-go/services"
+	"agent-mitmproxy-go/storage/localStorage"
 	"strings"
 )
 
 func BaseControllerValgenesis(flow *proxy.Flow, webCycleType string) {
-	funcName := "func BaseControllerWrike(flow *proxy.Flow, webCycleType string)"
+	funcName := "func BaseControllerValgenesis(flow *proxy.Flow, webCycleType string)"
 	token := services.AuthToken{Flow: flow, SessionKey: flow.Request.Header.Get("mo-x-session-key")}
-	tokenValue := token.GetTokenValue(envConfig.AuthTokenHeaderName+"-"+strings.ToUpper(envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey), envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	tokenValue := token.GetTokenValue(envConfig.AccessTokenKey+"-"+strings.ToUpper(envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey), envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
+
 	var uuid string
 	var updateUuid bool
 
@@ -32,17 +35,19 @@ func BaseControllerValgenesis(flow *proxy.Flow, webCycleType string) {
 	}
 
 	var rcuid string
-	//var updateRcuid bool
-	//
-	//rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
-	//if updateRcuid {
-	//	flow.Request.Header.Set("MORCUID", rcuid)
-	//}
+	var updateRcuid bool
+
+	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
+	if updateRcuid {
+		flow.Request.Header.Set("MORCUID", rcuid)
+	}
 
 	if err != nil {
 		jwtToken = nil
 		server_log_recorder.WriteErrorLog(casbAppName, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, envConfig.RetrieveStaticEnvConfig().InvalidTokenUuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"jwtToken": jwtToken,
+			tokenValue: tokenValue,
+			"ip":       localStorage.DeviceIp(),
 		}, err.Error(), "Invalid JWT Access token found in the request.")
 
 		errContextMap := map[string]string{
@@ -63,10 +68,10 @@ func BaseControllerValgenesis(flow *proxy.Flow, webCycleType string) {
 		case "response":
 			{
 				responseHandler(flow, jwtToken, uuid, rcuid)
-				//uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
-				//if uuidCookieValue != "" {
-				//	flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
-				//}
+				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
+				if uuidCookieValue != "" {
+					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
+				}
 			}
 		}
 	}
@@ -81,8 +86,8 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"cycle": "request",
 		}, "Valgenesis SAML Request Modifier flow initiated.")
+		SamlRequestModifier(flow, uuid, rcuid)
 	}
-	SamlRequestModifier(flow, uuid, rcuid)
 	go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 		"cycle": "request",
 	}, "Valgenesis CASB Request flow initiated.")

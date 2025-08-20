@@ -27,7 +27,8 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		case "IP":
 			{
 				accessControl := false
-				requestIP := localStorage.DeviceIp
+				requestIP := localStorage.DeviceIp()
+
 				if policy.AccessControl == "allow" {
 					accessControl = true
 				}
@@ -78,7 +79,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 		case "COUNTRY_BASED_RESTRICT":
 			{
 				var accessLocation string
-				requestIP := localStorage.DeviceIp
+				requestIP := localStorage.DeviceIp()
 				accessControl := false
 				if policy.AccessControl == "allow" {
 					accessControl = true

@@ -9,13 +9,14 @@
     "serverLoggerConstant": "server-log",
     "enableDebuggingMode": false,
     "bypassDatabaseSessionCheck": false,
-    "reverseProxyHost": "https://local.miniorange.com"
+    "reverseProxyHost": "https://proxy.miniorange.com",
+    "brandingImage": ""
   },
   "auth": {
     "jwtSigningKey": "qwertyuiop",
     "internalApiKey": "ZTEyb0kyMjgyekI3ZHNnMTIzNGWWNzYXVh",
     "ipProApiKey": "WXvCZ0r4l",
-    "ipProApiQueryKey": "1204249",
+    "ipProApiQueryKey": "WXvHWC",
     "cookieEncryptionKey": "tvJ4ipFJqGfoDoCT",
     "deviceRestrictionEncryptionKey": "tvJ4ipFJqGfoDoCT",
     "aesEncryptionKey": "oD4qGoCTtvJFipJf",

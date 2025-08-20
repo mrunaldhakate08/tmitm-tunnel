@@ -18,7 +18,6 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	}
 
 	parsedToken := &ProxyToken{}
-
 	err = token.Claims([]byte(AccessKeyJWT), parsedToken)
 	if err != nil {
 		return nil, err

@@ -10,7 +10,6 @@ import (
 	jwtOperations "agent-mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "agent-mitmproxy-go/serverComponents/restriction_handler"
 	"agent-mitmproxy-go/utility"
-	"fmt"
 	"net/http"
 	"strings"
 )
@@ -46,10 +45,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	appName := ""
-
-	nonce := utility.GetApplicationNonce(flow, envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, uuid, rcuid)
-	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
-
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, uuid, rcuid)
 	if !access {
 		server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
@@ -63,7 +58,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 		"host":  flow.Request.URL.Host,
 		"cycle": "response",
 	}, "Response cookie update flow initiated.")
-	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().WrikeAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
+	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
@@ -101,7 +96,6 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			"samlResponseRotated": strings.Join(samlResponseRotated, ""),
 		}, "SAML Response is rotated successfully.")
 
-		fmt.Println("SAML RESPONSE --> ", strings.Join(samlResponseRotated, ""))
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
 			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{

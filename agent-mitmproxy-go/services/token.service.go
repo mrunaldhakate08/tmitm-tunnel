@@ -32,7 +32,7 @@ type AuthToken struct {
 
 func (authToken *AuthToken) GetTokenValue(cookieName string, authTokenHeaderName string) string {
 	var tokenValue string
-	cookieMap := utility.ParseCookieString(authToken.Flow.Request.Header.Get("Cookie"))
+	cookieMap := utility.ParseCookieString(authToken.Flow.Request.Header.Get("cookie"))
 
 	if tokenString, exists := cookieMap[cookieName]; exists {
 		tokenValue = tokenString

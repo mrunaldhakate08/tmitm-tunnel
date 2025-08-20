@@ -30,6 +30,7 @@ type ServerConfig struct {
 	EnableDebuggingMode        bool   `json:"enableDebuggingMode"`
 	BypassDatabaseSessionCheck bool   `json:"bypassDatabaseSessionCheck"`
 	ReverseProxyHost           string `json:"reverseProxyHost"`
+	BrandingImage              string `json:"brandingImage"`
 }
 
 type AuthConfig struct {
@@ -185,6 +186,7 @@ func generateLdflags(config *Config) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.EnableDebuggingMode=%s'", strconv.FormatBool(config.Server.EnableDebuggingMode)))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.BypassDatabaseSessionCheck=%s'", strconv.FormatBool(config.Server.BypassDatabaseSessionCheck)))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ReverseProxyHost=%s'", config.Server.ReverseProxyHost))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.BrandingImage=%s'", config.Server.BrandingImage))
 
 	// Authentication Configuration
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.JwtSigningKey=%s'", config.Auth.JwtSigningKey))
