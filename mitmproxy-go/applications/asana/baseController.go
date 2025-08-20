@@ -82,7 +82,7 @@ func BaseControllerAsana(flow *proxy.Flow, webCycleType string) {
 
 	} else {
 		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
-		logger.Debug("JWT token details - JWTToken: %v", jwtToken)
+		logger.Debug("JWT token details - JWTToken: %v, WebCycleType: %s", jwtToken, webCycleType)
 
 		switch webCycleType {
 		case "request":
