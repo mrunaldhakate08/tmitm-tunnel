@@ -20,9 +20,8 @@ func customizedAtlassianRequestRestrictionController(flow *proxy.Flow, token *jw
 			logger.Debug("Checking JIRA board access")
 			if len(token.AtlassianCustomRestriction.Jira.ProjectAccess.Boards) > 0 {
 				var jiraBoardName string
-				logger.Debug("Checking JIRA board access for path: %s", flow.Request.URL.Path)
 				resultRestriction.Access, jiraBoardName = atlassianCustomFeature.JiraBoardAccessHandler(flow.Request.URL.Path, token.AtlassianCustomRestriction.Jira.ProjectAccess, uuid, rcuid)
-				logger.Debug("JIRA Board Access: %t for Board: %s", resultRestriction.Access, jiraBoardName)
+				logger.Debug("JIRA Board Path: %s - Access: %t - Board: %s", flow.Request.URL.Path, resultRestriction.Access, jiraBoardName)
 				if !resultRestriction.Access {
 					logger.Debug("JIRA board access denied")
 					context := map[string]string{

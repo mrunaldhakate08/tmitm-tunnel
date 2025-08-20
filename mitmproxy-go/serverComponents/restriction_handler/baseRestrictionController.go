@@ -45,6 +45,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				}
 				logger.Debug("IP restriction details - RequestIP: %s, AccessControl: %t", requestIP[0], accessControl)
 				allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0], uuid, rcuid)
+				logger.Info("IP restriction AppName: %s - Access: %t - IP: %s", casbApp, allowed, requestIP[0])
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -59,7 +60,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("IP restriction applied for %s - Access denied for IP: %s", casbApp, requestIP[0])
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				} 
-				logger.Info("IP restriction passed for %s - Access granted for IP: %s", casbApp, requestIP[0])
 			}
 		case "TIME":
 			{
@@ -70,7 +70,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				} else {
 					logger.Debug("Time restriction details - StartTime: %s, EndTime: %s, TimeZone: %s, AccessControl: %s", policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl)
 					allowed, accessTime = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl, uuid, rcuid)
-
+					logger.Info("Time restriction AppName: %s - Access: %t - AccessTime: %s", casbApp, allowed, accessTime)
 					if !allowed {
 						context := map[string]string{
 							"{ErrorCode}":    "403",
@@ -86,7 +86,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 						logger.Info("Time restriction applied for %s - Access denied for time: %s", casbApp, accessTime)
 						resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 					}
-					logger.Info("Time restriction passed for %s - Access granted for time: %s", casbApp, accessTime)
 				}
 			}
 
@@ -101,6 +100,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				}
 				logger.Debug("Country-based restriction details - RequestIP: %s, AccessControl: %t", requestIP[0], accessControl)
 				allowed, accessLocation = countryBasedRestriction.EvaluateRestriction(requestIP[0], policy.Config, accessControl, uuid, rcuid)
+				logger.Info("Country-based restriction AppName: %s - Access: %t - AccessLocation: %s", casbApp, allowed, accessLocation)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -116,13 +116,13 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("Country-based restriction applied for %s - Access denied for country: %s", casbApp, accessLocation)
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				}
-				logger.Info("Country-based restriction passed for %s - Access granted for country: %s", casbApp, accessLocation)
 			}
 
 		case "FILE_RESTRICT":
 			{
 				logger.Info("Processing File restriction for %s", casbApp)
 				allowed = preventAccessFiles.PreventExportAndDownload(flow, "request", casbApp, uuid, rcuid)
+				logger.Info("File restriction AppName: %s - Access: %t", casbApp, allowed)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -138,7 +138,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("File restriction applied for %s - Access denied for file", casbApp)
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
 				}
-				logger.Info("File restriction passed for %s - Access granted for file operation", casbApp)
 			}
 
 		default:
@@ -162,6 +161,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 			{
 				logger.Info("Processing File restriction for %s", casbApp)
 				allowed = preventAccessFiles.PreventExportAndDownload(flow, "response", casbApp, uuid, rcuid)
+				logger.Info("File restriction AppName: %s - Access: %t", casbApp, allowed)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -177,7 +177,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("File restriction applied for %s - Access denied for file", casbApp)
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context, IsBodyInjection: false}
 				}
-				logger.Info("File restriction passed for %s - Access granted for file download", casbApp)
 			}
 
 		case "FILE_FORMAT_RESTRICT":
@@ -185,6 +184,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 				var fileFormatDownloaded string
 				logger.Info("Processing File format restriction for %s and access control: %s and file format: %s", casbApp, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"))
 				allowed, fileFormatDownloaded = fileTypeBasedRestriction.DownloadFileTypeRestrictionHandler(policy.Config, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"), uuid, rcuid)
+				logger.Info("File format restriction AppName: %s - Access: %t - FileFormat: %s", casbApp, allowed, fileFormatDownloaded)
 				if !allowed {
 					context := map[string]string{
 						"{ErrorCode}":    "403",
@@ -200,7 +200,6 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					logger.Info("File format restriction applied for %s - Access denied for file format: %s", casbApp, fileFormatDownloaded)
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context, IsBodyInjection: false}
 				}
-				logger.Info("File format restriction passed for %s - Access granted for file format: %s", casbApp, fileFormatDownloaded)
 			}
 
 		case "CLIPBOARD_RESTRICT":
