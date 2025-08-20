@@ -17,8 +17,8 @@ import (
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.Info("Starting CASB request handling for Slack application")
-	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
-		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
+	logger.Debug("CASB request details - User: %s, URL: %s",
+		jwtToken.Email, flow.Request.URL.String())
 
 	appName := ""
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().SlackAppKey, uuid, rcuid)
@@ -27,17 +27,13 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 		access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Debug("Request headers for restricted access to Slack: %+v", flow.Request.Header)
-		logger.Info("Access restricted and applying restricted response handler for Slack")
+		logger.Info("Access restricted applying restricted access template for Slack")
+		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
-	logger.Info("Processing CASB request cookies for Slack")
-	logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
-
 	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-	logger.Info("CASB request cookie handling completed for Slack")
-	logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
+	logger.Info("CASB request handling completed successfully for Slack")
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
@@ -82,18 +78,16 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	appName := ""
 
-	logger.Info("Generating nonce for Slack application")
 	nonce := utility.GetApplicationNonce(flow, "slack", uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Nonce generated successfully - Nonce: %s", nonce)
 
-	logger.Info("Evaluating CASB response restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().SlackAppKey, uuid, rcuid)
 	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Info("Access restricted for Slack application")
-		logger.Debug("Response headers for access restriction details for Slack: %+v", flow.Response.Header)
+		logger.Info("Access restricted applying restricted access template for Slack")
+		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
@@ -111,21 +105,17 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 			logger.Info("Content length updated successfully for Slack")
-			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
 		}
 	}
-	logger.Info("Response cookie update flow initiated for Slack")
-	logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().SlackAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
 
-	logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
 	logger.Info("CASB response handling completed successfully for Slack")
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
 	logger.Info("Starting body substitution for Slack")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
@@ -134,12 +124,9 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for Slack")
-
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Script injections applied successfully for Slack - BodyBytes Contains: %t", string(bodyBytes) != "")
+			logger.Debug("Script injections applied successfully for Slack - BodyBytes Exists: %t", string(bodyBytes) != "")
 
-			logger.Debug("Re-encoding response body for Slack - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Body substitution and re-encoding completed for Slack")
 		}

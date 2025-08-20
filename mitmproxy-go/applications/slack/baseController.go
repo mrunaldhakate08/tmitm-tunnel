@@ -82,24 +82,19 @@ func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().SlackAppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 
-		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
-
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
-		logger.Info("Applying unauthorized access restriction response handler")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
 		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
-		logger.Debug("JWT token details - JWTToken: %v", jwtToken)
+		logger.Debug("JWT token details - JWTToken: %v, WebCycleType: %s", jwtToken, webCycleType)
 
 		switch webCycleType {
 		case "request":
 			{
-				logger.Info("Request handler flow initiated")
 				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
-				logger.Info("Response handler flow initiated")
 				responseHandler(flow, jwtToken, uuid, rcuid)
 			}
 		}
@@ -115,7 +110,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 		logger.Info("checkcookie endpoint found in the request")
 		redirectParam := flow.Request.URL.Query().Get("redir")
 		if redirectParam != "" {
-			logger.Info("Redirect parameter found in the request - RedirectParam: %s", redirectParam)
+			logger.Debug("Redirect parameter found in the request - RedirectParam: %s", redirectParam)
 			decodedURL, err := url.QueryUnescape(redirectParam)
 			if err != nil {
 				logger.Error("Error occurred while decoding the redirect parameter: %s", redirectParam)
