@@ -99,7 +99,7 @@
   <!-- displays the extension power button screen-->
   <div id="screen-3"  class="configurations power-screen light_mode">
     <div class="power-wrapper">
-      <div class="d-flex justify-content-center align-items-center mt-5">
+      <div class="d-flex justify-content-center align-items-center mt-3">
         <div id="power-id" class="power btn-white btn-animate">
             <img src="/resources/images/power-off.png" class="rounded-circle power-off" alt="ext-logo" width="150" height="150">
             <img src="/resources/images/power-on.png" class="rounded-circle power-on transparent-image"  alt="ext-logo" width="150" height="150" style="display: none; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);">
@@ -107,18 +107,33 @@
         </div>
       </div>
   
-      <div class="d-flex justify-content-center mt-4">
+      <div class="d-flex justify-content-center mt-2">
           <p id="powerStatus" class="mo-text">Secure Channel is OFF</p>
       </div>
-      <div class="applications-box">
+      <div class="applications-box action-tab">
         <div class="applications-box-inner">
           <span><img src="/resources/images/dark-secure.png" alt="secure" class="secure-icon"></span>
           <p class="applications-text" id="enable_application">Enable Applications</p>
           <span><i id="app-config" class="fa-solid fa-chevron-right"></i></span>
         </div>
-        <div class="divider"></div>
-          <div id="reload-ip" class="d-flex justify-content-center mt-2 ip-box align-items-center">
-            <p id="currentIP" class="mo-font-color-ip mt-2">Your IP: Loading</p>
+      </div>
+      
+      <!-- Info Tabs Group -->
+      <div class="info-tabs-group">
+        <div id="reload-ip" class="info-box">
+          <p class="info-title">Your IP</p>
+          <p id="currentIP" class="info-value">Loading...</p>
+        </div>
+        <div id="device-status" class="info-box">
+          <span class="info-title">DEVICE</span>
+          <p id="deviceStatus" class="info-value">Loading...</p>
+        </div>
+        <div id="proxy-status" class="info-box">
+          <span class="info-title">CASB Mode</span>
+          <div class="proxy-modes">
+            <div id="cloud-mode" class="proxy-mode-tab">Cloud</div>
+            <div id="agent-mode" class="proxy-mode-tab">Agent</div>
+          </div>
         </div>
       </div>
     </div>

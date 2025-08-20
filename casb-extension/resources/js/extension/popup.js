@@ -62,6 +62,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const enableText = document.getElementById('enable_application');
     const reset = document.getElementById('reset-settings-text');
     const ipText = document.getElementById('currentIP');
+    const deviceStatusText = document.getElementById('deviceStatus');
+    const cloudMode = document.getElementById('cloud-mode');
+    const agentMode = document.getElementById('agent-mode');
     const rightarrow = document.querySelector('.fa-solid');
     const reset_os = document.getElementById('reset-os');
     const yesbtn = document.getElementById('restart-yes');
@@ -71,7 +74,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const secureicon = document.querySelector('.secure-icon');
 
     const screens = [screen3, screen4, screen5, screen6];
-    const textElements = [powerStatus, enableText, ipText, rightarrow, reset_os, yesbtn, nobtn, resetyesbtn, resetnobtn, reset];
+    const textElements = [powerStatus, enableText, ipText, deviceStatusText, cloudMode, agentMode, rightarrow, reset_os, yesbtn, nobtn, resetyesbtn, resetnobtn, reset];
 
     // Menu click handlers
     document.querySelectorAll('.menu li').forEach(item => {
@@ -170,6 +173,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 }else{
                     setExtensionStatus(false);
                 }
+                
+                getDeviceStatus();
+                getProxyStatus();
+                
                 // if((conf.moExtensionConfig.state.organization_policy_config.domain != "default")){
                 //     (document.getElementById('domain-input')).value = conf.moExtensionConfig.state.organization_policy_config.domain;
                 // } 
@@ -552,12 +559,16 @@ document.addEventListener('DOMContentLoaded', function () {
             powerOnImage.style.display = 'block';
             powerOffImage.style.display = 'none';
             powerStatusText.innerHTML = 'Secure Channel is ON';
-            getIpAddr();    
+            getIpAddr();
+            getDeviceStatus();
+            getProxyStatus();
         } else {
             powerOnImage.style.display = 'none';
             powerOffImage.style.display = 'block';
             powerStatusText.innerHTML = 'Secure Channel is OFF';
             getIpAddr();
+            getDeviceStatus();
+            getProxyStatus();
         }
     }
 })();
@@ -659,14 +670,51 @@ function showWarning(){
 
 //get Current IP address dynamically
 function getIpAddr(){
-    fetch('https://api.ipify.org?format=json')
-    .then(response => response.json())
+    fetch('https://proxy.miniorange.com/agent/get-clientip')
+    .then(response => response.text())
     .then(data => {
-      const ipAddress = data.ip || 'Not available';
+      const ipAddress = data || 'Not available';
       var currentIPText = document.getElementById('currentIP');
       if(currentIPText !=undefined){
-        currentIPText.innerHTML = 'Your IP: '+ data.ip;
+        currentIPText.innerHTML = ipAddress;
       }
+    })
+}
+
+//get Device Status (MAC address)
+function getDeviceStatus(){
+   fetch('http://localhost:8438/device/get-mac-addr')
+   .then(response => response.json())
+   .then(data => {
+    if(data.macAddress){
+        document.getElementById('deviceStatus').innerHTML = data.macAddress;
+    }else if(data && !data.macAddress){
+        document.getElementById('deviceStatus').innerHTML = 'ACTIVE';
+    }
+   })
+   .catch(error => {
+    document.getElementById('deviceStatus').innerHTML = 'INACTIVE';
+   })
+}
+
+//get Proxy Status (Cloud or Agent) 
+function getProxyStatus(){
+    var cloudMode = document.getElementById('cloud-mode');
+    var agentMode = document.getElementById('agent-mode');
+    globalStorage.get(["AgentProxyEndpoint"], function (conf) {
+        if(conf.AgentProxyEndpoint){
+            var isCloudMode = false;
+        } else {
+             isCloudMode = true;
+        }
+        
+        if(isCloudMode){
+            cloudMode.classList.add('active');
+            agentMode.classList.remove('active');
+        } else {
+            agentMode.classList.add('active');
+            cloudMode.classList.remove('active');
+        }
     })
 }
 
