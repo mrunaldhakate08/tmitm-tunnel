@@ -63,8 +63,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const reset = document.getElementById('reset-settings-text');
     const ipText = document.getElementById('currentIP');
     const deviceStatusText = document.getElementById('deviceStatus');
-    const cloudMode = document.getElementById('cloud-mode');
-    const agentMode = document.getElementById('agent-mode');
+    const currentProxyMode = document.getElementById('currentProxyMode');
     const rightarrow = document.querySelector('.fa-solid');
     const reset_os = document.getElementById('reset-os');
     const yesbtn = document.getElementById('restart-yes');
@@ -74,7 +73,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const secureicon = document.querySelector('.secure-icon');
 
     const screens = [screen3, screen4, screen5, screen6];
-    const textElements = [powerStatus, enableText, ipText, deviceStatusText, cloudMode, agentMode, rightarrow, reset_os, yesbtn, nobtn, resetyesbtn, resetnobtn, reset];
+    const textElements = [powerStatus, enableText, ipText, deviceStatusText, currentProxyMode, rightarrow, reset_os, yesbtn, nobtn, resetyesbtn, resetnobtn, reset];
 
     // Menu click handlers
     document.querySelectorAll('.menu li').forEach(item => {
@@ -103,31 +102,47 @@ document.addEventListener('DOMContentLoaded', function () {
         applyModeChanges();
     }
 
-    modeToggle.addEventListener('click', function (e) {
-        e.preventDefault();
-        isLightMode = !isLightMode;
-        localStorage.setItem('darkMode', (!isLightMode).toString());
-        applyModeChanges();
-    });
+    if (modeToggle) {
+        modeToggle.addEventListener('click', function (e) {
+            e.preventDefault();
+            console.log('Dark mode toggle clicked. Current mode:', isLightMode ? 'light' : 'dark');
+            isLightMode = !isLightMode;
+            localStorage.setItem('darkMode', (!isLightMode).toString());
+            console.log('New mode:', isLightMode ? 'light' : 'dark');
+            applyModeChanges();
+        });
+    } else {
+        console.error('Mode toggle element not found');
+    }
 
     function applyModeChanges() {
-        modeIcon.src = isLightMode
-            ? '/resources/images/dark_mode.png'
-            : '/resources/images/light_mode.png';
+        try {
+            if (modeIcon) {
+                modeIcon.src = isLightMode
+                    ? '/resources/images/dark_mode.png'
+                    : '/resources/images/light_mode.png';
+            }
 
-        secureicon.src = isLightMode
-            ? '/resources/images/secure.png'
-            : '/resources/images/dark-secure.png';
+            if (secureicon) {
+                secureicon.src = isLightMode
+                    ? '/resources/images/secure.png'
+                    : '/resources/images/dark-secure.png';
+            }
 
-        screens.forEach(screen => {
-            screen.style.backgroundColor = isLightMode ? '' : '#263238';
-            screen.classList.toggle('dark_mode', !isLightMode);
-        });
+            screens.forEach(screen => {
+                if (screen) {
+                    screen.style.backgroundColor = isLightMode ? '' : '#263238';
+                    screen.classList.toggle('dark_mode', !isLightMode);
+                }
+            });
 
-        const textColor = isLightMode ? 'black' : 'white';
-        textElements.forEach(el => {
-            if (el) el.style.color = textColor;
-        });
+            const textColor = isLightMode ? 'black' : 'white';
+            textElements.forEach(el => {
+                if (el) el.style.color = textColor;
+            });
+        } catch (error) {
+            console.error('Error applying mode changes:', error);
+        }
     }
 
     setDefaultActiveTab();
@@ -209,6 +224,34 @@ document.addEventListener('DOMContentLoaded', function () {
         tooltipTriggerList.forEach(function (tooltipTriggerEl) {
           new bootstrap.Tooltip(tooltipTriggerEl);
         });
+        
+        // Details Toggle Functionality
+        const detailsToggleBtn = document.getElementById('details-toggle-btn');
+        const infoPanel = document.getElementById('info-panel');
+        const toggleText = document.getElementById('details-toggle-text');
+        const toggleIcon = document.getElementById('details-toggle-icon');
+        const toggleChevron = document.getElementById('details-toggle-chevron');
+
+        if (detailsToggleBtn && infoPanel && toggleText && toggleIcon && toggleChevron) {
+            detailsToggleBtn.addEventListener('click', function () {
+                const isExpanded = detailsToggleBtn.classList.toggle('expanded');
+                infoPanel.classList.toggle('expanded');
+                
+                // Add expanded class to the container to move all elements up
+                const powerStatusContainer = document.querySelector('.power-status-container');
+                if (powerStatusContainer) {
+                    powerStatusContainer.classList.toggle('expanded', isExpanded);
+                }
+                
+                toggleText.textContent = isExpanded ? 'Hide Details' : 'Show Details';
+                toggleIcon.className = isExpanded ? 'fa-solid fa-eye icon-style' : 'fa-solid fa-eye-slash icon-style';
+
+                if (isExpanded) {
+                    getDeviceStatus();
+                }
+            });
+        }
+        
         getIpAddr();
         disablesavebtn();
         var nxtbtns = document.querySelectorAll('.next-btn');
@@ -683,7 +726,7 @@ function getIpAddr(){
 
 //get Device Status (MAC address)
 function getDeviceStatus(){
-   fetch('http://localhost:8438/device/get-mac-addr')
+   fetch('http://localhost:8438/device/get-mac-address')
    .then(response => response.json())
    .then(data => {
     if(data.macAddress){
@@ -693,14 +736,22 @@ function getDeviceStatus(){
     }
    })
    .catch(error => {
-    document.getElementById('deviceStatus').innerHTML = 'INACTIVE';
+    fetch('http://localhost:8438/device/get-mac')
+    .then(response => response.json())
+    .then(data => {
+        if(data.macAddress){
+            document.getElementById('deviceStatus').innerHTML = 'ACTIVE';
+        }
+    })
+    .catch(error => {
+        document.getElementById('deviceStatus').innerHTML = 'INACTIVE';
+    })
    })
 }
 
 //get Proxy Status (Cloud or Agent) 
 function getProxyStatus(){
-    var cloudMode = document.getElementById('cloud-mode');
-    var agentMode = document.getElementById('agent-mode');
+    var currentProxyMode = document.getElementById('currentProxyMode');
     globalStorage.get(["AgentProxyEndpoint"], function (conf) {
         if(conf.AgentProxyEndpoint){
             var isCloudMode = false;
@@ -709,11 +760,9 @@ function getProxyStatus(){
         }
         
         if(isCloudMode){
-            cloudMode.classList.add('active');
-            agentMode.classList.remove('active');
+            currentProxyMode.innerHTML = 'Cloud Mode';
         } else {
-            agentMode.classList.add('active');
-            cloudMode.classList.remove('active');
+            currentProxyMode.innerHTML = 'Agent Mode';
         }
     })
 }
