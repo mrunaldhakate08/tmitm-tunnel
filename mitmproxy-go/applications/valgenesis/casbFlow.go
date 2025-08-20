@@ -18,19 +18,16 @@ import (
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.Info("Starting CASB request handling for valgenesis application")
-	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
-		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
+	logger.Debug("CASB request details - User: %s, URL: %s",
+		jwtToken.Email, flow.Request.URL.String())
 
 	appName := ""
 
-	logger.Info("Checking CASB restriction for valgenesis")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, uuid, rcuid)
 	logger.Debug("CASB restriction check result - Access: %v, HasRestrictionTemplate: %v",
 		access, RestrictionTemplate != nil)
 	if !access {
-		logger.Debug("Access is restricted for the valgenesis application: %s", appName)
 
-		logger.Info("Checking if the request header contains Accept as application/json")
 		if strings.Contains(flow.Request.Header.Get("Accept"), "application/json") {
 			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`)
 			response := proxy.Response{
@@ -40,37 +37,34 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			}
 			flow.Response = &response
 			flow.Response.Header.Set("Content-Type", "application/json; charset=UTF-8")
-			logger.Info("Updated response for restricted access of valgenesis application: %v", flow.Response.Header)
+			logger.Info("Updated response header for restricted access of valgenesis application: %v", flow.Response.Header)
 			return
 		}
-		logger.Info("Applying restricted access response handler for valgenesis")
+		logger.Info("Access is restricted applying restricted access template for valgenesis")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
-		logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
 		logger.Info("Access granted for valgenesis application, updating CASB request cookies")
 		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-		logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
 		logger.Info("CASB request cookie handling flow completed for valgenesis")
 	}
 }
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.Info("Starting CASB response handling for valgenesis application")
-	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
-		jwtToken, flow.Response.StatusCode, flow.Response.Header)
+	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d",
+		jwtToken, flow.Response.StatusCode)
 
 	appName := ""
 
-	logger.Info("Getting application nonce for valgenesis")
 	nonce := utility.GetApplicationNonce(flow, envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Generated nonce for valgenesis: %s", nonce)
 
-	logger.Info("Checking CASB restriction for valgenesis")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, uuid, rcuid)
+	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 	if !access {
-		logger.Debug("Response headers for restricted access to valgenesis: %+v", flow.Response.Header)
-		logger.Info("Applying restricted access response handler for valgenesgss")
+		logger.Info("Access is restricted applying restricted access template for valgenesis")
+		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
@@ -84,19 +78,14 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
-			logger.Info("Body substitution completed successfully for valgenesis")
 
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Info("Content length updated successfully for valgenesis")
-			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
+			logger.Debug("Content-Length after body substitution and content length update: %s", flow.Response.Header.Get("Content-Length"))
 		}
 	}
-	logger.Info("Response cookie update flow initiated for valgenesis")
-	logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-	logger.Info("Response cookie update flow completed for valgenesis")
-	logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
+	logger.Info("CASB response handling completed successfully for valgenesis")
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
@@ -131,7 +120,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
 	logger.Info("Starting body substitution for valgenesis")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -141,14 +130,12 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for valgenesis")
 
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 			logger.Debug("Script injections applied successfully for valgenesis Now Re-encoding response body HeaderInfo: %v, BodyBytes Exists: %t", headerInfo, bodyBytes != nil)
 
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Response body substitution and re-encoding completed successfully for valgenesis")
-			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
 		}
 	}
 }

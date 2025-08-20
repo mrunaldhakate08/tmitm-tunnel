@@ -74,27 +74,21 @@ func BaseControllerValgenesis(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 
-		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
-
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 
-		logger.Info("Applying unauthorized access restriction response handler for valgenesis")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
 		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
-		logger.Debug("JWT token details - JWTToken: %v", jwtToken)
+		logger.Debug("JWT token details - JWTToken: %v, WebCycleType: %s", jwtToken, webCycleType)
 
 		switch webCycleType {
 		case "request":
 			{
-				logger.Info("Request handler flow initiated")
 				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
-				logger.Info("Response handler flow initiated")
 				responseHandler(flow, jwtToken, uuid, rcuid)
-				logger.Info("Setting UUID cookie in response header")
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
 				if uuidCookieValue != "" {
 					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
@@ -109,13 +103,11 @@ func BaseControllerValgenesis(flow *proxy.Flow, webCycleType string) {
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.Info("Starting valgenesis request handler")
-	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
 	if loginCondition(flow) {
 		logger.Info("Login condition met - Initiating SAML request modification for valgenesis")
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
-	logger.Info("Handling CASB request for valgenesis")
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 	logger.Info("Completed valgenesis request handler processing")
 }
