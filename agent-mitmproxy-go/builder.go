@@ -47,6 +47,7 @@ type BuildAuthConfig struct {
 
 type BuildStaticEnv struct {
 	GoogleAppKey                         string `json:"googleAppKey"`
+	ValgenesisAppKey                     string `json:"valgenesisAppKey"`
 	FeatureNameKeyCasb                   string `json:"featureNameKeyCasb"`
 	GoogleAccessTokenKey                 string `json:"googleAccessTokenKey"`
 	ServerOperationsId                   string `json:"serverOperationsId"`
@@ -194,6 +195,7 @@ func generateBuildLdflags(config *BuildConfig) string {
 
 	// Static Environment Configuration
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.GoogleAppKey=%s'", config.StaticEnv.GoogleAppKey))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ValgenesisAppKey=%s'", config.StaticEnv.ValgenesisAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.FeatureNameKeyCasb=%s'", config.StaticEnv.FeatureNameKeyCasb))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.GoogleAccessTokenKey=%s'", config.StaticEnv.GoogleAccessTokenKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ServerOperationsId=%s'", config.StaticEnv.ServerOperationsId))
