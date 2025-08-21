@@ -19,8 +19,8 @@ import (
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
 	logger.Info("Starting CASB request handling for Github application")
-	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
-		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
+	logger.Debug("CASB request details - User: %s, URL: %s",
+		jwtToken.Email, flow.Request.URL.String())
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().GithubAppKey, uuid, rcuid)
 
@@ -28,8 +28,7 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 	access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Info("Access restricted for Github application")
-		logger.Debug("Request headers for restricted access to Github: %+v", flow.Request.Header)
+		logger.Info("Access restricted applying restricted access template for Github")
 
 		if strings.Contains(flow.Request.Header.Get("Accept"), "application/json") {
 			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`)
@@ -43,40 +42,33 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			return
 		}
 
-		logger.Info("Applying restricted access response handler for Github")
+		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
-		logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
-		logger.Info("Access granted for Github application, updating CASB request cookies")
-
+		logger.Info("Access granted updating CASB request cookies for Github")
 		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-
-		logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
 		logger.Info("CASB request handling completed successfully for Github")
 	}
 }
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
 	logger.Info("Starting CASB response handling for Github application")
-	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
-		jwtToken, flow.Response.StatusCode, flow.Response.Header)
+	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d",
+		jwtToken, flow.Response.StatusCode)
 
-	logger.Info("Generating nonce for Github application")
 	nonce := utility.GetApplicationNonce(flow, envConfig.RetrieveStaticEnvConfig().GithubAppKey, uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 
 	logger.Debug("Generated nonce for Github application - Nonce: %s", nonce)
 
-	logger.Info("Evaluating CASB response restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().GithubAppKey, uuid, rcuid)
 
 	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Debug("Response headers for restricted access to Github: %+v", flow.Response.Header)
-
-		logger.Info("Access restricted for Github application, applying restricted access response handler")
+		logger.Info("Access restricted applying restricted access template for Github")
+		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
@@ -95,16 +87,11 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			logger.Info("Body substitution completed successfully for Github")
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 			logger.Info("Content length updated successfully for Github")
-			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
 		}
 	}
-	logger.Info("Response cookie update flow initiated for Github")
-	logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GithubAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-
 	logger.Info("Response cookie update completed successfully for Github")
-	logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
@@ -144,7 +131,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
 	logger.Info("Starting body substitution for Github")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -155,11 +142,9 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for Github")
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Script injections applied successfully for Github - BodyBytes Contains: %t", string(bodyBytes) != "")
+			logger.Debug("Script injections applied successfully for Github - BodyBytes Exists: %t", string(bodyBytes) != "")
 
-			logger.Debug("Re-encoding response body for Github - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 			logger.Info("Body substitution and re-encoding completed for Github")
 		}

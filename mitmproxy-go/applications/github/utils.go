@@ -29,17 +29,16 @@ func isLoginCondition(input string) bool {
 
 func loginCondition(flow *proxy.Flow) bool {
 	logger.Info("Evaluating login condition for GitHub")
+	logger.Debug("Request URL: %s, Headers: %v, Method: %s, Path: %s", flow.Request.URL.String(), flow.Request.Header, flow.Request.Method, flow.Request.URL.Path)
 	if flow.Request.URL.Host == "github.com" &&
 		flow.Request.Method == http.MethodPost &&
 		strings.Contains(flow.Request.URL.String(), "/enterprises") &&
 		strings.Contains(flow.Request.URL.String(), "/saml/consume") &&
 		isLoginCondition(flow.Request.URL.Path) && flow.Request.Header.Get("origin") != "https://github.com" {
 		logger.Info("GitHub login condition matched")
-		logger.Debug("Request URL: %s, Headers: %v", flow.Request.URL.String(), flow.Request.Header)
 		return true
 	}
 	logger.Info("GitHub login condition not matched")
-	logger.Debug("Request URL: %s, Headers: %v", flow.Request.URL.String(), flow.Request.Header)
 	return false
 }
 
