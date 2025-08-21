@@ -11,28 +11,25 @@ import (
 
 func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 	logger.Info("Starting AES decryption")
-	logger.Debug("Starting AES decryption - Key Contains: %v, Encrypted Contains: %t, IV Contains: %v",
-		key != nil, encrypted, iv != nil)
+	logger.Debug("Starting AES decryption - Key Exists: %t, Encrypted Exists: %t, IV Exists: %t",
+		key != nil, encrypted != "", iv != nil)
 
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		logger.Error("Failed to create AES cipher block: Error: %v", err)
 		return "", err
 	}
-	logger.Info("AES cipher block created successfully now creating CBC decrypter")
 
 	decrypter := cipher.NewCBCDecrypter(block, iv)
-	logger.Debug("CBC decrypter created successfully - BlockSize: %d, Decrypter Contains: %v", block.BlockSize(), decrypter != nil)
+	logger.Debug("CBC decrypter created successfully - BlockSize: %d, Decrypter Exists: %t", block.BlockSize(), decrypter != nil)
 
 	ciphertext, err := hex.DecodeString(encrypted)
 	if err != nil {
 		logger.Error("Failed to decode hex string to ciphertext: Error: %v", err)
 		return "", err
 	}
-	logger.Debug("Hex decoding completed - Ciphertext Contains: %t", string(ciphertext) != "")
 
 	plaintext := make([]byte, len(ciphertext))
-	logger.Debug("Starting decryption process - Plaintext Contains: %t", string(plaintext) != "")
 	decrypter.CryptBlocks(plaintext, ciphertext)
 
 	result := unpad(string(plaintext))
@@ -42,9 +39,8 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 
 func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 	logger.Info("Starting XOR decryption")
-	logger.Debug("Starting XOR decryption - EncryptedData Contains: %t, EncryptionKey Contains: %v", encryptedData != "", encryptionKey != "")
+	logger.Debug("Starting XOR decryption - EncryptedData Exists: %t, EncryptionKey Exists: %t", encryptedData != "", encryptionKey != "")
 
-	logger.Debug("Decoding base64 encrypted data")
 	data, err := base64.StdEncoding.DecodeString(encryptedData)
 	if err != nil {
 		logger.Error("Failed to decode base64 encrypted data: Error: %v", err)
@@ -58,18 +54,15 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 
 func CustomDecryptCookie(encrypted, browserID string) (string, error) {
 	logger.Info("Starting custom cookie decryption")
-	logger.Debug("Starting custom cookie decryption - Encrypted Contains: %t, BrowserID: %s", encrypted != "", browserID)
+	logger.Debug("Starting custom cookie decryption - Encrypted Exists: %t, BrowserID: %s", encrypted != "", browserID)
 
-	logger.Debug("Deriving key from browserID")
 	key, err := deriveKey(browserID)
 	if err != nil {
 		logger.Error("Failed to derive key from browserID: Error: %v", err)
 		return "", err
 	}
-	logger.Debug("Key derivation completed - Key Contains: %v", key != nil)
 
 	decrypted := make([]byte, len(encrypted))
-	logger.Debug("Starting custom decryption process - Encrypted Contains: %t, AllowedChars: %s", encrypted != "", allowedChars)
 
 	for i, ch := range encrypted {
 		index := strings.IndexByte(allowedChars, byte(ch))

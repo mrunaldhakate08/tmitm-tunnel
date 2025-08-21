@@ -17,7 +17,6 @@ func SplitSamlXmlIntoParts(xmlString string, partLength int, uuid string, rcuid 
 	logger.Debug("XML string length validation passed - XMLLength: %d, RequiredLength: %d", len(xmlString), partLength*9)
 
 	var xmlParts []string
-	logger.Debug("Starting to split XML into 9 parts")
 
 	for i := 0; i < 9; i++ {
 		endIndex := i*partLength + partLength

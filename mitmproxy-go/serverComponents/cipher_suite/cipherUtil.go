@@ -16,12 +16,11 @@ func pad(src string, blockSize int) []byte {
 	logger.Debug("Starting padding operation - Source Contains: %t, BlockSize: %d", src != "", blockSize)
 
 	padding := blockSize - len(src)%blockSize
-	logger.Debug("Calculated padding - Padding: %d", padding)
 
 	padtext := bytes.Repeat([]byte{byte(padding)}, padding)
 	result := append([]byte(src), padtext...)
 
-	logger.Info("Padding operation completed")
+	logger.Info("Padding operation completed successfully")
 
 	return result
 }
@@ -35,7 +34,7 @@ func unpad(src string) string {
 	unpadding := int(src[length-1])
 
 	result := src[:(length - unpadding)]
-	logger.Info("Unpadding operation completed")
+	logger.Info("Unpadding operation completed successfully")
 
 	return result
 }
@@ -64,12 +63,10 @@ func deriveKey(browserID string) ([]int, error) {
 		return nil, fmt.Errorf("browserID is missing in request header")
 	}
 
-	logger.Debug("Computing SHA256 hash of browserID")
 	hash := sha256.Sum256([]byte(browserID))
 	hexHash := hex.EncodeToString(hash[:])
 
 	key := make([]int, len(hexHash))
-	logger.Debug("Converting hex hash to integer key")
 
 	for i, ch := range hexHash {
 		if ch >= '0' && ch <= '9' {
@@ -78,6 +75,6 @@ func deriveKey(browserID string) ([]int, error) {
 			key[i] = int(ch-'a') + 10
 		}
 	}
-	logger.Info("Key derivation completed")
+	logger.Info("Key derivation completed successfully")
 	return key, nil
 }

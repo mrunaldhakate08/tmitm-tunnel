@@ -14,25 +14,22 @@ func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName 
 		tenantId, applicationName, googleGroupName)
 
 	authorization := envConfig.RetrieveAuthConfig().InternalApiKey
-	logger.Debug("Authorization key retrieved - Authorization Contains: %v", authorization != "")
 
 	var apiResponseJson apiResponseJsonAccessJWT
 	apiHeaders := make(map[interface{}]interface{})
 
 	// Set Payload for API request
-	logger.Debug("Preparing API request payload")
 	payload := []byte(`{"tid": "` + tenantId + `","application_name": "` + applicationName + `", "group_name" : "` + googleGroupName + `"}`)
 	logger.Debug("API payload prepared - Payload: %s", string(payload))
 
 	// Set Headers for API request
-	logger.Debug("Setting API request headers")
 	apiHeaders["Content-Type"] = "application/json"
 	apiHeaders["Authorization"] = authorization
 
 	// Get Response Bytes of API Request
 	logger.Debug("Sending API request for JWT generation")
 	apiRespBody := httpUtility.PostRequest("https://"+envConfig.RetrieveMoApiConfig().HostNameRP+"/internal/api/generate-access-jwt", payload, apiHeaders)
-	logger.Debug("API response received - Response Contains: %t", string(apiRespBody) != "")
+	logger.Debug("API response received - Response Exists: %t", string(apiRespBody) != "")
 
 	// Decoding API response body
 	err := json.Unmarshal(apiRespBody, &apiResponseJson)
@@ -42,7 +39,7 @@ func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName 
 	}
 
 	logger.Info("JWT access token generated successfully")
-	logger.Debug("JWT generation completed - JWT Token Contains: %t", apiResponseJson.Data.JwtToken != "")
+	logger.Debug("JWT generation completed - JWT Token Exists: %t", apiResponseJson.Data.JwtToken != "")
 
 	return apiResponseJson.Data.JwtToken
 }
