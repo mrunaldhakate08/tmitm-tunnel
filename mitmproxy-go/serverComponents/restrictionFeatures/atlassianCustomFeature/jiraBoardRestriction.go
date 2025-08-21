@@ -11,11 +11,10 @@ func JiraBoardAccessHandler(requestPath string, jiraProjData jwtOperations.Atlas
 	logger.Debug("Evaluating Jira board access - RequestPath: %s, JiraProjData: %+v", requestPath, jiraProjData)
 	for i := 0; i < len(jiraProjData.Boards); i++ {
 		if strings.Contains(requestPath, jiraProjData.Boards[i].Name) {
-			logger.Debug("Jira board access matched - RequestPath: %s, JiraProjDataName: %s, JiraProjDataAccess: %s", requestPath, jiraProjData.Boards[i].Name, jiraProjData.Boards[i].Access)
+			logger.Debug("Jira board access matched - RequestPath: %s, JiraProjDataName: %s, JiraProjDataAccess: %t", requestPath, jiraProjData.Boards[i].Name, jiraProjData.Boards[i].Access)
 			return jiraProjData.Boards[i].Access, jiraProjData.Boards[i].Name
 		}
 	}
 	logger.Info("Jira board access not matched")
-	logger.Debug("Jira board access not matched - RequestPath: %s, JiraProjData: %+v", requestPath, jiraProjData)
 	return jiraProjData.ParentAccess, ""
 }

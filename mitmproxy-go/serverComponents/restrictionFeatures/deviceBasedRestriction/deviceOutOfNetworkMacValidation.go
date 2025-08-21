@@ -8,6 +8,5 @@ import (
 
 func outOfNetworkMacValidation(DeviceRestrictionDataJson jwtOperations.DeviceRestrictionDataType, ipAddress string) bool {
 	logger.Info("Evaluating out-of-network MAC validation")
-	logger.Debug("Evaluating out-of-network MAC validation - DeviceRestrictionDataJson: %+v, IpAddress: %s", DeviceRestrictionDataJson, ipAddress)
 	return utility.StringContainsInArr(DeviceRestrictionDataJson.WhitelistedIPAddresses, ipAddress)
 }

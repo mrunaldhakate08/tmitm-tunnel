@@ -12,7 +12,7 @@ func OnedriveFileCopyRestriction(flow *proxy.Flow) bool {
 	logger.Info("Evaluating Onedrive file copy restriction")
 	logger.Debug("Evaluating Onedrive file copy restriction - RequestURL: %s", flow.Request.URL.String())
 	if strings.Contains(flow.Request.URL.Path, "CreateCopyJobs") {
-		logger.Debug("Onedrive file copy restriction matched - RequestURL: %s", flow.Request.URL.String())
+		logger.Debug("Onedrive file copy restriction matched")
 		return false
 	}
 	logger.Info("Onedrive file copy restriction not matched")
@@ -23,7 +23,7 @@ func OnedriveFileDeleteRestriction(flow *proxy.Flow) bool {
 	logger.Info("Evaluating Onedrive file delete restriction")
 	logger.Debug("Evaluating Onedrive file delete restriction - RequestURL: %s", flow.Request.URL.String())
 	if strings.Contains(flow.Request.URL.Path, "me/drive/items") || (regexp.MustCompile(`_api\/[^\/]+\/drives\/[^\/]+\/items`).MatchString(flow.Request.URL.Path) && flow.Request.Method == http.MethodDelete) || strings.Contains(flow.Request.URL.Path, "_api/$batch") {
-		logger.Debug("Onedrive file delete restriction matched - RequestURL: %s", flow.Request.URL.String())
+		logger.Debug("Onedrive file delete restriction matched")
 		return false
 	}
 	logger.Info("Onedrive file delete restriction not matched")
@@ -34,7 +34,7 @@ func SharepointAppsFileCopyRestriction(flow *proxy.Flow) bool {
 	logger.Info("Evaluating Sharepoint apps file copy restriction")
 	logger.Debug("Evaluating Sharepoint apps file copy restriction - RequestURL: %s", flow.Request.URL.String())
 	if strings.HasSuffix(flow.Request.URL.Path, "/hostuploadhandler.ashx") || (strings.HasSuffix(flow.Request.URL.Path, "/sharepointsaveashandler.ashx") || strings.Contains(flow.Request.URL.Path, "ppthostuploadhandler") || strings.Contains(flow.Request.URL.Path, "pptsharepointsaveashandler")) {
-		logger.Debug("Sharepoint apps file copy restriction matched - RequestURL: %s", flow.Request.URL.String())
+		logger.Debug("Sharepoint apps file copy restriction matched")
 		return false
 	}
 	logger.Info("Sharepoint apps file copy restriction not matched")

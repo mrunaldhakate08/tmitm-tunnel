@@ -12,10 +12,8 @@ import (
 
 func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken) (bool, *restrictionStructures.RestrictionTemplate) {
 	logger.Info("Starting device verification handler")
-	logger.Debug("Device verification details - URL: %s, Headers: %+v, ParsedJwtToken Contains: %+v", flow.Request.URL.String(), flow.Request.Header, parsedJwtToken != nil)
 
 	deviceRestrictionData := parsedJwtToken.DeviceRestrictionData
-	logger.Debug("Device restriction data retrieved from parsed JWT token - DeviceRestrictionData %+v", deviceRestrictionData)
 
 	macAddressEncrypted := flow.Request.Header.Get("Macaddress")
 	logger.Debug("Encrypted MAC address in request header - EncryptedMAC: %s", macAddressEncrypted)
@@ -29,7 +27,6 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			IsBodyInjection:         false,
 		}
 	}
-	logger.Debug("MAC address decrypted successfully - DecryptedMAC: %s", macAddress)
 	if !((deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow))) || (deviceRestrictionData.PoolWhitelisting && pooledMacValidation(deviceRestrictionData, macAddress))) {
 		switch deviceRestrictionData.MacAddress[macAddress] {
 		case "approved":

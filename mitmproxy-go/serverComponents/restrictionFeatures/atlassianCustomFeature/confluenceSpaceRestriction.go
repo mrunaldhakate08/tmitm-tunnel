@@ -16,6 +16,5 @@ func ConfluenceSpaceAccessHandler(requestPath string, ConfluenceSpaceData jwtOpe
 		}
 	}
 	logger.Info("Confluence space access not matched")
-	logger.Debug("Confluence space access not matched - RequestPath: %s, ConfluenceSpaceData: %+v", requestPath, ConfluenceSpaceData)
 	return ConfluenceSpaceData.ParentAccess, ""
 }

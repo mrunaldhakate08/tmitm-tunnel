@@ -51,14 +51,13 @@ func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, err
 		return nil, err
 	}
 	defer response.Body.Close()
-	logger.Debug("HTTP response received - StatusCode: %d", response.StatusCode)
 
 	body, err := ioutil.ReadAll(response.Body)
 	if err != nil {
 		logger.Error("Failed to read response body from geolocation API - Error: %v", err)
 		return nil, err
 	}
-	logger.Debug("Response body read successfully - Body: %s", string(body))
+	logger.Debug("Response body read successfully - Body: %s, StatusCode: %d", string(body), response.StatusCode)
 
 	logger.Info("Geolocation API request completed successfully")
 	return body, nil
@@ -71,7 +70,6 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 
 	var userLocation string
 	remoteAddr := strings.Split(ipAddress, ":")[0]
-	logger.Debug("Extracted IP address from remote address - RemoteAddr: %s, ExtractedIP: %s", ipAddress, remoteAddr)
 
 	if value, exists := LocationListSession[remoteAddr]; exists {
 		userLocation = value
@@ -80,7 +78,6 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 		logger.Debug("Location not in cache, performing API lookup")
 		locationRestriction := Restriction(remoteAddr)
 
-		logger.Debug("Calling geolocation API")
 		locationData, err := locationRestriction.GetLocation()
 		if err != nil {
 			logger.Error("Error retrieving location from API - IPAddress: %s, Error: %v", remoteAddr, err)
@@ -94,7 +91,6 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 			logger.Error("Error decoding location JSON response - Response: %s, Error: %v", string(locationData), err)
 			return false, "ERROR_IN_LOCATION_RETRIEVAL"
 		}
-		logger.Debug("Location data parsed successfully - LocationData: %+v", locationDataJson)
 
 		userLocation = locationDataJson.Country
 		LocationListSession[remoteAddr] = userLocation
@@ -104,7 +100,6 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 	logger.Debug("Starting location matching against allowed list - UserLocation: %s, AllowedLocations: %v", userLocation, locations)
 
 	for i := 0; i < len(locations); i++ {
-		logger.Debug("Checking location match - UserLocation: %s, AllowedLocation: %s", userLocation, locations[i])
 		if locations[i] == userLocation {
 			logger.Info("Country-based restriction evaluation completed - location matched")
 			logger.Debug("Location matched - UserLocation: %s, MatchedLocation: %s, AccessControl: %t",
@@ -114,7 +109,5 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 	}
 
 	logger.Info("Country-based restriction evaluation completed - location not matched")
-	logger.Debug("No location match found - UserLocation: %s, AllowedLocations: %v, ReversedAccessControl: %t",
-		userLocation, locations, !accessControl)
 	return !accessControl, userLocation
 }

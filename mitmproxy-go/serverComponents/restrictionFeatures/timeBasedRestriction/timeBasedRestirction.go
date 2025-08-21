@@ -37,12 +37,10 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 
 	// If upperbound lower bound than upper bound is of next day.
 	if upperBound.Equal(lowerBound) || upperBound.Before(lowerBound) {
-		logger.Debug("Upper bound is before/equal to lower bound, adjusting to next day")
 		upperBound = upperBound.Add(24 * time.Hour)
 		logger.Debug("Upper bound adjusted - NewUpperBound: %v", upperBound)
 	}
 
-	logger.Debug("Converting bounds to absolute time for today")
 	lowerBound = today.Add(toDuration(lowerBound))
 	upperBound = today.Add(toDuration(upperBound))
 	logger.Debug("Absolute time bounds - LowerBound: %v, UpperBound: %v", lowerBound, upperBound)
@@ -54,7 +52,6 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 		logger.Debug("Empty access control, defaulting to 'allow'")
 		accessControl = "allow"
 	}
-	logger.Debug("Access control determined - AccessControl: %s", accessControl)
 
 	if accessControl == "allow" && withinLimits {
 		logger.Info("Time-based restriction passed - access allowed within time window")
@@ -72,17 +69,15 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 }
 
 func TruncateToStartOfDay(t time.Time) time.Time {
-	logger.Debug("Truncating time to start of day - InputTime: %v", t)
 	result := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
-	logger.Debug("Truncation completed - StartOfDay: %v", result)
+	logger.Debug("Truncation completed - InputTime: %v - StartOfDay: %v", t, result)
 	return result
 }
 
 func toDuration(date time.Time) time.Duration {
-	logger.Debug("Converting time to duration - InputTime: %v", date)
 	duration := time.Hour*time.Duration(date.Hour()) +
 		time.Minute*time.Duration(date.Minute()) +
 		time.Second*time.Duration(date.Second())
-	logger.Debug("Duration conversion completed - Duration: %v", duration)
+	logger.Debug("Duration conversion completed for Time: %v - Duration: %v", date, duration)
 	return duration
 }
