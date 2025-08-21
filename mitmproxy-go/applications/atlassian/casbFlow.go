@@ -19,11 +19,9 @@ import (
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
 	logger.Info("Starting CASB request handling for Atlassian application")
-	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
-		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
+	logger.Debug("CASB request details - User: %s, URL: %s", jwtToken.Email, flow.Request.URL.String())
 
 	isAtlassianBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.atlassian\.net$`)
-	logger.Info("Checking if the request URL is an Atlassian domain")
 	if isAtlassianBaseDomain.MatchString(flow.Request.URL.Host) {
 		appName = pathApplications(flow.Request.URL.Path)
 		logger.Debug("Atlassian application matched - Application Name: %s", appName)
@@ -34,45 +32,38 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 	access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Debug("Response headers for restricted access to Atlassian: %+v", flow.Response.Header)
 		logger.Info("Access restricted for Atlassian application applying restricted access response handler")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
-		logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
 		logger.Info("Access granted for Atlassian application, updating CASB request cookies")
 
 		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
 	}
-	logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
-	logger.Info("CASB request handling completed successfully for Atlassian")
+	logger.Info("CASB request handling completed successfully for Atlassian")	
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	appName := ""
 	logger.Info("Starting CASB response handling for Atlassian application")
-	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
-		jwtToken, flow.Response.StatusCode, flow.Response.Header)
+	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d", jwtToken, flow.Response.StatusCode)
 
 	isAtlassianBaseDomain := regexp.MustCompile(`^[a-zA-Z0-9-]+\.atlassian\.net$`)
-	logger.Info("Checking if the request URL is an Atlassian domain")
 	if isAtlassianBaseDomain.MatchString(flow.Request.URL.Host) {
 		appName = pathApplications(flow.Request.URL.Path)
 		logger.Debug("Atlassian application matched - Application: %s", appName)
 	}
 
-	logger.Info("Getting nonce for Atlassian application")
 	nonce := utility.GetApplicationNonce(flow, "atlassian", uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Generated nonce for Atlassian application - Nonce: %s", nonce)
 
-	logger.Info("Evaluating CASB response restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "atlassian", uuid, rcuid)
 	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Debug("Response headers for restricted access to Atlassian: %+v", flow.Response.Header)
-		logger.Info("Applying restricted access response handler for Atlassian application %s", appName)
+		logger.Info("Access restricted for Atlassian application applying restricted access template")
+		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
@@ -88,18 +79,14 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, uuid, rcuid, contentTypeCheck)
-
-			logger.Debug("Updating content length for Atlassian - ContentLength: %d", *headerInfo.ContentLength)	
+	
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
+			logger.Debug("Content-Length after body substitution and content length update: %s", flow.Response.Header.Get("Content-Length"))
 		}
 	}
 
 	if access {
-		logger.Info("Response cookie update flow initiated for Atlassian")
-		logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().AtlassianAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-		logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
 		logger.Info("CASB response handling completed successfully for Atlassian")
 	}
 }
@@ -140,7 +127,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, uuid string, rcuid string, contentTypeCheck bool) {
 	logger.Info("Starting body substitution for Atlassian")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -151,14 +138,11 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for Atlassian")
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 			
-			logger.Debug("Script injections applied successfully for Atlassian - BodyBytes Contains: %t", string(bodyBytes) != "")
-
-			logger.Debug("Re-encoding response body for Atlassian - HeaderInfo: %v", headerInfo)
+			logger.Debug("Script injections applied successfully for Atlassian - Re-encoding response body - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
-			logger.Info("Body substitution and re-encoding completed for Atlassian")
 		}
 	}
+	logger.Info("Body substitution and re-encoding completed for Atlassian")
 }
