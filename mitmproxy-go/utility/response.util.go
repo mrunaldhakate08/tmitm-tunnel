@@ -3,8 +3,8 @@ package utility
 import (
 	"bytes"
 	"compress/gzip"
+	"fmt"
 	"io"
-	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serviceModels"
 	"strconv"
@@ -21,7 +21,8 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 		headerInfo.ContentLength)
 	
 	contentEncoding := headerInfo.ContentEncoding
-	logger.Debug("Processing content encoding: %s", contentEncoding)
+
+	//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "DecodeResponseBody(response *http.Response, headerInfo *model.HeaderInfo) ([]byte, error)", "Decoding and Decompressing response body to body bytes.", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), "No Error found!!!")
 
 	switch contentEncoding {
 	case "br":
@@ -37,7 +38,6 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 		logger.Debug("Brotli decompression successful - Decompressed Response Body Contains: %t", responseBytes != nil)
 		logger.Info("Response body decoded successfully using Brotli")
 		return responseBytes, nil
-		
 	case "gzip", "deflate":
 		logger.Info("Using Gzip/Deflate decompression")
 
@@ -55,7 +55,6 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 		logger.Debug("Gzip/Deflate decompression successful - Decompressed Response Body Contains: %t", responseBytes != nil)
 		logger.Info("Response body decoded successfully using Gzip/Deflate")
 		return responseBytes, nil
-
 	default:
 		logger.Info("No compression detected - Reading raw response body")
 
@@ -93,14 +92,11 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 		
 		logger.Debug("Updating response body - Encoded Response Body Contains: %t, Content-Encoding: %s", encodedBytes != nil, headerInfo.ContentEncoding)
 		UpdateResponseBody(flow, encodedBytes, headerInfo.ContentLength, uuid, rcuid)
-		logger.Info("Response body re-encoded successfully using Brotli")
-		
 	default:
 		logger.Info("No encoding required - Using raw response bytes")
 
 		logger.Debug("Updating response body - Response body contains: %t, Content-Encoding: %s", responseBytes != nil, headerInfo.ContentEncoding)
 		UpdateResponseBody(flow, responseBytes, headerInfo.ContentLength, uuid, rcuid)
-		logger.Info("Response body updated successfully (no encoding)")
 	}
 }
 
@@ -111,18 +107,12 @@ func UpdateResponseBody(flow *proxy.Flow, encodedBytes []byte, contentLength *in
 	
 	flow.Response.Body = encodedBytes
 	*contentLength = int64(len(encodedBytes))
-	
-	logger.Info("Response body updated successfully")
-	logger.Debug("Response body updated successfully - Content length: %d", *contentLength)
 }
 
 func UpdateContentLength(flow *proxy.Flow, contentLength *int64, uuid string, rcuid string) {
 	logger.Info("Updating content length header")
 
 	if *contentLength > 0 {
-		logger.Debug("Updating content length header - URL: %s, Content length: %d", 
-			flow.Request.URL.String(), *contentLength)
-		
 		flow.Response.Header.Set("content-length", strconv.FormatInt(*contentLength, 10))
 		logger.Debug("Content length header updated successfully: %d", *contentLength)
 	}
@@ -136,7 +126,6 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 	nonce := ""
 	switch casbApp {
 	case "office365":
-		logger.Debug("Processing Office365 nonce extraction")
 		var office365HostsForNonceExtraction = []string{
 			"outlook.office.com",
 			"teams.microsoft.com",
@@ -145,11 +134,9 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 		inOffice365HostsExtractionList := func(urlHost string) bool {
 			for _, hostPattern := range office365HostsForNonceExtraction {
 				if strings.Contains(urlHost, hostPattern) {
-					logger.Debug("Office365 host detected - %s", urlHost)
 					return true
 				}
 			}
-			logger.Debug("Office365 host not detected - %s", urlHost)
 			return false
 		}
 
@@ -158,24 +145,15 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 			(strings.HasPrefix(url.Path, "/:p:/") ||
 				strings.HasPrefix(url.Path, "/:w:/") ||
 				strings.HasPrefix(url.Path, "/:x:/")) {
-			logger.Debug("SharePoint URL detected - Extracting nonce from Request-Id header")
 			nonce = flow.Response.Header.Get("Request-Id")
-			logger.Debug("SharePoint nonce extracted: %s", nonce)
+			fmt.Println("nonce", nonce)
 		} else if inOffice365HostsExtractionList(url.Host) {
-			logger.Debug("Office365 host detected - Extracting nonce from CSP")
 			nonce = extractNonceFromCSP(flow, uuid, rcuid)
-			logger.Debug("Office365 CSP nonce extracted: %s", nonce)
 		}
-		
 	case "google", "atlassian":
-		logger.Debug("Processing %s nonce extraction for application", casbApp)
 		nonce = extractNonceFromCSP(flow, uuid, rcuid)
-		logger.Debug("%s CSP nonce extracted: %s", casbApp, nonce)
-		
 	default:
-		logger.Debug("Processing default application nonce extraction")
 		nonce = extractNonceFromCSP(flow, uuid, rcuid)
-		logger.Debug("Default CSP nonce extracted: %s", nonce)
 	}
 	
 	return nonce
@@ -200,7 +178,5 @@ func extractNonceFromCSP(flow *proxy.Flow, uuid string, rcuid string) string {
 			}
 		}
 	}
-
-	logger.Info("No nonce found in any CSP headers")
 	return ""
 }

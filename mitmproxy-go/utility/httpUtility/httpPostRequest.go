@@ -5,7 +5,6 @@ import (
 	"crypto/tls"
 	"fmt"
 	"io/ioutil"
-	"mitmproxy-go/loggerComponents/logger"
 	"net/http"
 )
 
@@ -30,7 +29,6 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 		headerName := fmt.Sprintf("%v", header)
 		headerValue := fmt.Sprintf("%v", value)
 		apiReq.Header.Set(headerName, headerValue)
-		logger.Debug("Set header - Name: %s, Value: %s", headerName, headerValue)
 	}
 
 	logger.Debug("Making HTTP POST request to: %s, Payload: %s, Headers: %+v", url, string(payload), headers)

@@ -27,18 +27,15 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		},
 	}
-	logger.Debug("HTTP client configured with SSL verification disabled")
 
 	// Prepare the query string
 	values := url.Values{}
 	for key, value := range query {
 		values.Add(fmt.Sprintf("%v", key), fmt.Sprintf("%v", value))
-		logger.Debug("Added query parameter - Key: %s, Value: %s", fmt.Sprintf("%v", key), fmt.Sprintf("%v", value))
 	}
 
 	// Construct the full URL with query parameters
 	fullURL := urlStr + "?" + values.Encode()
-	logger.Debug("Constructed full URL: %s", fullURL)
 
 	// Create the request
 	apiReq, err := http.NewRequest("GET", fullURL, nil)
@@ -51,7 +48,6 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 	// Set headers
 	for header, value := range headers {
 		apiReq.Header.Set(fmt.Sprintf("%v", header), fmt.Sprintf("%v", value))
-		logger.Debug("Set header - Name: %s, Value: %s", fmt.Sprintf("%v", header), fmt.Sprintf("%v", value))
 	}
 
 	// Perform the request
