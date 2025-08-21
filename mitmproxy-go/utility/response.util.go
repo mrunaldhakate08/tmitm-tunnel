@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"fmt"
 	"io"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serviceModels"
 	"strconv"
@@ -15,11 +16,11 @@ import (
 
 func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, uuid string, rcuid string) ([]byte, error) {
 	logger.Info("Starting response body decoding")
-	logger.Debug("Response details - URL: %s, Content-Encoding: %s, Content-Length: %d", 
-		flow.Request.URL.String(), 
-		headerInfo.ContentEncoding, 
+	logger.Debug("Response details - URL: %s, Content-Encoding: %s, Content-Length: %d",
+		flow.Request.URL.String(),
+		headerInfo.ContentEncoding,
 		headerInfo.ContentLength)
-	
+
 	contentEncoding := headerInfo.ContentEncoding
 
 	//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "DecodeResponseBody(response *http.Response, headerInfo *model.HeaderInfo) ([]byte, error)", "Decoding and Decompressing response body to body bytes.", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), "No Error found!!!")
@@ -71,11 +72,11 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 
 func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *serviceModels.HeaderInfo, uuid string, rcuid string) {
 	logger.Info("Starting response body re-encoding")
-	logger.Debug("Re-encoding details - URL: %s, Content-Encoding: %s, Response Body Contains: %t", 
-		flow.Request.URL.String(), 
-		headerInfo.ContentEncoding, 
+	logger.Debug("Re-encoding details - URL: %s, Content-Encoding: %s, Response Body Contains: %t",
+		flow.Request.URL.String(),
+		headerInfo.ContentEncoding,
 		responseBytes != nil)
-	
+
 	contentEncoding := headerInfo.ContentEncoding
 
 	logger.Debug("Processing content encoding: %s", contentEncoding)
@@ -89,7 +90,7 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 			return
 		}
 		flow.Response.Header.Set("Content-Encoding", "br")
-		
+
 		logger.Debug("Updating response body - Encoded Response Body Contains: %t, Content-Encoding: %s", encodedBytes != nil, headerInfo.ContentEncoding)
 		UpdateResponseBody(flow, encodedBytes, headerInfo.ContentLength, uuid, rcuid)
 	default:
@@ -104,7 +105,7 @@ func UpdateResponseBody(flow *proxy.Flow, encodedBytes []byte, contentLength *in
 	logger.Info("Updating response body")
 	logger.Debug("Updating response body - URL: %s, New body contains: %t",
 		flow.Request.URL.String(), encodedBytes != nil)
-	
+
 	flow.Response.Body = encodedBytes
 	*contentLength = int64(len(encodedBytes))
 }
@@ -120,9 +121,9 @@ func UpdateContentLength(flow *proxy.Flow, contentLength *int64, uuid string, rc
 
 func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid string) string {
 	logger.Info("Starting application nonce extraction")
-	logger.Debug("Nonce extraction details - CASB App: %s, URL: %s, Host: %s", 
+	logger.Debug("Nonce extraction details - CASB App: %s, URL: %s, Host: %s",
 		casbApp, flow.Request.URL.String(), flow.Request.URL.Host)
-	
+
 	nonce := ""
 	switch casbApp {
 	case "office365":
@@ -155,16 +156,16 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 	default:
 		nonce = extractNonceFromCSP(flow, uuid, rcuid)
 	}
-	
+
 	return nonce
 }
 
 func extractNonceFromCSP(flow *proxy.Flow, uuid string, rcuid string) string {
 	logger.Info("Extracting nonce from Content Security Policy headers")
-	
+
 	contentSecurityPolicy := flow.Response.Header.Values("content-security-policy")
 	logger.Debug("Found CSP headers: %+v", contentSecurityPolicy)
-	
+
 	for _, csp := range contentSecurityPolicy {
 		logger.Debug("Processing CSP header: %s", csp)
 		parts := strings.Split(csp, " ")

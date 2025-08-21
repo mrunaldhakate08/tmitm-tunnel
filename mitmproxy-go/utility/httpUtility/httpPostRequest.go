@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"io/ioutil"
+	"mitmproxy-go/loggerComponents/logger"
 	"net/http"
 )
 
@@ -32,7 +33,7 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 	}
 
 	logger.Debug("Making HTTP POST request to: %s, Payload: %s, Headers: %+v", url, string(payload), headers)
-	
+
 	apiResp, err := client.Do(apiReq)
 	if err != nil {
 		logger.Error("Failed to execute HTTP POST request - Error: %s", err)
@@ -49,7 +50,7 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 		logger.Error("Failed to read response body - Error: %s", err)
 		return nil
 	}
-	
+
 	logger.Info("HTTP POST request completed successfully")
 
 	return apiRespBody

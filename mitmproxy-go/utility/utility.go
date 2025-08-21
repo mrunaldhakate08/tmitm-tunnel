@@ -3,6 +3,7 @@ package utility
 import (
 	"fmt"
 	"log"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
 	"net/http"
@@ -39,15 +40,11 @@ func LogsOutput(request *http.Request, filepath string, funcName string, descrip
 }
 
 func GetClientIp(flow *proxy.Flow) string {
-<<<<<<< HEAD
 	logger.Info("Extracting client IP address")
 
 	if flow.Request.Header.Get("X-Forwarded-For") != "" {
 		logger.Debug("X-Forwarded-For header found: %s", flow.Request.Header.Get("X-Forwarded-For"))
 
-=======
-	if flow.Request.Header.Get("X-Forwarded-For") != "" {
->>>>>>> upstream/Development
 		if strings.Contains(flow.Request.Header.Get("X-Forwarded-For"), ",") {
 			return strings.Split(flow.ConnContext.ClientConn.Conn.RemoteAddr().String(), ":")[0]
 		}
@@ -58,12 +55,9 @@ func GetClientIp(flow *proxy.Flow) string {
 }
 
 func ParseCookieString(cookieString string) map[string]string {
-<<<<<<< HEAD
 	logger.Info("Parsing cookie string")
 	logger.Debug("Cookie string contains: %t", cookieString != "")
 
-=======
->>>>>>> upstream/Development
 	cookieMap := make(map[string]string)
 	cookies := strings.Split(cookieString, "; ")
 
@@ -73,7 +67,6 @@ func ParseCookieString(cookieString string) map[string]string {
 
 	for _, cookiePair := range cookies {
 		cookieParts := strings.SplitN(cookiePair, "=", 2)
-<<<<<<< HEAD
 		if len(cookieParts) != 2 {
 			logger.Debug("Invalid cookie pair: %s", cookiePair != "")
 			continue
@@ -91,32 +84,18 @@ func ParseCookieString(cookieString string) map[string]string {
 
 	logger.Debug("Cookie parsing completed - Total cookies: %+v", cookieMap != nil)
 	logger.Info("Cookie parsing completed successfully")
-=======
-		key := cookieParts[0]
-		value, err := url.QueryUnescape(cookieParts[1])
-		if err != nil {
-			panic(err) // Handle errors appropriately
-		}
-		cookieMap[key] = value
-	}
-
->>>>>>> upstream/Development
 	return cookieMap
 }
 
 func BuildCookieString(cookieMap map[string]string) string {
-<<<<<<< HEAD
 	logger.Info("Building cookie string from map")
 	logger.Debug("Cookie map contains: %t", cookieMap != nil)
 
-=======
->>>>>>> upstream/Development
 	cookiePairs := make([]string, 0, len(cookieMap))
 	for key, value := range cookieMap {
 		encodedValue := url.QueryEscape(value)
 		cookiePair := fmt.Sprintf("%s=%s", key, encodedValue)
 		cookiePairs = append(cookiePairs, cookiePair)
-<<<<<<< HEAD
 		logger.Debug("Built cookie pair - Key: %s, Encoded Value Contains: %t", key, encodedValue != "")
 	}
 
@@ -138,22 +117,10 @@ func ConvertStringToObjectId(objectId string) primitive.ObjectID {
 
 	logger.Info("ObjectID conversion successful")
 	logger.Debug("ObjectID: %s", objectID.Hex())
-=======
-	}
-	return strings.Join(cookiePairs, "; ")
-}
-
-func ConvertStringToObjectId(objectId string) primitive.ObjectID {
-	objectID, err := primitive.ObjectIDFromHex(objectId)
-	if err != nil {
-		return primitive.ObjectID{}
-	}
->>>>>>> upstream/Development
 	return objectID
 }
 
 func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid string) (string, bool) {
-<<<<<<< HEAD
 	logger.Info("Updating query parameter")
 	logger.Debug("Query parameter update details - Key: %s, New Value: %s", key, newValue)
 
@@ -161,21 +128,12 @@ func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid strin
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
 		logger.Error("Failed to parse query string: %s - Error: %s", encodedStr, err)
-=======
-	// Parse the URL-encoded string.
-	values, err := url.ParseQuery(encodedStr)
-	if err != nil {
->>>>>>> upstream/Development
 		return "", false
 	}
 
 	currentValue := values.Get(key)
-<<<<<<< HEAD
 	logger.Debug("Current value of '%s': %s", key, currentValue)
 
-=======
-	fmt.Printf("Current Value of '%s': %s\n", key, currentValue)
->>>>>>> upstream/Development
 	if currentValue == "" {
 		return "", false
 	}
@@ -188,7 +146,6 @@ func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid strin
 }
 
 func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, bool) {
-<<<<<<< HEAD
 	logger.Info("Getting query parameter")
 	logger.Debug("Query parameter: %s", key)
 
@@ -196,21 +153,12 @@ func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, b
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
 		logger.Error("Failed to parse query string: %s - Error: %s", encodedStr, err)
-=======
-	// Parse the URL-encoded string.
-	values, err := url.ParseQuery(encodedStr)
-	if err != nil {
->>>>>>> upstream/Development
 		return "", false
 	}
 
 	currentValue := values.Get(key)
-<<<<<<< HEAD
 	logger.Debug("Current value of '%s': %s", key, currentValue)
 
-=======
-	fmt.Printf("Current Value of '%s': %s\n", key, currentValue)
->>>>>>> upstream/Development
 	if currentValue == "" {
 		return "", false
 	}
@@ -220,7 +168,6 @@ func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, b
 }
 
 func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusProxy {
-<<<<<<< HEAD
 	logger.Info("Converting BSON data to ShopifyNonPlusProxy struct")
 	logger.Debug("BSON data: %+v", data)
 
@@ -228,32 +175,21 @@ func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusP
 	bytes, err := bson.Marshal(data)
 	if err != nil {
 		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
-=======
-	// Convert bson.M to bytes
-	bytes, err := bson.Marshal(data)
-	if err != nil {
-		fmt.Println(err)
->>>>>>> upstream/Development
 	}
 
 	// Unmarshal bytes to struct
 	var documentStruct *dbModels.ShopifyNonPlusProxy
 	err = bson.Unmarshal(bytes, &documentStruct)
-<<<<<<< HEAD
 	if err != nil {
 		logger.Error("Failed to unmarshal bytes to ShopifyNonPlusProxy struct: %+v - Error: %s", data, err)
 	}
 
 	logger.Info("ShopifyNonPlusProxy struct conversion completed successfully")
 	logger.Debug("ShopifyNonPlusProxy struct: %+v", documentStruct)
-=======
-
->>>>>>> upstream/Development
 	return documentStruct
 }
 
 func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
-<<<<<<< HEAD
 	logger.Info("Converting BSON data to Customer struct")
 	logger.Debug("BSON data: %+v", data)
 
@@ -261,84 +197,58 @@ func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
 	bytes, err := bson.Marshal(data)
 	if err != nil {
 		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
-=======
-	// Convert bson.M to bytes
-	bytes, err := bson.Marshal(data)
-	if err != nil {
->>>>>>> upstream/Development
 		fmt.Println(err)
 	}
 
 	// Unmarshal bytes to struct
 	var documentStruct dbModels.Customer
 	err = bson.Unmarshal(bytes, &documentStruct)
-<<<<<<< HEAD
 	if err != nil {
 		logger.Error("Failed to unmarshal bytes to Customer struct: %+v - Error: %s", data, err)
 	}
-=======
->>>>>>> upstream/Development
 
 	return documentStruct
 }
 
 func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGroup {
-<<<<<<< HEAD
 	logger.Debug("Converting BSON data to ShopifyNonPlusGroup struct")
 
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
 		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
-=======
-	// Convert bson.M to bytes
-	bytes, err := bson.Marshal(data)
-	if err != nil {
->>>>>>> upstream/Development
 		fmt.Println(err)
 	}
 
 	// Unmarshal bytes to struct
 	var documentStruct dbModels.ShopifyNonPlusGroup
 	err = bson.Unmarshal(bytes, &documentStruct)
-<<<<<<< HEAD
 	if err != nil {
 		logger.Error("Failed to unmarshal bytes to ShopifyNonPlusGroup struct: %+v - Error: %s", bytes, err)
 	}
-=======
->>>>>>> upstream/Development
 
 	return documentStruct
 }
 
 func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string, uuid string, rcuid string) string {
-<<<<<<< HEAD
 	logger.Info("Starting template context value replacement")
 	logger.Debug("Template replacement details - Template String: %s, Context entries: %+v",
 		templateString, errContextMap)
 
-=======
->>>>>>> upstream/Development
 	// Replacing substrings
 	for key, value := range errContextMap {
 		templateString = strings.ReplaceAll(templateString, key, value)
 	}
-<<<<<<< HEAD
 
 	logger.Debug("Template context replacement completed - Final Template String: %s", templateString)
 	logger.Info("Template context replacement completed successfully")
-=======
->>>>>>> upstream/Development
 	return templateString
 }
 
 func ExtractNonceFromCSP(csp string) (string, error) {
-<<<<<<< HEAD
 	logger.Info("Extracting nonce from CSP string")
 	logger.Debug("CSP string: %s", csp)
 
-=======
->>>>>>> upstream/Development
 	// Split the CSP header into parts by spaces
 	parts := strings.Split(csp, " ")
 
@@ -348,10 +258,7 @@ func ExtractNonceFromCSP(csp string) (string, error) {
 			// Extract the value after 'nonce-' and trim the surrounding single quotes
 			nonce := strings.TrimPrefix(part, "'nonce-")
 			nonce = strings.Trim(nonce, "'")
-<<<<<<< HEAD
 			logger.Debug("Nonce found in CSP part: %s", nonce)
-=======
->>>>>>> upstream/Development
 			return nonce, nil
 		}
 	}
@@ -361,7 +268,6 @@ func ExtractNonceFromCSP(csp string) (string, error) {
 }
 
 func ReadFileAsString(filePath string) (string, error) {
-<<<<<<< HEAD
 	logger.Info("Reading file as string")
 	logger.Debug("File path: %s", filePath)
 
@@ -369,16 +275,10 @@ func ReadFileAsString(filePath string) (string, error) {
 	data, err := os.ReadFile(filePath)
 	if err != nil {
 		logger.Error("Failed to read file: %s - Error: %s", filePath, err)
-=======
-	// Read the entire file content
-	data, err := os.ReadFile(filePath)
-	if err != nil {
->>>>>>> upstream/Development
 		return "", err
 	}
 
 	// Convert the byte slice to a string and return
-<<<<<<< HEAD
 	result := string(data)
 	logger.Info("File read successfully")
 	return result, nil
@@ -396,16 +296,5 @@ func StringContainsInArr(arr []string, str string) bool {
 	}
 
 	logger.Info("String not found in array")
-=======
-	return string(data), nil
-}
-
-func StringContainsInArr(arr []string, str string) bool {
-	for _, v := range arr {
-		if v == str {
-			return true
-		}
-	}
->>>>>>> upstream/Development
 	return false
 }
