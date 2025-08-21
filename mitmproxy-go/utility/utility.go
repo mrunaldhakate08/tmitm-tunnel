@@ -25,12 +25,16 @@ func GetWorkingDirectory() string {
 }
 
 func getUserEmail(request *http.Request) string {
+	logger.Info("Getting user email")
 	email, _ := request.Cookie("MOPROXY-USER-EMAIL")
 	Email, _ := url.QueryUnescape(email.String())
 	if Email != "" {
 		Email = strings.Split(Email, "=")[1]
+		logger.Info("User email extracted successfully")
+		logger.Debug("User email: %s", Email)
 		return "User Email : " + Email
 	} else {
+		logger.Info("User email not found in request")
 		return "MOPROXY-USER-EMAIL - Cookie Value is not passed in this request!"
 	}
 }
@@ -67,10 +71,6 @@ func ParseCookieString(cookieString string) map[string]string {
 
 	for _, cookiePair := range cookies {
 		cookieParts := strings.SplitN(cookiePair, "=", 2)
-		if len(cookieParts) != 2 {
-			logger.Debug("Invalid cookie pair: %s", cookiePair != "")
-			continue
-		}
 
 		key := cookieParts[0]
 		value, err := url.QueryUnescape(cookieParts[1])
@@ -79,29 +79,29 @@ func ParseCookieString(cookieString string) map[string]string {
 			panic(err) // Handle errors appropriately
 		}
 		cookieMap[key] = value
-		logger.Debug("Parsed cookie - Key: %s, Value Contains: %t", key, value != "")
+		logger.Debug("Parsed cookie - Key: %s, Value Exists: %t", key, value != "")
 	}
 
-	logger.Debug("Cookie parsing completed - Total cookies: %+v", cookieMap != nil)
+	logger.Debug("Cookie parsing completed - Cookies Exists: %t", cookieMap != nil)
 	logger.Info("Cookie parsing completed successfully")
 	return cookieMap
 }
 
 func BuildCookieString(cookieMap map[string]string) string {
 	logger.Info("Building cookie string from map")
-	logger.Debug("Cookie map contains: %t", cookieMap != nil)
+	logger.Debug("Cookie map Exists: %t", cookieMap != nil)
 
 	cookiePairs := make([]string, 0, len(cookieMap))
 	for key, value := range cookieMap {
 		encodedValue := url.QueryEscape(value)
 		cookiePair := fmt.Sprintf("%s=%s", key, encodedValue)
 		cookiePairs = append(cookiePairs, cookiePair)
-		logger.Debug("Built cookie pair - Key: %s, Encoded Value Contains: %t", key, encodedValue != "")
+		logger.Debug("Built cookie pair - Key: %s, Encoded Value Exists: %t", key, encodedValue != "")
 	}
 
 	result := strings.Join(cookiePairs, "; ")
 	logger.Info("Cookie string built successfully")
-	logger.Debug("Cookie string contains: %t", result != "")
+	logger.Debug("Cookie string Exists: %t", result != "")
 	return result
 }
 
@@ -135,6 +135,7 @@ func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid strin
 	logger.Debug("Current value of '%s': %s", key, currentValue)
 
 	if currentValue == "" {
+		logger.Info("Current value of '%s' is empty", key)
 		return "", false
 	}
 
@@ -160,6 +161,7 @@ func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, b
 	logger.Debug("Current value of '%s': %s", key, currentValue)
 
 	if currentValue == "" {
+		logger.Info("Current value of '%s' is empty", key)
 		return "", false
 	}
 
@@ -207,6 +209,7 @@ func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
 		logger.Error("Failed to unmarshal bytes to Customer struct: %+v - Error: %s", data, err)
 	}
 
+	logger.Info("Customer struct conversion completed successfully")
 	return documentStruct
 }
 
@@ -227,6 +230,7 @@ func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGro
 		logger.Error("Failed to unmarshal bytes to ShopifyNonPlusGroup struct: %+v - Error: %s", bytes, err)
 	}
 
+	logger.Info("ShopifyNonPlusGroup struct conversion completed successfully")
 	return documentStruct
 }
 
@@ -264,6 +268,7 @@ func ExtractNonceFromCSP(csp string) (string, error) {
 	}
 
 	// Return an error if no nonce is found
+	logger.Info("No nonce found in CSP header")
 	return "", fmt.Errorf("nonce not found in CSP header")
 }
 

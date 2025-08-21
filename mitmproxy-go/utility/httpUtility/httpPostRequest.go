@@ -24,7 +24,6 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 		logger.Error("Failed to create HTTP POST request- Error: %s", err)
 		return nil
 	}
-	logger.Debug("HTTP POST request created successfully - Request: %v  Setting request headers: %+v", apiReq, headers)
 
 	for header, value := range headers {
 		headerName := fmt.Sprintf("%v", header)
