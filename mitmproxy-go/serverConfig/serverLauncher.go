@@ -40,7 +40,6 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 	logger.Debug("Proxy server instance created successfully")
 
 	if config.Version {
-		logger.Info("Version flag detected - displaying version and exiting")
 		fmt.Println("go-mitmproxy: " + proxyServer.Version)
 		logger.Debug("Server version: %s", proxyServer.Version)
 		os.Exit(0)
@@ -48,7 +47,6 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 
 	log.Infof("go-mitmproxy version %v\n", proxyServer.Version)
 
-	logger.Debug("Adding network manager addons to proxy server")
 	proxyServer.AddAddon(&networkManager.RequestModifier{})
 	logger.Debug("Request modifier addon added successfully")
 	
@@ -65,21 +63,16 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		logger.Debug("Dump configuration detected - Filename: %s, Level: %d", config.Dump, config.DumpLevel)
 		dumper := addon.NewDumperWithFilename(config.Dump, config.DumpLevel)
 		proxyServer.AddAddon(dumper)
-		logger.Debug("Dumper addon added successfully")
 	}
 
 	if config.MapperDir != "" {
 		logger.Debug("Mapper directory configuration detected - MapperDir: %s", config.MapperDir)
 		mapper := addon.NewMapper(config.MapperDir)
 		proxyServer.AddAddon(mapper)
-		logger.Debug("Mapper addon added successfully")
 	}
 
 	logger.Info("Starting MITM proxy server")
 	logger.Debug("Server startup initiated - Addr: %s, WebAddr: %s", config.Addr, config.WebAddr)
 	
 	log.Fatal(proxyServer.Start())
-	
-	logger.Info("MITM proxy server started successfully")
-	logger.Debug("Server startup completed - All addons configured and server running, ServerOperationName: %s, ServerOperationsId: %s", envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 }

@@ -26,7 +26,6 @@ func LoadCertificateConfig(config *Config) *cert.CertStore {
 	}
 
 	logger.Info("Certificate Authority loaded successfully on MITM server")
-	logger.Debug("Certificate configuration completed - CertPathConfigured: %t", config.CertPath != "")
 
 	return ca
 }

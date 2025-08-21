@@ -27,10 +27,7 @@ type Config struct {
 func LoadServerConfig() *Config {
 	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting server configuration loading")
-	logger.Debug("Server config loading details - FilePath: %s, PackageName: %s", filePath, packageName)
-	
 	config := new(Config)
-	logger.Info("Created new server configuration instance now setting up command line flags")
 
 	flag.IntVar(&config.Debug, "debug", 0, "debug mode: 1 - print debug log, 2 - show debug from")
 	flag.BoolVar(&config.Version, "version", false, "show version")
@@ -42,7 +39,6 @@ func LoadServerConfig() *Config {
 	flag.StringVar(&config.MapperDir, "mapper_dir", "", "mapper files dirpath")
 	flag.StringVar(&config.CertPath, "cert_path", envConfig.RetrieveCertConfig().CertificateAuthorityPath, "path of generate cert files")
 
-	logger.Info("Parsing command line flags")
 	flag.Parse()
 
 	logger.Info("Server configuration loaded successfully")
