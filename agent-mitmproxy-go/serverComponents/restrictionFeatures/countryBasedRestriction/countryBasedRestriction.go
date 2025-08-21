@@ -64,7 +64,6 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 		locationRestriction := Restriction(remoteAddr)
 		locationData, err := locationRestriction.GetLocation()
 		if err != nil {
-			fmt.Println("Error retrieving location:", err)
 			return false, "ERROR_IN_LOCATION_RETRIEVAL"
 		}
 
