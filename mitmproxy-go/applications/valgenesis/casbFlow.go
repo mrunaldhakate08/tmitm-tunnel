@@ -132,10 +132,11 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		if len(bodyBytes) > 0 {
 
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Script injections applied successfully for valgenesis Now Re-encoding response body HeaderInfo: %v, BodyBytes Exists: %t", headerInfo, bodyBytes != nil)
+			logger.Debug("Script injections applied successfully for valgenesis Now Re-encoding response body HeaderInfo: %v", headerInfo)
 
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
-			logger.Info("Response body substitution and re-encoding completed successfully for valgenesis")
+			logger.Debug("Response body substitution and re-encoding completed successfully for valgenesis")
 		}
 	}
+	logger.Info("Body substitution completed for valgenesis")
 }
