@@ -21,7 +21,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
 
 	hostSelector := ZohoApplicationSelector{}
-	logger.Info("Selecting application for zoho")
 	appName := hostSelector.SelectApplication(flow)
 	logger.Debug("Selected application for zoho: %s", appName)
 
@@ -34,33 +33,24 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
-	logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
-	logger.Info("Access granted for zoho application, updating CASB request cookies")
 	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-	logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
-	logger.Info("CASB request cookie handling flow completed for zoho")
+	logger.Info("CASB request handling flow completed for zoho")
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) {
 	logger.Info("Starting CASB response handling for zoho application")
-	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
-		jwtToken, flow.Response.StatusCode, flow.Response.Header)
 
 	hostSelector := ZohoApplicationSelector{}
-	logger.Info("Selecting application for zoho")
 	appName := hostSelector.SelectApplication(flow)
 	logger.Debug("Selected application for zoho: %s", appName)
 
-	logger.Info("Getting application nonce for zoho")
 	nonce := utility.GetApplicationNonce(flow, "zoho", uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Generated nonce for zoho: %s", nonce)
 
-	logger.Info("Checking CASB restriction for zoho")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().ZohoAppKey, uuid, rcuid)
 	if !access {
-		logger.Debug("Response headers for restricted access to zoho: %+v", flow.Response.Header)
-		logger.Info("Applying restricted access response handler for zoho")
+		logger.Info("Access is restricted for the application so applying restricted access response handler for %s", appName)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
@@ -78,13 +68,10 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
 			logger.Info("Content length updated successfully for zoho")
-			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
 		}
 	}
-	logger.Info("Response cookie update flow initiated for zoho")
-	logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ZohoAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-	logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
+	logger.Info("CASB response handling flow completed for zoho")
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid, rcuid string) {
@@ -121,25 +108,21 @@ func SamlRequestModifier(flow *proxy.Flow, uuid, rcuid string) {
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid, rcuid string) {
 	logger.Info("Starting body substitution for zoho")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
-		logger.Info("Decoding response body for substitution")
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
 			logger.Error("Error occurred while reading response body for substitution - ContentType: %+v, Error: %v", headerInfo.ContentType, err)
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for Zoho")
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 
-			logger.Debug("Script injections applied successfully for Zoho - BodyBytes Contains: %t", string(bodyBytes) != "")
+			logger.Debug("Script injections applied successfully for Zoho")
 
-			logger.Debug("Re-encoding response body for Zoho - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
-			logger.Info("Body substitution and re-encoding completed successfully for Zoho")
-			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
 		}
 	}
+	logger.Info("Body substitution and re-encoding completed for Zoho")
 }

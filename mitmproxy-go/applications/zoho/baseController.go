@@ -9,14 +9,7 @@ import (
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services"
-	"mitmproxy-go/utility"
 	"strings"
-)
-
-var (
-	filePath    = utility.GetWorkingDirectory() + "/applications/zoho"
-	packageName = "zoho"
-	casbAppName = "zoho"
 )
 
 func BaseControllerZoho(flow *proxy.Flow, webCycleType string) {
@@ -79,11 +72,7 @@ func BaseControllerZoho(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().ZohoAppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 
-		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
-
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
-
-		logger.Info("Applying unauthorized access restriction response handler for Zoho")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
 		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
@@ -92,12 +81,10 @@ func BaseControllerZoho(flow *proxy.Flow, webCycleType string) {
 		switch webCycleType {
 		case "request":
 			{
-				logger.Info("Request handler flow initiated")
 				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
-				logger.Info("Response handler flow initiated")
 				responseHandler(flow, jwtToken, uuid, rcuid)
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
 				if uuidCookieValue != "" {
@@ -113,14 +100,12 @@ func BaseControllerZoho(flow *proxy.Flow, webCycleType string) {
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.Info("Starting zoho request handler")
-	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
 	if strings.HasPrefix(flow.Request.URL.Path, "/signin/samlsp") {
 		logger.Info("Login condition met - Initiating SAML request modification")
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
-	logger.Info("Handling CASB request")
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 	logger.Info("Completed zoho request handler processing")
 }

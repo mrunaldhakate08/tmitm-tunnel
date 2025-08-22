@@ -69,7 +69,6 @@ func getAppNameWithDomain(host string) string {
 	logger.Debug("Zoho: Host = %s", host)
 	for pattern, appName := range applicationKeys {
 		if pattern.MatchString(host) {
-			logger.Info("Zoho: Application matched from host")
 			logger.Debug("Zoho: Matched App = %s", appName)
 			return appName
 		}
@@ -84,11 +83,9 @@ func getAppNameWithPathPatterns(flow *proxy.Flow) string {
 	urlSegments := strings.Split(strings.Trim(flow.Request.URL.Path, "/"), "/")
 	if len(urlSegments) > 0 {
 		appName := getAppNameWithDomain(flow.Request.URL.Host)
-		logger.Debug("Zoho: Application name found = %s", appName)
 		if appName == "refererDomain" {
 			referer := strings.Split(flow.Request.Header.Get("Referer"), "/")
 			if len(referer) > 2 {
-				logger.Info("Zoho: Using referer to resolve application name")
 				logger.Debug("Zoho: Referer = %s", referer[2])
 				return getAppNameWithDomain(referer[2])
 			}
