@@ -62,6 +62,6 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 		}
 	}
 	logger.Info("Customized Casb restriction controller completed")
-	logger.Debug("Customized Casb restriction controller details - CasbApp: %s, Access: %t", casbApp, casbAccess.Access)
+	logger.Debug("Customized Casb restriction controller details - CasbApp: %s, Access: %+v", casbApp, casbAccess)
 	return casbAccess
 }
