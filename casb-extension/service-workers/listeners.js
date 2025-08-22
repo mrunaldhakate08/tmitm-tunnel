@@ -1,7 +1,7 @@
 ///get the extension status
 chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
     if (request.action === "isExtensionEnabled") {
-    storage.get("moExtensionConfig",function (conf) { 
+    globalStorage.get(["moExtensionConfig"],function (conf) { 
         var extStatus = conf.moExtensionConfig.state.is_extension_enabled;
         sendResponse({ extStatus: extStatus });
     });
@@ -21,7 +21,7 @@ chrome.runtime.onMessage.addListener(async function (request, sender, sendRespon
   //Listener for enabling scap proxy
 chrome.runtime.onMessage.addListener(async function (request, sender, sendResponse) {
     if(request.action == "enableProxy" ){
-        storage.get(["moExtensionConfig"], async function (conf) {
+        globalStorage.get(["moExtensionConfig"], async function (conf) {
         if(conf.moExtensionConfig.state.is_extension_enabled == true){
             await enableScapProxy(request.appname);
         }  
@@ -55,7 +55,7 @@ chrome.runtime.onMessage.addListener(async function(request){
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-        storage.get(["moExtensionConfig"], async function (conf) {
+        globalStorage.get(["moExtensionConfig"], async function (conf) {
             for(app in conf.moExtensionConfig){
                 if(conf.moExtensionConfig[app].enable){
                     if(app =="shopify_non_plus" || app=="shopify_plus" )
@@ -98,6 +98,13 @@ chrome.runtime.onMessage.addListener(async function(request, sender,sendResponse
     return true;
 })
 
+chrome.runtime.onMessage.addListener(async function(request){
+    if(request.action == "setDeviceMetadata"){
+        setDeviceMacAddress();
+        setSessionKeyInStorage();
+    }
+    return true;
+})
 
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -106,6 +113,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     }
     if (alarm.name === 'setSessionKey') {
         setSessionKeyInStorage();
+    }
+    if (alarm.name === 'setAgentProxy') {
+        setAgentProxyEndpoint();
     }
     if (alarm.name === 'setDlpProxy') {
         setDlpProxyEndpoint();

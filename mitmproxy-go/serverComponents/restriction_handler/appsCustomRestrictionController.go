@@ -1,6 +1,7 @@
 package restrictionHandler
 
 import (
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
@@ -10,6 +11,8 @@ import (
 )
 
 func checkApplicationInCustomRestrictedList(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
+	logger.Info("Starting application evaluation in custom restricted list")
+	logger.Debug("Application in custom restricted list evaluation details - AppName: %s, CasbApp: %s", appName, casbApp)
 	var casbAccess bool
 	var restrictionTemplate *restrictionStructures.RestrictionTemplate
 	var auditContext *restrictionStructures.RestrictionAuditContext
@@ -20,9 +23,11 @@ func checkApplicationInCustomRestrictedList(flow *proxy.Flow, parsedToken *jwtOp
 		if applicationName == appName {
 			appFound = true
 			for j := 0; j < len(configurations.RestrictionPolicies); j++ {
+				logger.Debug("Evaluating restriction policy %+v for %s", configurations.RestrictionPolicies[j], appName)
 				casbAccess, restrictionTemplate, auditContext = EvaluateRestriction(flow, configurations.RestrictionPolicies[j], flowType, casbApp, restrictionTemplate, uuid, rcuid)
 				if !casbAccess {
 					if parsedToken.Auditing && auditContext != nil && appName != "public" && !strings.Contains(flow.Request.URL.Path, "favicon.ico") {
+						logger.Debug("Preparing audit for application in custom restricted list for %s", appName)
 						go grpcService.PrepareAudit(parsedToken, &grpcService.AuditingContext{
 							Status:      restrictionStructures.GetAuditingStatus(auditContext.RestrictionType),
 							Details:     auditContext.Details,
@@ -34,13 +39,16 @@ func checkApplicationInCustomRestrictedList(flow *proxy.Flow, parsedToken *jwtOp
 							Policy:      configurations.RestrictionPolicies[j],
 						})
 					}
+					logger.Info("Application found in custom restricted list and access is denied for %s", appName)
 					return &restrictionStructures.CasbAppAccess{AppFound: true, Access: false, Template: restrictionTemplate}
 				}
 			}
 		}
 	}
 	if appFound && casbAccess {
+		logger.Info("Application found in custom restricted list and access is allowed for %s", appName)
 		return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: restrictionTemplate}
 	}
+	logger.Info("Application not found in custom restricted list for %s", appName)
 	return &restrictionStructures.CasbAppAccess{AppFound: false, Access: true, Template: nil}
 }
