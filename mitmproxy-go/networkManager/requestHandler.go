@@ -20,7 +20,7 @@ func (a *RequestModifier) Request(flow *proxy.Flow) {
 
 	applications.ApplicationSelectorRequest(flow)
 
-	logger.Debug("Request details after operations - Request headers: %+v, Request body: %s", flow.Request.Header, string(flow.Request.Body))
+	logger.Debug("Request details after operations - Request headers: %+v", flow.Request.Header)
 
 	logger.Info("Request handler processing completed successfully")
 }
