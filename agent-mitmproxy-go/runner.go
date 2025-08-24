@@ -51,6 +51,7 @@ type StaticEnv struct {
 	GoogleAppKey                         string `json:"googleAppKey"`
 	ValgenesisAppKey                     string `json:"valgenesisAppKey"`
 	WrikeAppKey                          string `json:"wrikeAppKey"`
+	OdooAppKey                           string `json:"odooAppKey"`
 	FeatureNameKeyCasb                   string `json:"featureNameKeyCasb"`
 	AccessTokenKey                       string `json:"accessTokenKey"`
 	ServerOperationsId                   string `json:"serverOperationsId"`
@@ -208,6 +209,7 @@ func generateLdflags(config *Config) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.GoogleAppKey=%s'", config.StaticEnv.GoogleAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ValgenesisAppKey=%s'", config.StaticEnv.ValgenesisAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.WrikeAppKey=%s'", config.StaticEnv.WrikeAppKey))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.OdooAppKey=%s'", config.StaticEnv.OdooAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.FeatureNameKeyCasb=%s'", config.StaticEnv.FeatureNameKeyCasb))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.AccessTokenKey=%s'", config.StaticEnv.AccessTokenKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ServerOperationsId=%s'", config.StaticEnv.ServerOperationsId))

@@ -29,6 +29,7 @@
     "googleAppKey": "google",
     "valgenesisAppKey": "valgenesis",
     "wrikeAppKey": "wrike",
+    "odooAppKey": "odoo",
     "featureNameKeyCasb": "casb",
     "accessTokenKey": "MOPROXYTOKEN",
     "serverOperationsId": "server-operation",
