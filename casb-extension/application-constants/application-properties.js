@@ -1,4 +1,4 @@
-const app_constants = {
+var app_constants = {
     atlassian:{
         app_name:"Atlassian",
         mo_proxy_token_name :"MOPROXYTOKEN-ATLASSIAN",
@@ -377,7 +377,7 @@ const app_constants = {
     valgenesis:{
         app_name:"Valgenesis",
         mo_proxy_token_name :"MOPROXYTOKEN-VALGENESIS",
-        mo_proxy_cookie_domain:"valgenesis.net",
+        mo_proxy_cookie_domain:[],	
         app_session_cookies:[
             {
                 domain:".valgenesis.net",
@@ -391,6 +391,8 @@ const app_constants = {
         app_logout_endpoint:"/Login/Logout.aspx",
         post_logout_redirect_url:"",
         app_domainlist:"*valgenesis.net|valgenesis.net",
+        custom_domain_list:["vgadoc.valgenesis.com"],
+        custom_cleanup_endpoint:"/Login/Login.aspx",
         app_subdomains:["*.valgenesis.net"],
         inline_domains:"",
         default_listener:true,
