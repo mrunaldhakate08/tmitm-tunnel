@@ -10,7 +10,6 @@ func IpRestrictionHandler(ipList []string, restrictIP bool, ip string, uuid stri
 		ip, restrictIP, ipList)
 
 	if restrictIP == true {
-		logger.Debug("Whitelist mode - checking if IP is in allowed list")
 		for _, str := range ipList {
 			if str == ip {
 				logger.Info("IP restriction passed - IP found in whitelist")
@@ -20,7 +19,6 @@ func IpRestrictionHandler(ipList []string, restrictIP bool, ip string, uuid stri
 		logger.Info("IP restriction failed - IP not found in whitelist")
 		return false
 	} else {
-		logger.Debug("Blacklist mode - checking if IP is in denied list")
 		for _, str := range ipList {
 			if str == ip {
 				logger.Info("IP restriction failed - IP found in blacklist")

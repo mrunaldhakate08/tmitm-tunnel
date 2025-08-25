@@ -43,9 +43,9 @@ func SharepointAppsFileCopyRestriction(flow *proxy.Flow) bool {
 
 func SharepointAppsFileDeleteRestriction(flow *proxy.Flow) bool {
 	logger.Info("Evaluating Sharepoint apps file delete restriction")
-	logger.Debug("Evaluating Sharepoint apps file delete restriction - RequestBody Contains: %t", string(flow.Request.Body) != "")
+	logger.Debug("Evaluating Sharepoint apps file delete restriction - RequestBody Exists: %t", string(flow.Request.Body) != "")
 	if strings.Contains(string(flow.Request.Body), "recycle") {
-		logger.Debug("Sharepoint apps file delete restriction matched - RequestBody Contains recycle:")
+		logger.Debug("Sharepoint apps file delete restriction matched")
 		return false
 	}
 	logger.Info("Sharepoint apps file delete restriction not matched")

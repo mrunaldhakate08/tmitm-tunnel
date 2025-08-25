@@ -51,7 +51,7 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 	"dropbox": func(request *proxy.Request) bool {
 		logger.Debug("Evaluating Dropbox export restriction - URL: %s, Host: %s", request.URL.String(), request.URL.Host)
 		if strings.Contains(request.URL.RawQuery, "_download_id") || strings.Contains(request.URL.Path, "download") || strings.Contains(request.URL.Path, "get_temporary_video_download_link") || strings.Contains(request.URL.Path, "download") || strings.Contains(request.URL.Path, "download_zip") || strings.Contains(request.URL.Path, "export") {
-			logger.Info("Dropbox export restriction matched - URL: %s, Host: %s", request.URL.String(), request.URL.Host)
+			logger.Info("Dropbox export restriction matched")
 			return false
 		}
 		return true
@@ -144,7 +144,6 @@ var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, strin
 			logger.Debug("Export and download prevented for Zoho")
 			return true
 		}
-		logger.Debug("Zoho export restriction not matched - URL: %s, Host: %s", flow.Request.URL.String(), flow.Request.URL.Host)
 		if strings.Contains(flow.Request.URL.Path, "zs_client_pdf") {
 			logger.Debug("Evaluating Zoho export restriction - URL: %s, Host: %s", flow.Request.URL.String(), flow.Request.URL.Host)
 			headerInfo := serviceModels.NewHeaderInfo(flow)

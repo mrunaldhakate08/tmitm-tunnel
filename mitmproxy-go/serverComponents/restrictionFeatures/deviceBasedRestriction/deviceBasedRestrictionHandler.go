@@ -28,10 +28,10 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 		}
 	}
 	if !((deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow))) || (deviceRestrictionData.PoolWhitelisting && pooledMacValidation(deviceRestrictionData, macAddress))) {
+		logger.Debug("Mac Address Details : Status %v", deviceRestrictionData.MacAddress[macAddress])
 		switch deviceRestrictionData.MacAddress[macAddress] {
 		case "approved":
 			{
-				logger.Debug("MAC address approved, performing enforcement validation")
 				if !enforcedMacValidation(deviceRestrictionData, macAddress) {
 					logger.Debug("Enforcement validation failed, returning denied template")
 					return false, &restrictionStructures.RestrictionTemplate{
@@ -46,7 +46,6 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			}
 		case "pending":
 			{
-				logger.Debug("MAC address pending, returning pending template")
 				return false, &restrictionStructures.RestrictionTemplate{
 					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionPendingCasbTemplate,
 					RestrictionContext:      nil,
@@ -56,7 +55,6 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			}
 		case "denied":
 			{
-				logger.Debug("MAC address denied, returning denied template")
 				return false, &restrictionStructures.RestrictionTemplate{
 					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionDeniedCasbTemplate,
 					RestrictionContext:      nil,
@@ -65,8 +63,7 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 				}
 			}
 		case "unverified-device":
-			{
-				logger.Debug("MAC address unverified, returning denied template")
+			{	
 				return false, &restrictionStructures.RestrictionTemplate{
 					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
 					RestrictionContext:      nil,
@@ -76,7 +73,6 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			}
 		default:
 			{
-				logger.Debug("MAC address unknown, returning denied template")
 				return false, &restrictionStructures.RestrictionTemplate{
 					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
 					RestrictionContext:      nil,

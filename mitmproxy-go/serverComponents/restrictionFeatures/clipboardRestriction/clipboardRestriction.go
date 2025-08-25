@@ -93,6 +93,5 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 	clipboardScript.WriteString("<body")
 
 	logger.Info("Clipboard restriction script injection completed")
-	logger.Debug("Final injection script - Script Exists: %t", clipboardScript.String() != "")
 	return []byte(clipboardScript.String())
 }

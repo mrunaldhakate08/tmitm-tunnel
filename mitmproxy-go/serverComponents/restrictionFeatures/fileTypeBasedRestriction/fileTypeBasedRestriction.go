@@ -16,7 +16,6 @@ func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string,
 	}
 
 	for i := 0; i < len(fileType); i++ {
-		logger.Debug("Checking file type match %d - FileType: %s, ContentDisposition: %s", i, fileType[i], contentDispositionHeader)
 		if strings.Contains(contentDispositionHeader, fileType[i]) {
 			logger.Info("File type restriction matched - restriction applied")
 			return control[accessControl], fileType[i]

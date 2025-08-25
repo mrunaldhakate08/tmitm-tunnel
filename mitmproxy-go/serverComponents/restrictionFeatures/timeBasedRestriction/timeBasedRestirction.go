@@ -13,7 +13,7 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 
 	targetTimeZone, err := time.LoadLocation(timeZoneLocation)
 	if err != nil {
-		logger.Error("Failed to load timezone location - TimeZone: %s, Error: %v", timeZoneLocation, err)
+		logger.Error("Failed to load timezone location - Error: %v", err)
 	}
 	logger.Debug("Timezone loaded successfully - TimeZone: %s", targetTimeZone.String())
 
@@ -55,16 +55,13 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 
 	if accessControl == "allow" && withinLimits {
 		logger.Info("Time-based restriction passed - access allowed within time window")
-		logger.Debug("Access granted - AccessControl: allow, WithinLimits: true, CurrentTime: %v", currentTime)
 		return true, currentTime.Format("2006-01-02 15:04:05")
 	} else if accessControl == "deny" && !withinLimits {
 		logger.Info("Time-based restriction passed - access allowed outside denied time window")
-		logger.Debug("Access granted - AccessControl: deny, WithinLimits: false, CurrentTime: %v", currentTime)
 		return true, currentTime.Format("2006-01-02 15:04:05")
 	}
 
 	logger.Info("Time-based restriction failed - access denied")
-	logger.Debug("Access denied - AccessControl: %s, WithinLimits: %t, CurrentTime: %v", accessControl, withinLimits, currentTime)
 	return false, currentTime.Format("2006-01-02 15:04:05")
 }
 
