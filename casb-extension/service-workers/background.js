@@ -40,14 +40,26 @@ chrome.webRequest.onBeforeRequest.addListener(
         if(!conf.moExtensionConfig[application_type].enable){
           return;
         }
+        var domain = new URL(details.requestBody.formData.au[0]).hostname;
         var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
         if(details.requestBody && app_constants[application_type]){
-          var casbAppTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants[application_type].mo_proxy_token_name); //application_type in req body should be same as key defined in app_constants  
-          setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
-          headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type);
+          var casbAppTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, domain, app_constants[application_type].mo_proxy_token_name); //application_type in req body should be same as key defined in app_constants  
+
+
+
+          if (application_type == "valgenesis"){
+            app_constants.valgenesis.app_domainlist= domain;
+            setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, domain, casbAppTokenCookieValue);  
+          }else{
+            setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
+          }
+
+          // if (application_type !="valgenesis" ){
+              headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,[domain, "vgadoc.valgenesis.com"]);
+          // }
 
           if(application_type !== 'valgenesis' || (application_type === 'valgenesis' && conf.moExtensionConfig.valgenesis.inline_casb.enable === false)){
             await enableScapProxy(application_type);
@@ -307,8 +319,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   ["requestBody"]
 );
 
-chrome.runtime.onInstalled.addListener(async (details) => {
-  
+async function initializeExtension() {
   chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
     var currentTabId = currentTab.id;
@@ -356,4 +367,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     chrome.alarms.create('setAgentProxy', { periodInMinutes: 0.25 });
     chrome.alarms.create('setDlpProxy', { periodInMinutes: 1 });
   });
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
+  await initializeExtension();
 });
