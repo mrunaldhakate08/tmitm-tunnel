@@ -5,24 +5,44 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"mitmproxy-go/loggerComponents/logger"
 )
 
 const allowedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
 // pad adds padding to the plaintext
 func pad(src string, blockSize int) []byte {
+	logger.Info("Starting padding operation")
+	logger.Debug("Starting padding operation - Source Contains: %t, BlockSize: %d", src != "", blockSize)
+
 	padding := blockSize - len(src)%blockSize
+
 	padtext := bytes.Repeat([]byte{byte(padding)}, padding)
-	return append([]byte(src), padtext...)
+	result := append([]byte(src), padtext...)
+
+	logger.Info("Padding operation completed successfully")
+
+	return result
 }
 
 // unpad removes padding from the plaintext
 func unpad(src string) string {
+	logger.Info("Starting unpadding operation")
+	logger.Debug("Starting unpadding operation - src Contains: %t", src != "")
+
 	length := len(src)
 	unpadding := int(src[length-1])
-	return src[:(length - unpadding)]
+
+	result := src[:(length - unpadding)]
+	logger.Info("Unpadding operation completed successfully")
+
+	return result
 }
 
 func xor(data []byte, key string) []byte {
+	logger.Info("Starting XOR operation")
+	logger.Debug("Starting XOR operation - Data Contains: %t, Key Contains: %v", string(data) != "", key != "")
+
 	keyLen := len(key)
 	output := make([]byte, len(data))
 
@@ -30,15 +50,22 @@ func xor(data []byte, key string) []byte {
 		output[i] = data[i] ^ key[i%keyLen]
 	}
 
+	logger.Info("XOR operation completed")
 	return output
 }
 
 func deriveKey(browserID string) ([]int, error) {
+	logger.Info("Starting key derivation")
+	logger.Debug("Starting key derivation - BrowserID: %s", browserID)
+
 	if len(browserID) == 0 {
+		logger.Error("browserID is missing in request header")
 		return nil, fmt.Errorf("browserID is missing in request header")
 	}
+
 	hash := sha256.Sum256([]byte(browserID))
 	hexHash := hex.EncodeToString(hash[:])
+
 	key := make([]int, len(hexHash))
 
 	for i, ch := range hexHash {
@@ -48,5 +75,6 @@ func deriveKey(browserID string) ([]int, error) {
 			key[i] = int(ch-'a') + 10
 		}
 	}
+	logger.Info("Key derivation completed successfully")
 	return key, nil
 }
