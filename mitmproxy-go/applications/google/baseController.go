@@ -80,7 +80,6 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
 		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
-		logger.Debug("JWT token details - JWTToken: %v", jwtToken)
 
 		switch webCycleType {
 		case "request":

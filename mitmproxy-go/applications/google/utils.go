@@ -3,7 +3,6 @@ package google
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/loggerComponents/logger"
-	"mitmproxy-go/utility"
 	"regexp"
 	"strings"
 
@@ -39,17 +38,16 @@ func isLoginCondition(input string) bool {
 
 func loginCondition(flow *proxy.Flow) bool {
 	logger.Info("Evaluating login condition for Google")
+	logger.Debug("Request URL: %s, Path: %s", flow.Request.URL.String(), flow.Request.URL.Path)
 	if (strings.Contains(flow.Request.URL.String(), "/samlrp") &&
 		strings.Contains(flow.Request.URL.String(), "/acs") &&
 		isLoginCondition(flow.Request.URL.String())) ||
 		(strings.Contains(flow.Request.URL.Path, "/acs") &&
 			strings.Contains(flow.Request.URL.Path, "/a/")) {
 		logger.Info("Login condition met for Google")
-		logger.Debug("Request URL: %s, Path: %s", flow.Request.URL.String(), flow.Request.URL.Path)
 		return true
 	}
 	logger.Info("Login condition not met for Google")
-	logger.Debug("Request URL: %s, Path: %s", flow.Request.URL.String(), flow.Request.URL.Path)
 	return false
 }
 
@@ -137,9 +135,3 @@ func (g GoogleApplicationSelector) SelectApplication(flow *proxy.Flow) string {
 	logger.Info("No specific application matched. Defaulting to 'public'")
 	return "public"
 }
-
-var (
-	filePath    = utility.GetWorkingDirectory() + "/applications/google"
-	packageName = "google"
-	casbAppName = "google"
-)
