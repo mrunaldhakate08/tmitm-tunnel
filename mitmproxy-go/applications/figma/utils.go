@@ -27,6 +27,5 @@ func loginCondition(flow *proxy.Flow) bool {
 		return true
 	}
 	logger.Info("Login condition not matched for Figma")
-	logger.Debug("Login condition not met for Figma - URL: %s, Method: %s, Host: %s", flow.Request.URL.String(), flow.Request.Method, flow.Request.URL.Host)
 	return false
 }
