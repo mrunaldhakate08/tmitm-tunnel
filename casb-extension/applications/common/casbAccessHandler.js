@@ -1,3 +1,4 @@
+
 importScripts('../applications/utilities.js');
 
 function setAccessToken(requestFormData, tabid,storeId){
@@ -57,8 +58,18 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
         
         moCasbUris = createGlobalCasbUris(conf.moExtensionConfig);
         setCasbUris(moCasbUris);
-        console.log("set-access-token", moCasbUris)
-        await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis'); }
+        
+        await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[valgenisisdomain, "vgadoc.valgenesis.com"]); }
+
+        else if(conf.moExtensionConfig?.valgenesis?.enable){
+          let valgenisisdomain = new URL(actionUrl).hostname
+          if (!app_constants.valgenesis.mo_proxy_cookie_domain.includes(valgenisisdomain)){
+            app_constants.valgenesis.mo_proxy_cookie_domain.push(valgenisisdomain);
+          }
+          // app_constants.valgenesis.app_domainlist = valgenisisdomain;
+          setCustomCookie(storeId.id,app_constants.valgenesis.mo_proxy_token_name, valgenisisdomain ,accessToken)
+          await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[valgenisisdomain, "vgadoc.valgenesis.com"]);
+        }
     })
   }
   else{

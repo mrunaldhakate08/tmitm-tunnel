@@ -1,4 +1,5 @@
 
+
 var moCasbUris;
 // Initialize moCasbUris from storage
 function initializeCasbUris() {
@@ -20,6 +21,9 @@ function getAppName(url) {
     return null;
 }
 
+if(moCasbUris !==undefined){
+    console.log(moCasbUris.allAppDomains)   
+}
 // Initialize and then set up the listener
 initializeCasbUris().then(() => {
     chrome.webRequest.onBeforeSendHeaders.addListener(
@@ -56,7 +60,7 @@ async function handleWebRequest(details){
 
         if(!app_constants[appname].default_listener)
             return;
-
+        console.log("default-listener", appname)
         await handleApplicationRequest(details,appname, conf);
     });
 }
@@ -77,19 +81,58 @@ async function checkCookieStatus(storeId, appCookieDetails) {
 
 
 async function handleApplicationRequest(reqDetails,appname, conf){
-    
+
+    var custom_domain_list
     var reqHeaders = reqDetails.requestHeaders;
     var currentTabId = reqDetails.tabId;
     var cookieStores = await getAllCookieStores();
     var storeTabId = await cookieStores.find(store => store.tabIds.includes(currentTabId));
+    
+    
+    //valegenesis specfic code 
+    // handling custom domain parts for valgenesis
     if(appname == "valgenesis" && conf.moExtensionConfig.valgenesis.enable && conf.moExtensionConfig.valgenesis.inline_casb.enable){
         var appSessionCookieStatus = storeTabId != undefined ? await checkCookieStatus(storeTabId.id, app_constants[appname].inline_domains) : false
-    }else{
+    }
+    else if(appname == "valgenesis" && conf.moExtensionConfig.valgenesis.enable && conf.moExtensionConfig.valgenesis.inline_casb.enable == false){
+        var appSessionCookieStatus = storeTabId != undefined ? await checkCookieStatus(storeTabId.id, app_constants[appname].app_session_cookies) : false
+
+        if (app_constants[appname].custom_cleanup_endpoint) {
+            const url = new URL(reqDetails.url);
+            var domain = url.hostname;
+            const path = url.pathname;
+            
+            // Check if path ends with the endpoint and doesn't have additional segments
+            if (path.endsWith(app_constants[appname].custom_cleanup_endpoint) && 
+                !path.includes(app_constants[appname].custom_cleanup_endpoint + '/')) {
+                await removeAllCookies(storeTabId.id, domain)
+                return;
+            }
+        }
+    }
+    else{
         var appSessionCookieStatus = storeTabId != undefined ? await checkCookieStatus(storeTabId.id, app_constants[appname].app_session_cookies) : false
     }
     
-    var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, app_constants[appname].mo_proxy_cookie_domain, app_constants[appname].mo_proxy_token_name);
-    
+
+    // typeof app_constants[appname].mo_proxy_cookie_domain  will be an array in if we want to set the cookie to specific subdomains
+    if (typeof app_constants[appname].mo_proxy_cookie_domain == "object"){
+        var cookieDomain = new URL(reqDetails.url).hostname;
+        var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, cookieDomain, app_constants[appname].mo_proxy_token_name);
+        custom_domain_list = [cookieDomain]
+
+        //app_constants[appname].custom_domain_list is default domain for which headers needs to be set and common for all valgenesis instances
+        if (app_constants[appname].custom_domain_list){
+            custom_domain_list.push(...app_constants[appname].custom_domain_list)
+        }
+    }else{
+        var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, app_constants[appname].mo_proxy_cookie_domain, app_constants[appname].mo_proxy_token_name);
+    }
+
+
+
+
+
     if (moProxyTokenCookieValue == "default" && !storeTabId?.id)
         return;
     var proxyTokenHeaderValue = await reqHeaders ? reqHeaders.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
@@ -99,9 +142,7 @@ async function handleApplicationRequest(reqDetails,appname, conf){
 
     var deviceMetadata = {"macAddress":currMacAddrValue, osType:currOsTypeValue}
 
-    if(moProxyTokenCookieValue!="default"){
-        await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, deviceMetadata, false, appname);
-    }
+    await headerAssertionHandler(proxyTokenHeaderValue, moProxyTokenCookieValue, deviceMetadata, false, appname,custom_domain_list);
 
     if(appname == "valgenesis" && conf.moExtensionConfig.valgenesis.inline_casb.enable == true){
         return;
@@ -134,9 +175,6 @@ async function handleApplicationRequest(reqDetails,appname, conf){
         }else{
             updateCookie(storeTabId.id, app_constants[appname].app_session_cookie_name, app_constants[appname].app_session_cookie_domain, "default");
         }
-
-        //valgenesis changes
-        // updateCookie(storeTabId.id, app_constants[appname].app_session_cookie_name, app_constants[appname].app_session_cookie_domain, "default");
         return;
     }
     
