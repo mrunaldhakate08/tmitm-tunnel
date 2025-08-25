@@ -61,7 +61,7 @@ func ObfuscateJavaScriptCodes() {
 			failureCount++
 			continue // Skip to the next file if the API call fails
 		}
-
+	
 		err := json.Unmarshal(apiRespBody, &apiResp)
 		if err != nil {
 			logger.Error("Failed to unmarshal API response for file: %s - Error: %s", fileName, err)
