@@ -112,36 +112,12 @@ function setIsEnabled(extensionstate) {
 }
 
 //reset extension config into storage
-function resetConfig() {
-    globalStorage.get(['moExtensionConfig'], function (conf) {
-        if (conf.moExtensionConfig) {
-            const config = conf.moExtensionConfig;
-            for (const key in config) {
-                if (typeof config[key] === "object") {
-                    if ('enable' in config[key]) {
-                        config[key].enable = false;
-                    }
-
-                    if (key === 'shopify_non_plus' && config[key].casb) {
-                        config[key].enable = false;
-                        config[key].casb.enable = false;
-                        config[key].sso_url = "";
-                    }
-                }
-            }
-
-            config.state = { is_extension_enabled: false };
-            config.state.selected_os = 'default';
-
-            console.log('Reset config to:', config);
-
-            globalStorage.set('moExtensionConfig', config, () => {
-                console.log("Configuration reset complete.");
-
-                globalStorage.remove("appWildcardDomains", function () {
-                    console.log("Wildcard domains cleared during reset");
-                });
-            });
-        }
-    });
+async function resetConfig() {    
+    chrome.runtime.sendMessage({ action: "disableProxy" }, function () {});
+    chrome.runtime.sendMessage({ action: "resetMOAccessToken" }, function () {});
+    chrome.runtime.sendMessage({ action: "clearStorage" }, function () {});
+    if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('darkMode');
+    }    
+    console.log('Complete extension reset finished');
 }

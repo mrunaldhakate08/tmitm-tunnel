@@ -426,9 +426,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         document.getElementById('reset-yes').addEventListener('click', function(){
             resetConfig()
-            showScreen(1)
-            isLightMode = true;
-            localStorage.setItem('darkMode', 'false');
+            // setExtensionStatus(false);
+            // resetAllToggles();
+            // showScreen(1)
+            window.close()
         })
 
         document.getElementById('reset-no').addEventListener('click', function(){
@@ -638,6 +639,16 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   });
+
+// function resetAllToggles() {
+//     document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
+//         toggle.checked = false;
+//     });
+//     const ssoUrlElement = document.getElementById('shopify_non_plus.sso_url');
+//     if (ssoUrlElement) {
+//         ssoUrlElement.value = '';
+//     }
+// }
 
 //load policy configurations from chrome storage
 function LoadPolicyConfig(){

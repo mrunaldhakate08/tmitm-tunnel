@@ -106,6 +106,39 @@ chrome.runtime.onMessage.addListener(async function(request){
     return true;
 })
 
+// Listener for complete extension reset
+chrome.runtime.onMessage.addListener(async function(request, sender, sendResponse){
+    if(request.action == "clearStorage"){
+
+        chrome.storage.local.clear();
+            const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
+            const ruleIds = existingRules.map(rule => rule.id);
+            if (ruleIds.length > 0) {
+                await chrome.declarativeNetRequest.updateDynamicRules({
+                    removeRuleIds: ruleIds,
+                    addRules: []
+                });
+            }
+            
+            const domainsToClear = [
+                "miniorange.com",
+                "proxy.miniorange.com",
+            ];
+            
+            for (const domain of domainsToClear) {
+                await chrome.browsingData.remove({
+                    "origins": [`https://${domain}`, `http://${domain}`]
+                }, {
+                    "localStorage": true,
+                    "cookies": true,
+                    "cache": true
+                });
+            }
+            await initializeExtension();
+            sendResponse({success: true});
+    }
+    return true;
+})
 
 chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === 'refreshDeviceMacAddress') {
