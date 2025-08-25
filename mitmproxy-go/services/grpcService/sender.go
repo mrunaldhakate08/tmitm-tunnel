@@ -4,13 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/loggerComponents/logger"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	pb "mitmproxy-go/services/grpcService/messages"
-	"net/http"
 	"time"
-
-	log "github.com/sirupsen/logrus"
 
 	"golang.org/x/net/context"
 	"google.golang.org/grpc"
@@ -51,34 +48,51 @@ var Conn *grpc.ClientConn
 const contextTimeout = 10000 //timeout time in ms
 
 func EstablishGrpcConnection() {
-	fmt.Println(envConfig.RetrieveAuditConfig().AuditReceiverAddress)
+	fmt.Println("Connected Auditing Service: ", envConfig.RetrieveAuditConfig().AuditReceiverAddress)
+
+	logger.Info("Starting gRPC connection establishment")
+
 	err := connectGRPCClient(envConfig.RetrieveAuditConfig().AuditReceiverAddress)
 	if err != nil {
+		logger.Error("Failed to establish gRPC connection to audit receiver Address: %s - Error: %s", envConfig.RetrieveAuditConfig().AuditReceiverAddress, err)
 		panic(err)
 		return
 	}
+
+	logger.Info("gRPC connection established successfully")
+	logger.Debug("gRPC client connection ready - Address: %s", envConfig.RetrieveAuditConfig().AuditReceiverAddress)
 }
 
 // setups sender connection with reciver of gRPC
 func connectGRPCClient(address string) error {
+	logger.Info("Starting gRPC client connection establishment")
+	logger.Debug("Initiating gRPC client connection - Address: %s, Timeout: %d ms", address, contextTimeout)
+
 	var err error
 	dialCtx, cancel := context.WithTimeout(context.Background(), contextTimeout*time.Millisecond)
 	defer cancel()
 
 	Conn, err = grpc.DialContext(dialCtx, address, grpc.WithInsecure(), grpc.WithBlock())
 	if err != nil {
-		log.Println(&http.Request{}, "services/grpcService/sender.go", "func InitGRPCClient(address string) error ", "setups sender connection with receiver of gRPC", "failed to connect with Receiver", err)
+		logger.Error("Failed to connect gRPC client to receiver Address: %s - Error: %s", address, err)
 		panic(err)
 	}
 
+	logger.Debug("gRPC connection created successfully, initializing auditing client")
 	auditingClient = pb.NewAuditingServiceClient(Conn)
+	logger.Info("Auditing service client initialized successfully")
+	fmt.Println("Auditing Server Connected Successfully")
 	return nil
 }
 
 // sends audit to receiver
 func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
+	logger.Info("Preparing to send audit data")
+	logger.Debug("Audit data details - AuditData: %v", auditData)
+
 	ctx, cancel := context.WithTimeout(context.Background(), contextTimeout*time.Millisecond)
 	defer cancel()
+	logger.Debug("gRPC communication context created successfully - Converting audit details map for protobuf serialization- Context: %v", ctx)
 
 	// Convert the `auditData.Details` map to a map of strings for protobuf
 	details := make(map[string]string)
@@ -86,6 +100,7 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 		details[key] = value.(string)
 	}
 
+	logger.Debug("Audit details converted - Creating audit request for gRPC communication details: %v", details)
 	request := &pb.AuditRequest{
 		Service:     auditData.Service,
 		User:        auditData.User,
@@ -101,14 +116,31 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 		Policy:      auditData.Policy,
 		PolicyId:    auditData.PolicyId,
 	}
-	return auditingClient.Communicate(ctx, request)
+
+	logger.Debug("Sending audit request via gRPC - Request: %v", request)
+	reply, err := auditingClient.Communicate(ctx, request)
+	if err != nil {
+		logger.Error("Failed to send audit request via gRPC - Error: %s", err)
+		return nil, err
+	}
+
+	logger.Debug("Audit request sent successfully - Reply: %v", reply)
+	logger.Info("Audit request sent successfully")
+	return reply, nil
 }
 
 func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *AuditingContext) {
+	logger.Info("Starting audit preparation")
+	logger.Debug("Audit preparation details - AccessToken: %v, AuditingContext: %v",
+		accessToken, auditingContext)
+
 	policy, err := json.Marshal(auditingContext.Policy)
 	if err != nil {
-		server_log_recorder.WriteErrorLog(auditingContext.AppAccessed, envConfig.RetrieveServerConfig().ServerLoggerConstant, envConfig.RetrieveServerConfig().ServerLoggerConstant, "services/grpcService/sender.go", "grpcService", "func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext AuditingContext)", &http.Request{}, err.Error(), "Error occurred while decoding access token message in sender")
+		logger.Error("Failed to marshal restriction policy to JSON - auditingContext.Policy: %v - Error: %s", auditingContext.Policy, err)
+		return
 	}
+	logger.Debug("Restriction policy marshaled successfully - Creating audit request schema")
+
 	auditRequest := SampleAuditSchema{
 		Service:     "casb-server",
 		User:        accessToken.Email,
@@ -125,8 +157,13 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 		Policy:      string(policy),
 		PolicyId:    auditingContext.PolicyId,
 	}
+	logger.Debug("Audit request schema created - Sending audit data via gRPC - AuditRequest: %v", auditRequest)
+
 	_, err = sendAudit(auditRequest)
 	if err != nil {
-		server_log_recorder.WriteErrorLog(auditingContext.AppAccessed, envConfig.RetrieveServerConfig().ServerLoggerConstant, envConfig.RetrieveServerConfig().ServerLoggerConstant, "services/grpcService/sender.go", "grpcService", "func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext AuditingContext)", &http.Request{}, err.Error(), "Error occured while sending message from sender")
+		logger.Error("Failed to send audit message via gRPC - Error: %s", err)
+		return
 	}
+
+	logger.Info("Audit data sent successfully")
 }

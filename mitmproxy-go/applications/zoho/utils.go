@@ -1,6 +1,7 @@
 package zoho
 
 import (
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"regexp"
 	"strings"
@@ -64,31 +65,41 @@ var applicationKeys = map[*regexp.Regexp]string{
 }
 
 func getAppNameWithDomain(host string) string {
+	logger.Info("Zoho: Resolving application name from host")
+	logger.Debug("Zoho: Host = %s", host)
 	for pattern, appName := range applicationKeys {
 		if pattern.MatchString(host) {
+			logger.Debug("Zoho: Matched App = %s", appName)
 			return appName
 		}
 	}
+	logger.Info("Zoho: No application matched from host. Defaulting to 'public'")
 	return "public"
 }
 
 func getAppNameWithPathPatterns(flow *proxy.Flow) string {
+	logger.Info("Zoho: Resolving application using path patterns")
+	logger.Debug("Zoho: Request URL = %s", flow.Request.URL.String())
 	urlSegments := strings.Split(strings.Trim(flow.Request.URL.Path, "/"), "/")
 	if len(urlSegments) > 0 {
 		appName := getAppNameWithDomain(flow.Request.URL.Host)
-
 		if appName == "refererDomain" {
 			referer := strings.Split(flow.Request.Header.Get("Referer"), "/")
 			if len(referer) > 2 {
+				logger.Debug("Zoho: Referer = %s", referer[2])
 				return getAppNameWithDomain(referer[2])
 			}
 		}
+		logger.Debug("Zoho: Application name found = %s", appName)
 		return appName
 	}
+	logger.Info("Zoho: No application matched from path patterns. Defaulting to 'public'")
 	return "public"
 }
 
 func (g ZohoApplicationSelector) SelectApplication(flow *proxy.Flow) string {
+	logger.Info("Zoho: Selecting application")
 	appName := getAppNameWithPathPatterns(flow)
+	logger.Debug("Zoho: Final selected application = %s", appName)
 	return appName
 }

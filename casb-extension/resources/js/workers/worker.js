@@ -3,7 +3,6 @@
  * All the extension configurations will be set and updated into the storage here.
  */
 
-var storage = chrome.storage.local;
 
 var policy = {}
 
@@ -24,7 +23,7 @@ function fetchOrganizationPolicy() {
         .then(data => {
             policy = {}
             setPolicyData(data.data)
-            storage.get("moExtensionConfig", function (conf) {
+            globalStorage.get(['moExtensionConfig'], function (conf) {
                 for (const fetaures in policy) {
                     feature = fetaures.split('.');
                     if (feature.length > 1) {
@@ -36,11 +35,11 @@ function fetchOrganizationPolicy() {
                 }
                 conf.moExtensionConfig.state.organization_policy_config.is_fetched = true;
                 conf.moExtensionConfig.state.organization_policy_config.domain = "google.com";
-                storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+                globalStorage.set('moExtensionConfig', conf.moExtensionConfig, () => {
                     console.log('Updated extension config:', conf.moExtensionConfig);
                 });
-                // } 
             });
+            // } 
         })
         .catch(error => {
             console.log('Error fetching data:', error);
@@ -63,7 +62,7 @@ function setPolicyData(data, parent = null) {
 
 //set the application configuration policy into moextension
 function configurePolicy(policies) {
-    storage.get("moExtensionConfig", function (conf) {
+    globalStorage.get(['moExtensionConfig'], function (conf) {
         Object.keys(policies).forEach(function (policykey) {
             var attrs = policykey.split('.');
             if (attrs.length == 1 && !policykey.includes('sso_url')) {
@@ -76,7 +75,7 @@ function configurePolicy(policies) {
                 conf.moExtensionConfig[attrs[0]][attrs[1]] = policies[policykey];
             }
         })
-        storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+        globalStorage.set('moExtensionConfig', conf.moExtensionConfig, () => {
             console.log('Configuration saved...');
         });
     })
@@ -85,15 +84,25 @@ function configurePolicy(policies) {
 
 //set extension power state in moextension
 function setIsEnabled(extensionstate) {
-    storage.get("moExtensionConfig", async function (conf) {
+    globalStorage.get(['moExtensionConfig'], function (conf) {
         if (conf.moExtensionConfig) {
             conf.moExtensionConfig.state.is_extension_enabled = extensionstate;
-            storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+            globalStorage.set('moExtensionConfig', conf.moExtensionConfig, () => {
                 console.log("Configuration Updated");
             });
             if (extensionstate == false) {
                 chrome.runtime.sendMessage({ action: "disableProxy" }, function () {
                     console.log('Proxy disabled!')
+                });
+                chrome.runtime.sendMessage({ action: "resetMOAccessToken" }, function () {
+                })
+                // Reset proxy wildcard domains when power is turned off
+                globalStorage.remove("appWildcardDomains", function () {
+                    console.log("Proxy domains cleared");
+                });
+            } else {
+                chrome.runtime.sendMessage({ action: "setDeviceMetadata" }, function () {
+                    console.log('Device metadata set!')
                 });
                 chrome.runtime.sendMessage({ action: "resetMOAccessToken" }, function () {
                 })
@@ -103,13 +112,12 @@ function setIsEnabled(extensionstate) {
 }
 
 //reset extension config into storage
-function resetConfig() {
-    storage.get("moExtensionConfig", async function (conf) {
-        if (conf.moExtensionConfig) {
-            conf.moExtensionConfig = extensionConfig;
-            storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
-                console.log("Configuration Updated");
-            });
-        }
-    });
+async function resetConfig() {    
+    chrome.runtime.sendMessage({ action: "disableProxy" }, function () {});
+    chrome.runtime.sendMessage({ action: "resetMOAccessToken" }, function () {});
+    chrome.runtime.sendMessage({ action: "clearStorage" }, function () {});
+    if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('darkMode');
+    }    
+    console.log('Complete extension reset finished');
 }

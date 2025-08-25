@@ -41,7 +41,7 @@ async function getAppBasedPacScript(appname) {
     var pacScript = FindProxyForURL.toString();
     var wildcardDomains = "";
 
-    storage.get(["appWildcardDomains", "dlpProxyEndpoint"], function (conf) {
+      globalStorage.get(["appWildcardDomains", "dlpProxyEndpoint", "AgentProxyEndpoint"], function (conf) {
       var append_domains = false
       if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
         var append_domains = true
@@ -60,17 +60,28 @@ async function getAppBasedPacScript(appname) {
         var pacScriptWithDlpEndpoint = pacScript.replace(/return "DIRECT";/, "return \"" + conf.dlpProxyEndpoint + "\";");
       }
 
-      storage.set({ "appWildcardDomains": wildcardDomains })
-      var pacScriptWithDomains = pacScriptWithDlpEndpoint ? pacScriptWithDlpEndpoint.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";") : pacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
+      var finalPacScript = pacScript;
+      
+      if(conf.dlpProxyEndpoint){
+        var pacScriptWithDlpEndpoint = pacScript.replace(/return "DIRECT";/, "return \"" + conf.dlpProxyEndpoint + "\";");
+        finalPacScript = pacScriptWithDlpEndpoint;
+      }
+
+      if(conf.AgentProxyEndpoint){
+        // Replace scap.miniorange.com with agent proxy endpoint
+        finalPacScript = finalPacScript.replace(/PROXY scap\.miniorange\.com:443/g, conf.AgentProxyEndpoint);
+      }
+
+      globalStorage.set("appWildcardDomains", wildcardDomains)
+      var pacScriptWithDomains = finalPacScript.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
       resolve(pacScriptWithDomains);
     });
-  })
-
+  });
 }
 
 function unsetPacScriptDomains(appname = null) {
   return new Promise((resolve) => {
-    storage.get(["appWildcardDomains","dlpProxyEndpoint"], function (conf) {
+      globalStorage.get(["appWildcardDomains", "dlpProxyEndpoint"], function (conf) {
       var pacScript,disablePacScript = disableProxyScript.toString();
       if (appname) {
         if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
@@ -84,10 +95,10 @@ function unsetPacScriptDomains(appname = null) {
           var wildcardDomains = wildcardDomainsArray.join('|');
           var pacScriptWithDlpEndpoint = pacScript.replace(/return "DIRECT";/, "return \"" + conf.dlpProxyEndpoint + "\";");
           disablePacScript = pacScriptWithDlpEndpoint.replace(/proxyWildCards = "";/, "proxyWildCards = \"" + wildcardDomains + "\";");
-          storage.set({ "appWildcardDomains": wildcardDomains })
+          globalStorage.set("appWildcardDomains", wildcardDomains)
         }
       } else {
-        storage.remove('appWildcardDomains')
+        globalStorage.remove('appWildcardDomains')
       }
       if(conf.dlpProxyEndpoint){
         disablePacScript = `function FindProxyForURL(url, host) {
@@ -95,8 +106,8 @@ function unsetPacScriptDomains(appname = null) {
           }`;
       }
       resolve(disablePacScript);
-    })
-  })
+      });
+  });
 }
 
 //get current tabID
@@ -301,6 +312,7 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
     cookieurl = custom_cookie_domain.substring(1);
   }
   try {
+  console.log("setting custom cookie at ", cookieurl, custom_cookie_domain)
     var cookieToSet = {
       httpOnly: true,
       name: custom_cookie_name,
@@ -327,20 +339,26 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
   }
 }
 
-async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, domainList, currDeviceMetadata) {
+async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, currDeviceMetadata, skipAuthHeaderUpdate = false, targetAppName = null, custom_domain=null) {
 
-  storage.get(["deviceMetadata","session_key"], async function (conf) {
-
+  globalStorage.get(["deviceMetadata", "session_key", "moExtensionConfig"], async function (conf) {
     var shouldUpdateHeader = false
     var moHeaderSet = [
-      [app_constants.mo_custom_auth_header_name, tos_mo_custom_header_value],
       ["macAddress", conf.deviceMetadata.macAddress],
       ["osType", conf.deviceMetadata.osType],
       ["mo-x-session-key", conf.session_key]
-    ]
+    ];
 
-    if (typeof domainList === 'string') {
-      domainList = [domainList]
+    if (!skipAuthHeaderUpdate) {
+      moHeaderSet.push([app_constants.mo_custom_auth_header_name, tos_mo_custom_header_value]);
+    }
+
+    var domainList = [];
+    if(custom_domain){
+      domainList.push(...custom_domain)
+    }
+    else if (targetAppName && moCasbUris?.appSpecificDomains[targetAppName]) {
+      domainList = domainList.concat(moCasbUris.appSpecificDomains[targetAppName]);
     }
 
     if(currDeviceMetadata == undefined){
@@ -352,24 +370,24 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
       if(currDeviceMetadata.macAddress == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.macAddress) 
         shouldUpdateHeader = true
 
-      if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.macAddress != currDeviceMetadata.osType)
+      if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.osType != currDeviceMetadata.osType)
         shouldUpdateHeader = true
     }
     if (!domainList.includes(app_constants.mo_proxy_base_domain_regex)) {
       domainList.push(app_constants.mo_proxy_base_domain_regex);
     }
-    if(shouldUpdateHeader)
-      updateHeader(moHeaderSet, domainList)
-  })
 
-  
+    if(shouldUpdateHeader) {
+      updateHeader(moHeaderSet, domainList)
+    }
+  });
 }
 
 function UpdateSessionStatus(sessionStat) {
   return new Promise((resolve) => {
-    storage.set({
-      "session_exists": sessionStat,
-    }, function () {
+    globalStorage.set(
+      "session_exists", sessionStat,
+       function () {
       resolve();
     });
   });
@@ -473,12 +491,12 @@ function syncExtConfig(storageMoExtConfig, applicationMetadata){
 
 
 
-function createGlobalCasbUris(){
+function createGlobalCasbUris(extconf){
   var casbDomainList={};
   var appSpecifyDomainList = {};
   var allAppDomainList = [];
   for (const application in app_constants){
-    var applicationDomainList = appendApplicationUris(application,allAppDomainList)
+    var applicationDomainList = appendApplicationUris(application,allAppDomainList, extconf)
     if(applicationDomainList.length>0){
       appSpecifyDomainList[application] = applicationDomainList
     }
@@ -489,9 +507,16 @@ function createGlobalCasbUris(){
 }
 
 
-function appendApplicationUris(applicationName,globalDomainList){
+function appendApplicationUris(applicationName,globalDomainList, extconf){
   var applicationDomains = [];
-  const domainArray = app_constants[applicationName].app_domainlist?.split('|');
+
+  // const domainArray = app_constants[applicationName].app_domainlist?.split('|');  
+  const domainArray = app_constants[applicationName].inline_domains && app_constants[applicationName].inline_domains != "" && extconf[applicationName]?.inline_casb?.enable ? app_constants[applicationName].inline_domains.split('|') : app_constants[applicationName].app_domainlist?.split('|');
+
+
+  // const domainArray = app_constants[applicationName].app_domainlist?.split('|');
+  
+  
   domainArray?.forEach(domain => {
     var regexUri = `*://${domain.replace('*', '*.')}/*`;
     globalDomainList.push(regexUri);
@@ -501,9 +526,9 @@ function appendApplicationUris(applicationName,globalDomainList){
 }
 
 function setCasbUris(casbUris){
-  storage.set({
-    "casbUris": casbUris,
-  }, function () {
+    globalStorage.set(
+      "casbUris", casbUris,
+       function () {
     console.log("Casb Uri updated in storage")
   });
 }
