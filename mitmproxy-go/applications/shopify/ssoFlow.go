@@ -14,8 +14,8 @@ import (
 
 func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.Info("Starting SSO credentials injection for shopify-non-plus")
-	logger.Debug("SSO credentials injection details - JWTToken: %v, RequestHeader: %v, RequestURL: %s, RequestMethod: %s",
-		jwtToken, flow.Request.Header, flow.Request.URL.String(), flow.Request.Method)
+	logger.Debug("SSO credentials injection details - RequestURL: %s, RequestMethod: %s",
+		flow.Request.URL.String(), flow.Request.Method)
 
 	// started SSO Credentials Injections
 	groupEmail, groupPassword := GetUserMappedCredentials(jwtToken, uuid, rcuid)
@@ -33,7 +33,7 @@ func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, 
 			logger.Error("Error occurred in updating the group Email for shopify-non-plus, GroupEmail: %s", groupEmail)
 		}
 
-		logger.Debug("Updating group password for shopify-non-plus, GroupEmail: %s GroupPasswordContains: %v", groupEmail, groupPassword != "")
+		logger.Debug("Updating group password for shopify-non-plus, GroupEmail: %s GroupPassword Exists: %v", groupEmail, groupPassword != "")
 		updatedValue, update = utility.UpdateQueryParam(string(flow.Request.Body), "account[password]", groupPassword, uuid, rcuid)
 		if update {
 			logger.Info("Group Password has been successfully updated for shopify-non-plus")
@@ -47,7 +47,7 @@ func InjectSSOCredentials(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, 
 
 func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) (string, string) {
 	logger.Info("Starting user mapped credentials fetching for shopify-non-plus")
-	logger.Debug("User mapped credentials fetching details - JWTToken: %v", jwtToken)
+	logger.Debug("User mapped credentials fetching details - GroupId: %s, ApplicationId: %s", jwtToken.GroupId, jwtToken.ApplicationId)
 
 	var err error
 	groupPassword := ""
@@ -59,10 +59,9 @@ func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, r
 	}
 	logger.Debug("Successfully converted groupID into objectId so fetching group data for shopify-non-plus - GroupId: %v", groupId)
 	groupData := mongoDbQueries.MongoFindOne("shopifynonplusgroups", bson.M{"_id": groupId})
-	logger.Debug("Group data fetched for shopify-non-plus, GroupId: %v, GroupDataContains: %v", groupId, groupData != nil)
+	logger.Debug("Group data fetched for shopify-non-plus, GroupId: %v, GroupData Exists: %v", groupId, groupData != nil)
 
 	groupDataJson := utility.ConvertToShopifyNonPlusGroupsStruct(groupData)
-	logger.Debug("Group data converted to ShopifyNonPlusGroupsStruct for shopify-non-plus, GroupId: %v", groupId)
 
 	appId, err := primitive.ObjectIDFromHex(jwtToken.ApplicationId)
 	if err != nil {
@@ -78,20 +77,18 @@ func GetUserMappedCredentials(jwtToken *jwtOperations.ProxyToken, uuid string, r
 
 	dataJson := utility.ConvertToShopifyNonPlusProxiesStruct(data)
 	customerData := mongoDbQueries.MongoFindOne("customers", bson.M{"_id": dataJson.CustomerID})
-	logger.Debug("Customer data fetched for shopify-non-plus converting into CustomerStruct, customerId: %v, customerDataContains: %v", dataJson.CustomerID, customerData != nil)
 	customerDataJson := utility.ConvertToCustomerStruct(customerData)
-	logger.Debug("Customer data converted to CustomerStruct for shopify-non-plus, customerId: %v", dataJson.CustomerID)
 	customersArr := dataJson.Users
-	logger.Debug("Customers array fetched for shopify-non-plus, customerId: %v, customersArrContains: %v", dataJson.CustomerID, customersArr != nil)
+	logger.Debug("Customers array fetched for shopify-non-plus, customerId: %v, customersArr Exists: %v", dataJson.CustomerID, customersArr != nil)
 	groupEmail = customersArr[0].Username
 	logger.Debug("Group email fetched for shopify-non-plus from customersArr - GroupEmail: %v", groupEmail)
 
 	groupPassword, err = cipher_suite.DecryptAES([]byte(customerDataJson.APIKey), customersArr[0].Password, []byte(customersArr[0].IvKey))
 	if err != nil {
-		logger.Error("Error occurred while decrypting the password for shopify for group email: %v - APIKeyContains: %v - PasswordContains: %v - IvKeyContains: %v - Error: %v", groupEmail, customerDataJson.APIKey != "", customersArr[0].Password != "", customersArr[0].IvKey != "", err)
+		logger.Error("Error occurred while decrypting the password for shopify for group email: %v - APIKey Exists: %v - Password Exists: %v - IvKey Exists: %v - Error: %v", groupEmail, customerDataJson.APIKey != "", customersArr[0].Password != "", customersArr[0].IvKey != "", err)
 		groupPassword = ""
 	}
-	logger.Debug("Password decrypted successfully for shopify-non-plus for group email: %v, groupPasswordContains: %v", groupEmail, groupPassword != "")
+	logger.Debug("Password decrypted successfully for shopify-non-plus for group email: %v, groupPassword Exists: %v", groupEmail, groupPassword != "")
 	logger.Info("User mapped credentials fetched successfully for shopify-non-plus")
 	return groupEmail, groupPassword
 }

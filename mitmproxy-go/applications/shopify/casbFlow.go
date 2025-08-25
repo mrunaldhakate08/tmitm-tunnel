@@ -17,37 +17,29 @@ import (
 
 func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string, appNameForFlow string) {
 	logger.Info("Starting CASB request handling for shopify application")
-	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s, RequestHeader: %v",
-		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method, flow.Request.Header)
+	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
+		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, "", "request", envConfig.RetrieveStaticEnvConfig().ShopifyAppKey, uuid, rcuid)
 	logger.Debug("CASB restriction check result - Access: %v, HasRestrictionTemplate: %v",
 		access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Debug("Access is restricted for the shopify applying restriction template")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
-	logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
-	logger.Info("Access granted for shopify application, updating CASB request cookies")
 	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-	logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
-	logger.Info("CASB request cookie handling flow completed for shopify")
+	logger.Info("CASB request handling flow completed for shopify")
 }
 
 func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string, appNameForFlow string) {
 	logger.Info("Starting CASB response handling for %s", appNameForFlow)
-	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
-		jwtToken, flow.Response.StatusCode, flow.Response.Header)
 
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": ""}
 
-	logger.Info("Checking CASB restriction for %s", appNameForFlow)
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, "", "response", envConfig.RetrieveStaticEnvConfig().ShopifyAppKey, uuid, rcuid)
+	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 	if !access {
-		logger.Debug("Response headers for restricted access to %s: %+v", appNameForFlow, flow.Response.Header)
-		logger.Info("Applying restricted access response handler for %s", appNameForFlow)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
@@ -58,23 +50,16 @@ func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTo
 		if exists {
 			logger.Info("Clipboard restriction script exists for %s", appNameForFlow)
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
-			logger.Debug("Content type check: %v", contentTypeCheck)
+			logger.Debug("Content type check: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 
-			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid, appNameForFlow)
-			logger.Info("Body substitution completed successfully for %s", appNameForFlow)
 
-			logger.Debug("Updating content length for %s - OriginalLength: %d", appNameForFlow, headerInfo.ContentLength)
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Info("Content length updated successfully for %s", appNameForFlow)
-			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
+			logger.Debug("Content length updated successfully for %s - ContentLength: %s", appNameForFlow, flow.Response.Header.Get("Content-Length"))
 		}
 	}
-	logger.Info("Response cookie update flow initiated for %s", appNameForFlow)
-	logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-	logger.Info("Response cookie update flow completed for %s", appNameForFlow)
-	logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
+	logger.Info("CASB response handling flow completed for %s", appNameForFlow)
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string, appNameForFlow string) {
@@ -110,22 +95,18 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string, appNameFor
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string, appNameForFlow string) {
 	logger.Info("Starting body substitution for %s", appNameForFlow)
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 	if contentTypeCheck {
-		logger.Info("Decoding response body for substitution")
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
-			logger.Error("Error occurred while reading response body for substitution - ContentType: %+v, Error: %v", headerInfo.ContentType, err)
+			logger.Error("Error occurred while reading response body for substitution - Error: %v", err)
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for %s", appNameForFlow)
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Script injections applied successfully for %s - BodyBytesContains: %t", appNameForFlow, string(bodyBytes) != "")
 
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
-			logger.Info("Response body re-encoded successfully for %s", appNameForFlow)
-			logger.Debug("Response body substitution and re-encoding completed for %s - Headers: %+v", appNameForFlow, flow.Response.Header)
 		}
 	}
+	logger.Debug("Body substitution and re-encoding completed for %s", appNameForFlow)
 }

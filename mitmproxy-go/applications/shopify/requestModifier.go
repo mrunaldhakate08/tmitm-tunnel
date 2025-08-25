@@ -8,15 +8,13 @@ import (
 )
 
 func RequestModifier(flow *proxy.Flow) {
-	logger.Info("Starting request modifier for shopify")
-	logger.Debug("Request details - Method: %s, URL: %s, RequestHeader: %v", flow.Request.Method, flow.Request.URL.String(), flow.Request.Header)
+	logger.Info("Request modifier flow initiated for shopify")
 
 	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
-	logger.Debug("X-Forwarded-For header added to request - Headers: %v", flow.Request.Header)
+	logger.Debug("X-Forwarded-For header added to request - RemoteAddr: %s", flow.Request.Raw().RemoteAddr)
 
 	BaseControllerShopify(flow, "request")
 
-	logger.Info("Removing access token from request")
 	cookieManager.RemoveAccessTokenFromRequest(flow)
 
 	// Read existing cookies
@@ -34,7 +32,6 @@ func RequestModifier(flow *proxy.Flow) {
 	flow.Request.Header.Set("Cookie", strings.Join(newCookies, "; "))
 	logger.Info("Updated original cookies for shopify")
 
-	logger.Debug("Request headers before removing headers - Headers: %v", flow.Request.Header)
 	flow.Request.Header.Del("MOUUID")
 	flow.Request.Header.Del("MOUUID-Set-Value")
 	flow.Request.Header.Del("Macaddress")
@@ -42,6 +39,5 @@ func RequestModifier(flow *proxy.Flow) {
 	flow.Request.Header.Del("Ostype")
 	flow.Request.Header.Del("Mo-Access-Auth")
 	flow.Request.Header.Del("MORCUID")
-	logger.Debug("Request headers after removing headers - Headers: %v", flow.Request.Header)
-	logger.Info("Request modifier completed for shopify")
+	logger.Info("Request modifier flow completed for shopify")
 }
