@@ -22,11 +22,9 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
 
 	hostSelector := Office365ApplicationSelector{}
-	logger.Info("Selecting application for office365")
 	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.Path+flow.Request.URL.RawQuery)
 	logger.Debug("Selected application for office365: %s", appName)
 
-	logger.Info("Checking CASB restriction for office365")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", "office365", uuid, rcuid)
 	logger.Debug("CASB restriction check result - Access: %v, HasRestrictionTemplate: %v",
 		access, RestrictionTemplate != nil)
@@ -34,7 +32,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 	if !access {
 		logger.Debug("Access is restricted for the office365 application: %s", appName)
 
-		logger.Info("Checking if the request header contains Accept as application/json")
 		if strings.Contains(flow.Request.Header.Get("Accept"), "application/json") {
 			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`)
 			response := proxy.Response{
@@ -43,49 +40,38 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 				Body:       []byte(bodyContent),
 			}
 			flow.Response = &response
-			logger.Info("Setting content type for office365 application restricted access")
 			flow.Response.Header.Set("Content-Type", "application/json; charset=UTF-8")
-			logger.Info("Returning restricted access response for office365 application")
+			logger.Debug("Content-Type set to application/json; charset=UTF-8")
 			return
 		}
-		logger.Info("Applying restricted access response handler for office365")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
-		logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
-		logger.Info("Access granted for office365 application, updating CASB request cookies")
 		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt, uuid, rcuid)
-		logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
-		logger.Info("CASB request cookie handling flow completed for office365")
 	}
+	logger.Info("CASB request handling completed for office365")
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.Info("Starting CASB response handling for office365 application")
-	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d, ResponseHeader: %v",
-		jwtToken, flow.Response.StatusCode, flow.Response.Header)
+	logger.Debug("CASB response details - StatusCode: %d, URL: %s", flow.Response.StatusCode, flow.Request.URL.String())
 
 	hostSelector := Office365ApplicationSelector{}
-	logger.Info("Selecting application for office365")
 	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.RequestURI())
 	logger.Debug("Selected application for office365: %s", appName)
 
-	logger.Info("Getting application nonce for office365")
 	nonce := utility.GetApplicationNonce(flow, "office365", uuid, rcuid)
 	logger.Debug("Generated nonce for office365: %s", nonce)
 
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 
-	logger.Info("Checking CASB restriction for office365")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", "office365", uuid, rcuid)
+	logger.Debug("CASB restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 	if !access {
-		logger.Debug("Response headers for restricted access to office365: %+v", flow.Response.Header)
-		logger.Info("Applying restricted access response handler for office365")
-
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
-	logger.Info("Checking if the request is for Microsoft Office or related services for office365")
+	logger.Debug("Request URL Host: %s", flow.Request.URL.Host)
 	if strings.Contains(flow.Request.URL.Host, ".office.com") ||
 		strings.Contains(flow.Request.URL.Host, "teams.microsoft.com") ||
 		strings.Contains(flow.Request.URL.Host, ".sharepoint.com") ||
@@ -104,20 +90,17 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 				logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 				bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
-				logger.Info("Body substitution completed successfully for office365")
+
 				utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-				logger.Info("Content length updated successfully for office365")
-				logger.Debug("Response headers after body substitution and content length update - Headers: %+v", flow.Response.Header)
+
+				logger.Debug("Updated Content-Length: %s", flow.Response.Header.Get("Content-Length"))
 			}
 		}
 	}
 	if access {
-		logger.Info("Response cookie update flow initiated for office365")
-		logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt, jwtToken.Expiry, uuid, rcuid)
-		logger.Info("Response cookie update flow completed for office365")
-		logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
 	}
+	logger.Info("CASB response handling completed for office365")
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
@@ -156,7 +139,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
 	logger.Info("Starting body substitution for office365")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
 		logger.Info("Decoding response body for substitution")
@@ -168,11 +151,9 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 		if len(bodyBytes) > 0 {
 			logger.Info("Processing body substitution for office365")
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			logger.Debug("Script injections applied successfully for office365 - BodyBytes Contains: %t", string(bodyBytes) != "")
 
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
-			logger.Info("Response body re-encoded successfully for office365")
-			logger.Debug("Response headers after body substitution and re-encoding - Headers: %+v", flow.Response.Header)
 		}
 	}
+	logger.Info("Body substitution completed for office365")
 }

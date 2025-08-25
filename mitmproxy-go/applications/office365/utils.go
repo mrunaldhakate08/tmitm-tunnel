@@ -14,11 +14,9 @@ func isLoginCondition(flow *proxy.Flow) bool {
 
 	if flow.Request.URL.Host == "login.microsoftonline.com" && strings.HasPrefix(flow.Request.URL.Path, "/login.srf") {
 		logger.Info("Login condition met for Office365")
-		logger.Debug("Login condition matched - Host: %s, Path starts with /login.srf", flow.Request.URL.Host)
 		return true
 	}
 	logger.Info("Login condition not met for Office365")
-	logger.Debug("Login condition not matched - Host: %s, Path: %s", flow.Request.URL.Host, flow.Request.URL.Path)
 	return false
 }
 
@@ -137,8 +135,7 @@ func (g Office365ApplicationSelector) SelectApplication(host, path string) strin
 	logger.Debug("Application selection details - Host: %s, Path: %s", host, path)
 
 	if val, ok := applicationSelectionDomainBasedKeys[host]; ok {
-		logger.Info("Application determined from exact domain match for Office365")
-		logger.Debug("Matched domain: %s, Application: %s", host, val)
+		logger.Info("Application determined from exact domain match for Office365 - Application: %s", val)
 		return val
 	}
 
@@ -149,8 +146,7 @@ func (g Office365ApplicationSelector) SelectApplication(host, path string) strin
 			for pathRegex, app := range pathMap {
 				logger.Debug("Checking if the path matches the path regex for office365 - Path: %s, PathRegex: %s", path, pathRegex.String())
 				if data, _ := pathRegex.MatchString(path); data {
-					logger.Info("Application determined from path match for Office365")
-					logger.Debug("Matched path: %s, Pattern: %s, Application: %s", path, pathRegex.String(), app)
+					logger.Info("Application determined from path match for Office365 - Application: %s", app)
 					return app
 				}
 			}

@@ -75,27 +75,20 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().Office365AppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 
-		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
-
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 
-		logger.Info("Applying unauthorized access restriction response handler for Office365")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
 		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
-		logger.Debug("JWT token details - JWTToken: %v", jwtToken)
 
 		switch webCycleType {
 		case "request":
 			{
-				logger.Info("Request handler flow initiated")
 				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
-				logger.Info("Response handler flow initiated")
 				responseHandler(flow, jwtToken, uuid, rcuid)
-				logger.Info("Setting UUID cookie in response header")
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
 				if uuidCookieValue != "" {
 					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
@@ -110,10 +103,8 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	logger.Info("Starting office365 request handler")
-	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
 
 	refererDomain := ""
-	logger.Info("Checking for referer in request header")
 	referer := flow.Request.Header.Get("Referer")
 	if referer != "" {
 		logger.Info("Referer found in request header - Referer: %s", referer)
@@ -125,10 +116,8 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 	}
 
 	ohpAuthCookie := flow.Request.Header.Get("Cookie")
-	logger.Debug("OhpAuth cookie found in request header - OhpAuthCookie: %s", ohpAuthCookie)
+	logger.Debug("OhpAuth cookie found in request header - OhpAuthCookie Exists: %v", ohpAuthCookie != "")
 
-	// Log the referer and domain
-	logger.Info("Checking if login condition is met for office365")
 	if flow.Request.URL.Host == "www.office.com" && flow.Request.URL.Path == "/" && refererDomain == "login.microsoftonline.com" && !strings.Contains(ohpAuthCookie, "OhpAuth") {
 		redirectURL := "https://www.office.com/login?ru=%2f"
 		response := proxy.Response{
@@ -138,19 +127,16 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 			},
 		}
 		flow.Response = &response
-		logger.Debug("Response for office365 login condition met : %v", response)
+		logger.Debug("Redirecting to login page for office365 - RedirectURL: %s", redirectURL)
 		return
 	}
 
-	logger.Info("Checking if login condition is met for office365")
 	if isLoginCondition(flow) {
 		logger.Info("Login condition met - Initiating SAML request modification for office365")
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
-	logger.Info("Handling CASB request for office365")
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
-	logger.Info("Completed office365 request handler processing")
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
