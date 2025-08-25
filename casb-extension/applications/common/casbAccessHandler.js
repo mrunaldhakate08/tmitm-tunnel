@@ -1,3 +1,4 @@
+
 importScripts('../applications/utilities.js');
 
 function setAccessToken(requestFormData, tabid,storeId){
@@ -11,7 +12,7 @@ function setAccessToken(requestFormData, tabid,storeId){
 
 
     if(applicationType != undefined){
-      saveAccessToken(applicationType, accessToken, moEmail,tabid,storeId);
+      saveAccessToken(applicationType, accessToken, moEmail,tabid,storeId, actionUrl);
     }else{
       console.log("Application type not found");
     }
@@ -36,7 +37,7 @@ function setAccessToken(requestFormData, tabid,storeId){
 }
 
   //set the access token with the application type
-async function saveAccessToken(applicationType, accessToken, moEmail,tabid,storeId){
+async function saveAccessToken(applicationType, accessToken, moEmail,tabid,storeId, actionUrl){
   var currentTab = await getCurrentTab();  
   var currentTabId= currentTab.id;
   var cookieStores = await getAllCookieStores();
@@ -46,9 +47,34 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_proxy_token_name, app_constants.shopify.mo_proxy_cookie_domain,accessToken )
         setCustomCookie(storeTabId.id,app_constants.shopify.mo_scap_email_cookie_name, app_constants.shopify.mo_proxy_cookie_domain,moEmail)
         // enableScapProxy("shopify");
-  }else{
+  }
+  else if(applicationType.includes("valgenesis")){
+    globalStorage.get(["moExtensionConfig"], async function (conf) {
+      if(conf.moExtensionConfig?.valgenesis?.inline_casb?.enable === true){
+        let valgenesisInlineDomains = "*"+new URL(actionUrl).hostname+"|"+new URL(actionUrl).hostname;
+        let valgenisisdomain = new URL(actionUrl).hostname
+        app_constants.valgenesis.inline_domains = valgenesisInlineDomains;
+        setCustomCookie(storeId.id,app_constants.valgenesis.mo_proxy_token_name, valgenisisdomain,accessToken)
+        
+        moCasbUris = createGlobalCasbUris(conf.moExtensionConfig);
+        setCasbUris(moCasbUris);
+        
+        await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[valgenisisdomain, "vgadoc.valgenesis.com"]); }
+
+        else if(conf.moExtensionConfig?.valgenesis?.enable){
+          let valgenisisdomain = new URL(actionUrl).hostname
+          if (!app_constants.valgenesis.mo_proxy_cookie_domain.includes(valgenisisdomain)){
+            app_constants.valgenesis.mo_proxy_cookie_domain.push(valgenisisdomain);
+          }
+          // app_constants.valgenesis.app_domainlist = valgenisisdomain;
+          setCustomCookie(storeId.id,app_constants.valgenesis.mo_proxy_token_name, valgenisisdomain ,accessToken)
+          await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[valgenisisdomain, "vgadoc.valgenesis.com"]);
+        }
+    })
+  }
+  else{
       setCustomCookie(storeId.id,app_constants[applicationType].mo_proxy_token_name, app_constants[applicationType].mo_proxy_cookie_domain,accessToken)
-      await headerAssertionHandler(undefined,accessToken, moCasbUris.appSpecificDomains[applicationType], undefined);
+      await headerAssertionHandler(undefined,accessToken, undefined, false, applicationType);
       enableScapProxy(applicationType);
   }
 }

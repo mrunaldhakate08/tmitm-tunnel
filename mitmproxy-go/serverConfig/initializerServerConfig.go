@@ -3,7 +3,7 @@ package serverConfig
 import (
 	"flag"
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/utility"
 )
 
@@ -25,7 +25,8 @@ type Config struct {
 }
 
 func LoadServerConfig() *Config {
-	funcName := "func LoadServerConfig() *Config"
+	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
+	logger.Info("Starting server configuration loading")
 	config := new(Config)
 
 	flag.IntVar(&config.Debug, "debug", 0, "debug mode: 1 - print debug log, 2 - show debug from")
@@ -37,11 +38,12 @@ func LoadServerConfig() *Config {
 	flag.IntVar(&config.DumpLevel, "dump_level", 1, "dump level: 0 - header, 1 - header + body")
 	flag.StringVar(&config.MapperDir, "mapper_dir", "", "mapper files dirpath")
 	flag.StringVar(&config.CertPath, "cert_path", envConfig.RetrieveCertConfig().CertificateAuthorityPath, "path of generate cert files")
+
 	flag.Parse()
 
-	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/initializeServerConfig.go", packageName, funcName, map[string]interface{}{
-		"server-config": config,
-	}, "Certificate Authority loaded on mitm server successfuly.")
+	logger.Info("Server configuration loaded successfully")
+	logger.Debug("Final server configuration - Debug: %d, Version: %t, Addr: %s, WebAddr: %s, Ssl_insecure: %t, Dump: %s, DumpLevel: %d, MapperDir: %s, ServerOperationName: %s, ServerOperationsId: %s", 
+		config.Debug, config.Version, config.Addr, config.WebAddr, config.Ssl_insecure, config.Dump, config.DumpLevel, config.MapperDir, envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 
 	return config
 }

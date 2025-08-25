@@ -1,24 +1,32 @@
-
-const storage = chrome.storage.local;
 importScripts('./migration-scripts/migration.js');
 importScripts('./../application-constants/application-properties.js')
+importScripts('./../applications/common/storage-cache.js')
 importScripts('./listeners.js')
 importScripts('./worker.js');
-importScripts('./../applications/common/set-access-token.js');
-importScripts('./auth.js');
-importScripts('./proxy.js');
+importScripts('./../applications/common/casbAccessHandler.js');
+importScripts('./accessHelper.js');
+importScripts('./autoConfig.js');
 importScripts('./webrequest-listeners/default-listener.js');
 importScripts('./webrequest-listeners/custom-listeners/shopify-listener.js');
 
 var moCasbUris;
 
 
-//disable proxy if extension is turned off
-storage.get(["moExtensionConfig"], function (conf) {
-  if (conf.moExtensionConfig != undefined && conf.moExtensionConfig.state.is_extension_enabled != true) {
-    disableScapProxy();
-  }
-});
+globalStorage.init()
+  .then(() => {
+    console.log('globalStorage initialized in background context');
+    
+    //disable proxy if extension is turned off
+    globalStorage.get(['moExtensionConfig'], function (conf) {
+      if (conf.moExtensionConfig != undefined && conf.moExtensionConfig.state.is_extension_enabled != true) {
+        disableScapProxy();
+      }
+    });
+  })
+  .catch(error => {
+    console.error('Failed to initialize storage cache in background:', error);
+  });
+
 
 
 //intercept the post request and get the data from request body
@@ -26,37 +34,42 @@ storage.get(["moExtensionConfig"], function (conf) {
 */
 chrome.webRequest.onBeforeRequest.addListener(
   function (details) {
-    storage.get(["moExtensionConfig",], async function (conf) {
+    globalStorage.get(['moExtensionConfig', 'deviceMetadata'], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
         var application_type = details.requestBody && details.requestBody.formData.ta[0];
         if(!conf.moExtensionConfig[application_type].enable){
           return;
         }
+        var domain = new URL(details.requestBody.formData.au[0]).hostname;
         var currentTabId = details.tabId;
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-        var headers = details.requestHeaders;
-        var currMacAddrValue = await headers ? headers.find(header => header.name === 'macAddress') : undefined;
-        var currOsTypeValue = await headers ? headers.find(header => header.name === 'osType') : undefined;
-
-        var deviceMetadata = {"macAddress":currMacAddrValue, "osType":currOsTypeValue}
-        
-
         if(details.requestBody && app_constants[application_type]){
-          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
-          var casbAppTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, "miniorange.com", app_constants[application_type].mo_proxy_token_name); //application_type in req body should be same as key defined in app_constants  
-          setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
-          headerAssertionHandler(proxyTokenHeader, casbAppTokenCookieValue, moCasbUris.appSpecificDomains[application_type], deviceMetadata);
+          var casbAppTokenCookieValue = await getMoProxyCookieValue(storeTabId.id, domain, app_constants[application_type].mo_proxy_token_name); //application_type in req body should be same as key defined in app_constants  
 
-          await enableScapProxy(application_type);
+
+
+          if (application_type == "valgenesis"){
+            app_constants.valgenesis.app_domainlist= domain;
+            setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, domain, casbAppTokenCookieValue);  
+          }else{
+            setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
+          }
+
+          // if (application_type !="valgenesis" ){
+              headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,[domain, "vgadoc.valgenesis.com"]);
+          // }
+
+          if(application_type !== 'valgenesis' || (application_type === 'valgenesis' && conf.moExtensionConfig.valgenesis.inline_casb.enable === false)){
+            await enableScapProxy(application_type);
+          }
         }
         
         //handle shopify specific requests
         if (details.requestBody && application_type.includes('shopify')) {
-          var proxyTokenHeader = headers ? headers.find(header => header.name === app_constants.mo_custom_auth_header_name) : undefined;
           if (details.requestBody.formData.at[0] != undefined) {
-            headerAssertionHandler(proxyTokenHeader, details.requestBody.formData.at[0], moCasbUris.appSpecificDomains.shopify,deviceMetadata)
+            headerAssertionHandler(undefined, details.requestBody.formData.at[0], conf.deviceMetadata, false, 'shopify')
           }
         }
 
@@ -66,19 +79,15 @@ chrome.webRequest.onBeforeRequest.addListener(
             let redirection_flag = {
               redirect_to_admin: true
             }
-            storage.set({ redirection_flag: redirection_flag }, () => {
+            globalStorage.set('redirection_flag', redirection_flag, () => {
               console.log('Configuration updated.');
             })
           }
           moFormData = details.requestBody.formData;
           setAccessToken(moFormData, currentTabId, storeTabId);
         }
-        
-        if(details.url.includes("/casb/device-verification")){
-          headerAssertionHandler("default","default",app_constants.mo_proxy_base_domain_regex, deviceMetadata);
-        }
       }
-    })
+    });
   },
   {
     urls: [
@@ -88,11 +97,50 @@ chrome.webRequest.onBeforeRequest.addListener(
   ["requestBody"],
 );
 
+chrome.webRequest.onBeforeSendHeaders.addListener(
+  function (details) {
+    setDeviceMacAddress();
+    setSessionKeyInStorage();
+    globalStorage.get(['deviceMetadata'], function (conf) {
+      try {
+        const headers = details.requestHeaders;
+        const currMacAddrValue = headers ? headers.find(header => header.name === 'macAddress')?.value : undefined;
+        const currOsTypeValue = headers ? headers.find(header => header.name === 'osType')?.value : undefined;
+        const moSessionKey = headers ? headers.find(header => header.name === 'mo-x-session-key')?.value : undefined;
+        const metadataMissing = currMacAddrValue == undefined || currOsTypeValue == undefined;
+        const sessionKeyMissing = moSessionKey == undefined;
 
+        if (metadataMissing || sessionKeyMissing) {
+          let deviceMetadata = {
+            macAddress: currMacAddrValue,
+            osType: currOsTypeValue
+          };
+  
+          if (metadataMissing) {
+            deviceMetadata = conf.deviceMetadata;
+          }
+  
+          headerAssertionHandler("default", "default", deviceMetadata);
+        }
+      } catch (error) {
+        console.error('Error in onBeforeSendHeaders listener:', error);
+      }
+    });
+  },
+  {
+    urls: [
+      "https://proxy.miniorange.com/saml/*/login*",
+      "https://proxy.miniorange.com/backend/*/samllogin*",
+      "https://proxy.miniorange.com/backend/*/acs",
+      "https://proxy.miniorange.com/casb/device-verification"
+    ]
+  },
+  ["requestHeaders"]
+);
 
 chrome.webRequest.onCompleted.addListener(
   function (details) {
-    storage.get(["moExtensionConfig",], async function (conf) {
+    globalStorage.get(['moExtensionConfig'], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
         var currentTab = await getCurrentTab();  
         var currentTabId= currentTab.id;
@@ -120,7 +168,7 @@ chrome.webRequest.onBeforeRequest.addListener(
     const pathname = url.pathname;
 
     // Get extension configuration
-    storage.get(["moExtensionConfig"], async function (conf) {
+    globalStorage.get(['moExtensionConfig'], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled === true && isAppEnabled(conf.moExtensionConfig)) {
         const currentTab = await getCurrentTab();
         const currentTabId = currentTab.id;
@@ -179,8 +227,7 @@ chrome.webRequest.onBeforeRequest.addListener(
 const defaultHeaderValue = 'default';
 
 function updateHeader(headersInfo, urlPatterns) {
-  const rules = urlPatterns.map((pattern, index) => ({
-    id: index + 1,
+  const baseRule = (pattern) => ({
     priority: 1,
     action: {
       type: "modifyHeaders",
@@ -208,11 +255,29 @@ function updateHeader(headersInfo, urlPatterns) {
         "csp_report"
       ]
     }
-  }));
+  });
 
-  chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: rules.map((_, index) => index + 1),
-    addRules: rules
+  chrome.declarativeNetRequest.getDynamicRules().then(existingRules => {
+    let rulesToRemove = [];
+    const incomingFilters = new Set(urlPatterns);
+    rulesToRemove = existingRules
+      .filter(rule => rule?.condition?.urlFilter && incomingFilters.has(rule.condition.urlFilter))
+      .map(rule => rule.id);
+
+    const usedIds = new Set(existingRules.map(r => r.id).filter(id => !rulesToRemove.includes(id)));
+    const rules = urlPatterns.map(pattern => ({ id: 0, ...baseRule(pattern) }));
+    let nextId = 1;
+    for (const rule of rules) {
+      while (usedIds.has(nextId)) nextId++;
+      rule.id = nextId;
+      usedIds.add(nextId);
+      nextId++;
+    }
+
+    chrome.declarativeNetRequest.updateDynamicRules({
+      removeRuleIds: rulesToRemove,
+      addRules: rules
+    });
   });
 }
 
@@ -254,9 +319,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   ["requestBody"]
 );
 
-
-chrome.runtime.onInstalled.addListener(async (details) => {
-  
+async function initializeExtension() {
   chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
     var currentTabId = currentTab.id;
@@ -264,7 +327,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
     setSessionKeyInStorage();
-    storage.get("moExtensionConfig", async function (conf) {
+    globalStorage.get(['moExtensionConfig'], async function (conf) {
       var prevExtConfig;
       //get previously loaded configurations if migration is enabled
       if(isMigrationRequired && conf.moExtensionConfig)
@@ -275,7 +338,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       //handle migration if changes in keys
       isMigrationRequired && handleShopifyNonPlusMigration(prevExtConfig,updatedConfig)
       
-      storage.set({ moExtensionConfig: updatedConfig }, () => {
+      globalStorage.set('moExtensionConfig', updatedConfig, () => {
         console.log('Configuration updated.',updatedConfig);
       });
 
@@ -290,14 +353,22 @@ chrome.runtime.onInstalled.addListener(async (details) => {
             }
         }
       }
+      moCasbUris = createGlobalCasbUris(conf.moExtensionConfig);
+      setCasbUris(moCasbUris);  
     });
-    moCasbUris = createGlobalCasbUris();
-    setCasbUris(moCasbUris);
+    // moCasbUris = createGlobalCasbUris();
+    // setCasbUris(moCasbUris);
     await enableScapProxy();
     setDeviceMacAddress();
     setDlpProxyEndpoint();
-    chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 1 });
-    chrome.alarms.create('setSessionKey', { periodInMinutes: 1 });
+    setAgentProxyEndpoint();
+    chrome.alarms.create('refreshDeviceMacAddress', { periodInMinutes: 0.25 });
+    chrome.alarms.create('setSessionKey', { periodInMinutes: 0.25 });
+    chrome.alarms.create('setAgentProxy', { periodInMinutes: 0.25 });
     chrome.alarms.create('setDlpProxy', { periodInMinutes: 1 });
   });
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
+  await initializeExtension();
 });

@@ -5,8 +5,7 @@ import (
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/loggerUtility"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -17,155 +16,113 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) {
-	funcName := "func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	logger.Info("Starting CASB request handling for zoho application")
+	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
+		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
+
 	hostSelector := ZohoApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
-	appNameForFlow := envConfig.RetrieveStaticEnvConfig().ZohoAppKey
+	logger.Debug("Selected application for zoho: %s", appName)
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().ZohoAppKey, uuid, rcuid)
+	logger.Debug("CASB restriction check result - Access: %v, HasRestrictionTemplate: %v",
+		access, RestrictionTemplate != nil)
+
 	if !access {
-		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Restriction") {
-			go server_log_recorder.WriteDebugLogForFlow(appName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"jwtToken": jwtToken,
-				"appName":  appName,
-			}, "Access is restricted for the application.")
-		}
+		logger.Info("Access is restricted for the application so applying restricted access response handler for %s", appName)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
+
 	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Cookie") {
-		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "CASB Request Cookie handling flow completed.")
-	}
+	logger.Info("CASB request handling flow completed for zoho")
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) {
-	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
+	logger.Info("Starting CASB response handling for zoho application")
+
 	hostSelector := ZohoApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
-	appNameForFlow := envConfig.RetrieveStaticEnvConfig().ZohoAppKey
+	logger.Debug("Selected application for zoho: %s", appName)
+
 	nonce := utility.GetApplicationNonce(flow, "zoho", uuid, rcuid)
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
+	logger.Debug("Generated nonce for zoho: %s", nonce)
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().ZohoAppKey, uuid, rcuid)
 	if !access {
-		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Restriction") {
-			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"host":  flow.Request.URL.Host,
-				"cycle": "response",
-			}, "Access is restricted for the application.")
-		}
+		logger.Info("Access is restricted for the application so applying restricted access response handler for %s", appName)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
-		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Response") {
-			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"host":  flow.Request.URL.Host,
-				"cycle": "response",
-			}, "Response body substitution flow initiated.")
-		}
+		logger.Info("Response body substitution flow initiated for zoho")
+
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
+			logger.Info("Clipboard restriction script exists for zoho")
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
+			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
+
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
+
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
+			logger.Info("Content length updated successfully for zoho")
 		}
 	}
-	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Cookie") {
-		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-			"host":  flow.Request.URL.Host,
-			"cycle": "response",
-		}, "Response cookie update flow initiated.")
-	}
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ZohoAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-
+	logger.Info("CASB response handling flow completed for zoho")
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid, rcuid string) {
-	funcName := "func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string)"
-	appNameForFlow := envConfig.RetrieveStaticEnvConfig().ZohoAppKey
-	if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
-		go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-			"request-body": string(flow.Request.Body),
-		}, "Initiating SAML decryption process.")
-	}
-
+	logger.Info("Starting SAML request modification for zoho and checking if SAMLResponse exists in the request body")
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
 	if exists {
+		logger.Info("Found SAML response in request body")
+		logger.Debug("Splitting SAML response into parts - SAMLResponse: %s, Parts: %d", samlResponse, len(samlResponse)/10)
+
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
-			go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"samlResponse": samlResponse,
-			}, err.Error(), "Error occurred in partitioning SAML.")
-
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-					"samlResponse": samlResponse,
-				}, "Error occurred in partitioning SAML.")
-			}
+			logger.Error("Error occurred in partitioning SAML - SAMLResponse: %s, Error: %v", samlResponse, err)
 		}
+
+		logger.Debug("Shifting SAML response parts backward - SAMLResponseParts: %s, Parts: %d", samlResponseParts, len(samlResponseParts))
 		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4, uuid, rcuid)
 		if err != nil {
-			go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"samlResponse":      samlResponse,
-				"samlResponseParts": samlResponseParts,
-				"shiftAmount":       4,
-			}, err.Error(), "Error occurred in rotating SAML.")
-
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-					"samlResponse": samlResponse,
-				}, "Error occurred in rotating SAML.")
-			}
-		}
-		if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
-			go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"oldSamlResponse":     samlResponse,
-				"samlResponseRotated": strings.Join(samlResponseRotated, ""),
-			}, "SAML Response is rotated successfully.")
+			logger.Error("Error occurred in rotating SAML response parts - SAML Response Parts: %s, Error: %v", samlResponseParts, err)
 		}
 
+		logger.Info("SAML response parts rotated successfully")
+		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
 		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
 		if update {
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Saml") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-					"oldSamlResponse":     samlResponse,
-					"samlResponseRotated": strings.Join(samlResponseRotated, ""),
-					"updatedValueOfQuery": updatedValue,
-				}, "Updated the SAML Response successfully.")
-			}
+			logger.Info("SAML response updated successfully")
+			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 			flow.Request.Body = []byte(updatedValue)
 		} else {
-			go server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"oldSamlResponse":     samlResponse,
-				"samlResponseRotated": strings.Join(samlResponseRotated, ""),
-				"updatedValueOfQuery": updatedValue,
-				"updateSaml":          update,
-				"shiftAmount":         4,
-			}, err.Error(), "Error occurred in updating the SAML response in the body.")
+			logger.Error("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
 		}
 	}
+	logger.Info("SAML request modification completed for Zoho")
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid, rcuid string) {
-	funcName := "func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, replacementBodyByteArr [][]byte,uuid string,rcuid string)"
-	appNameForFlow := envConfig.RetrieveStaticEnvConfig().ZohoAppKey
+	logger.Info("Starting body substitution for zoho")
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+
 	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
-
-			go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/applicationRestrictedResponseHandler.go", packageName, funcName, map[string]interface{}{
-				"bodySubstitution": "Error Decoding Response Body.",
-			}, err.Error(), "Error occurred while reading body.")
+			logger.Error("Error occurred while reading response body for substitution - ContentType: %+v, Error: %v", headerInfo.ContentType, err)
 			return
 		}
 		if len(bodyBytes) > 0 {
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
-			if envConfig.RetrieveLoggingConfig().EnableDebugLog && loggerUtility.IsLoggingEnabledForAppAndFlow(appNameForFlow, "Response") {
-				go server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{}, "Body substitution done successfully.")
-			}
+
+			logger.Debug("Script injections applied successfully for Zoho")
+
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 		}
 	}
+	logger.Info("Body substitution and re-encoding completed for Zoho")
 }
