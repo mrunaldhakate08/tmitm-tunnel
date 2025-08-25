@@ -1,17 +1,10 @@
 package figma
 
 import (
-	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/utility"
 	"mitmproxy-go/loggerComponents/logger"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"net/http"
 	"regexp"
-)
-
-var (
-	filePath    = utility.GetWorkingDirectory() + "/applications/figma"
-	packageName = "figma"
-	casbAppName = "figma"
 )
 
 func loginCondition(flow *proxy.Flow) bool {
