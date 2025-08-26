@@ -2,7 +2,7 @@ package google
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/utility"
+	"mitmproxy-go/loggerComponents/logger"
 	"regexp"
 	"strings"
 
@@ -16,28 +16,38 @@ type ApplicationSelector interface {
 type GoogleApplicationSelector struct{}
 
 func isLoginCondition(input string) bool {
+	logger.Info("Checking login condition regex for Google")
+	logger.Debug("Regex Input: %s", input)
+
 	regexPattern1 := `^.*\/samlrp\/[^\/]+\/acs$`
 	regexPattern2 := `^.*\/samlrp\/acs\?rpid=[a-zA-Z0-9]+$`
 
 	match1, err1 := regexp.MatchString(regexPattern1, input)
 	if err1 != nil {
+		logger.Error("Regex match error - Pattern: %s, Input: %s, Error: %v", regexPattern1, input, err1)
 		match1 = false
 	}
 	match2, err2 := regexp.MatchString(regexPattern2, input)
 	if err2 != nil {
+		logger.Error("Regex match error - Pattern: %s, Input: %s, Error: %v", regexPattern2, input, err2)
 		match2 = false
 	}
+	logger.Debug("Regex match results: match1=%v, match2=%v", match1, match2)
 	return match1 || match2
 }
 
 func loginCondition(flow *proxy.Flow) bool {
+	logger.Info("Evaluating login condition for Google")
+	logger.Debug("Request URL: %s, Path: %s", flow.Request.URL.String(), flow.Request.URL.Path)
 	if (strings.Contains(flow.Request.URL.String(), "/samlrp") &&
 		strings.Contains(flow.Request.URL.String(), "/acs") &&
 		isLoginCondition(flow.Request.URL.String())) ||
 		(strings.Contains(flow.Request.URL.Path, "/acs") &&
 			strings.Contains(flow.Request.URL.Path, "/a/")) {
+		logger.Info("Login condition met for Google")
 		return true
 	}
+	logger.Info("Login condition not met for Google")
 	return false
 }
 
@@ -93,17 +103,22 @@ var applicationDomainAndKeys = map[*regexp2.Regexp]string{
 }
 
 func (g GoogleApplicationSelector) SelectApplication(flow *proxy.Flow) string {
+	logger.Info("Selecting application for Google")
 	host := flow.Request.URL.Host
 	path := flow.Request.URL.Path + flow.Request.URL.RawQuery
+	logger.Debug("Host: %s, Path: %s", host, path)
 	if val, ok := applicationKeys[host]; ok {
+		logger.Debug("Application matched for host: %s, Application: %s", host, val)
 		return val
 	}
 	for domainRegex, pathMap := range applicationSelectionDomainsAndPathBasedKeys {
 		// Check if the host matches the domain regex
 		if domain, _ := domainRegex.MatchString(host); domain {
+			logger.Debug("Host matched domain regex: %s", domainRegex.String())
 			for pathRegex, app := range pathMap {
 				// Check if the path matches the path regex
 				if data, _ := pathRegex.MatchString(path); data {
+					logger.Debug("Path matched path regex: %s -> Application: %s", pathRegex.String(), app)
 					return app
 				}
 			}
@@ -113,14 +128,10 @@ func (g GoogleApplicationSelector) SelectApplication(flow *proxy.Flow) string {
 	for domainRegex, app := range applicationDomainAndKeys {
 		domain, _ := domainRegex.MatchString(host)
 		if domain {
+			logger.Debug("Host matched domain-only regex: %s -> Application: %s", domainRegex.String(), app)
 			return app
 		}
 	}
+	logger.Info("No specific application matched. Defaulting to 'public'")
 	return "public"
 }
-
-var (
-	filePath    = utility.GetWorkingDirectory() + "/applications/google"
-	packageName = "google"
-	casbAppName = "google"
-)
