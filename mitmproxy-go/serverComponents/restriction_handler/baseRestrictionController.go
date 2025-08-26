@@ -19,7 +19,8 @@ import (
 )
 
 func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPolicy, flowType string, casbApp string, resultRestrictionTemplate *restrictionStructures.RestrictionTemplate, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate, *restrictionStructures.RestrictionAuditContext) {
-	logger.Info("Starting restriction evaluation")
+	logger := flow.Log
+	logger.Info("Starting restriction evaluation, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Restriction evaluation details - PolicyType: %s, FlowType: %s, CasbApp: %s, Layer: %s",
 		policy.Type, flowType, casbApp, policy.Layer)
 
@@ -99,7 +100,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					accessControl = true
 				}
 				logger.Debug("Country-based restriction details - RequestIP: %s, AccessControl: %t", requestIP[0], accessControl)
-				allowed, accessLocation = countryBasedRestriction.EvaluateRestriction(requestIP[0], policy.Config, accessControl, uuid, rcuid)
+				allowed, accessLocation = countryBasedRestriction.EvaluateRestriction(requestIP[0], policy.Config, accessControl, uuid, rcuid, logger)
 				logger.Info("Country-based restriction AppName: %s - Access: %t - AccessLocation: %s", casbApp, allowed, accessLocation)
 				if !allowed {
 					context := map[string]string{
@@ -183,7 +184,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 			{
 				var fileFormatDownloaded string
 				logger.Info("Processing File format restriction for %s and access control: %s and file format: %s", casbApp, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"))
-				allowed, fileFormatDownloaded = fileTypeBasedRestriction.DownloadFileTypeRestrictionHandler(policy.Config, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"), uuid, rcuid)
+				allowed, fileFormatDownloaded = fileTypeBasedRestriction.DownloadFileTypeRestrictionHandler(policy.Config, policy.AccessControl, flow.Response.Header.Get("Content-Disposition"), uuid, rcuid, logger)
 				logger.Info("File format restriction AppName: %s - Access: %t - FileFormat: %s", casbApp, allowed, fileFormatDownloaded)
 				if !allowed {
 					context := map[string]string{
@@ -206,7 +207,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 			{
 				logger.Info("Processing Clipboard restriction for %s and policy type: %s", casbApp, policy.Type)
 				allowed = true
-				bodyBytes := clipboardRestriction.InjectionBytes(policy, flow, uuid, rcuid)
+				bodyBytes := clipboardRestriction.InjectionBytes(policy, flow, uuid, rcuid, logger)
 				if resultRestrictionTemplate == nil {
 					// Initialize the BodyInjection array before appending data
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{
@@ -231,7 +232,8 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 }
 
 func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) (bool, *restrictionStructures.RestrictionTemplate) {
-	logger.Info("Starting evaluation for application restriction access")
+	logger := flow.Log
+	logger.Info("Starting evaluation for application restriction access, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Application restriction access details - AppName: %s, FlowType: %s, CasbApp: %s",
 		appName, flowType, casbApp)
 

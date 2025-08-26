@@ -12,12 +12,8 @@ import (
 )
 
 func BaseControllerFigma(flow *proxy.Flow, webCycleType string) {
-	logger.Info("Starting Figma base controller for %s cycle", webCycleType)
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v",
-		flow.Request.Method,
-		flow.Request.URL.String(),
-		flow.Request.URL.Host,
-		flow.Request.Header)
+	logger.Info("Starting Figma base controller for %s cycle, URL: %s, IP: %s", webCycleType, flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s", flow.Request.Method, flow.Request.URL.String(), flow.Request.URL.Host)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().FigmaAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
@@ -55,7 +51,8 @@ func BaseControllerFigma(flow *proxy.Flow, webCycleType string) {
 	var updateRcuid bool
 
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
-	logger.SetRequestIDAndUUID(rcuid, uuid)
+	logger := logger.NewLoggerForRequest(rcuid, uuid)
+	flow.Log = logger
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
@@ -78,7 +75,7 @@ func BaseControllerFigma(flow *proxy.Flow, webCycleType string) {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 
 	} else {
-		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
+		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s, URL: %s, IP: %s", webCycleType, jwtToken.Email, flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 		switch webCycleType {
 		case "request":
@@ -97,24 +94,26 @@ func BaseControllerFigma(flow *proxy.Flow, webCycleType string) {
 			}
 		}
 	}
-	logger.Info("Completed Figma base controller processing for %s cycle", webCycleType)
+	logger.Info("Completed Figma base controller processing for %s cycle, URL: %s, IP: %s", webCycleType, flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Starting Figma request handler")
+	logger := flow.Log
+	logger.Info("Starting Figma request handler, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 	if loginCondition(flow) {
-		logger.Info("Login condition met - Initiating SAML request modification")
+		logger.Info("Login condition met - Initiating SAML request modification, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
-	logger.Info("Completed Figma request handler processing")
+	logger.Info("Completed Figma request handler processing, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Figma CASB Response flow initiated")
+	logger := flow.Log
+	logger.Info("Figma CASB Response flow initiated, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
-	logger.Info("Completed Figma response handler processing")
+	logger.Info("Completed Figma response handler processing, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }

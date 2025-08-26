@@ -12,13 +12,12 @@ import (
 )
 
 func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
-	logger.Info("Starting Dropbox base controller for %s cycle", webCycleType)
+	logger.Info("Starting Dropbox base controller for %s cycle, IP: %s, URL: %s", webCycleType, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v",
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s",
 		flow.Request.Method,
 		flow.Request.URL.String(),
-		flow.Request.URL.Host,
-		flow.Request.Header)
+		flow.Request.URL.Host)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().DropboxAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
@@ -64,7 +63,6 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 		})
 	}
 
-	logger.SetRequestIDAndUUID(rcuid, uuid)
 	if err != nil {
 		jwtToken = nil
 		logger.Error("Invalid JWT Access token found in the request - Token: %s, Error: %v", tokenValue, err)
@@ -76,27 +74,20 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 			"{ErrorBody-2}":  `(Please <u><a href="/miniorange-casb/clear-session?appName=` + envConfig.RetrieveStaticEnvConfig().DropboxAppKey + `">click here</a></u> to reset it. Once reset, you will be able to log in again. If the issue persists, contact your system administrator.)`,
 		}
 
-		logger.Info("JWT validation failed due to invalid or expired JWT token - ErrorCode: 401")
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
-
-		logger.Info("Applying unauthorized access restriction response handler for dropbox")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
-		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
+		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s, IP: %s, URL: %s", webCycleType, jwtToken.Email, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		logger.Debug("JWT token details - JWTToken: %v", jwtToken)
 
 		switch webCycleType {
 		case "request":
 			{
-				logger.Info("Request handler flow initiated")
 				requestHandler(flow, jwtToken, uuid, rcuid)
 			}
 		case "response":
 			{
-				logger.Info("Response handler flow initiated")
 				responseHandler(flow, jwtToken, uuid, rcuid)
-
-				logger.Info("Setting UUID cookie in response header")
 				uuidCookieValue := server_log_recorder.SetUuidValue(jwtToken.Email, flow.Request.URL.Host, flow.Request.Header.Get("MOUUID-Set-Value"), flow.Request.Header.Get("MOUUID"))
 				if uuidCookieValue != "" {
 					flow.Response.Header.Add("Set-Cookie", uuidCookieValue)
@@ -107,28 +98,25 @@ func BaseControllerDropbox(flow *proxy.Flow, webCycleType string) {
 		}
 	}
 
-	logger.Info("Completed Dropbox base controller processing for %s cycle", webCycleType)
+	logger.Info("Completed Dropbox base controller processing for %s cycle, IP: %s, URL: %s", webCycleType, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Dropbox request handler flow initiated")
-	logger.Debug("Request handler details - JWTToken: %v, RequestHeader: %v", jwtToken, flow.Request.Header)
+	logger.Info("Dropbox request handler flow initiated, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	if loginCondition(flow) {
-		logger.Info("Login condition met - Initiating SAML request modification")
+		logger.Info("Login condition met - Initiating SAML request modification, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
-	logger.Info("Dropbox CASB Request flow initiated")
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
-
-	logger.Info("Completed Dropbox request handler processing")
+	logger.Info("Completed Dropbox request handler processing, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Dropbox response handler flow initiated")
+	logger.Info("Dropbox response handler flow initiated, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 
-	logger.Info("Completed Dropbox response handler processing")
+	logger.Info("Completed Dropbox response handler processing, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }

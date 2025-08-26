@@ -7,12 +7,13 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	log "github.com/sirupsen/logrus"
 	"io"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 	"net"
 	"net/http"
 	"strings"
+
+	log "github.com/sirupsen/logrus"
 )
 
 type Options struct {

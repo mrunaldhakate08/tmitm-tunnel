@@ -64,7 +64,7 @@ var applicationKeys = map[*regexp.Regexp]string{
 	regexp.MustCompile(`^static\.zohocdn\.[a-z]{2,}$|^zmdownloadfree-accl\.zoho\.[a-z]{2,}$|^download-accl\.zoho\.[a-z]{2,}$|^download\.zoho\.[a-z]{2,}$`): "refererDomain",
 }
 
-func getAppNameWithDomain(host string) string {
+func getAppNameWithDomain(host string, logger *logger.Logger) string {
 	logger.Info("Zoho: Resolving application name from host")
 	logger.Debug("Zoho: Host = %s", host)
 	for pattern, appName := range applicationKeys {
@@ -78,16 +78,17 @@ func getAppNameWithDomain(host string) string {
 }
 
 func getAppNameWithPathPatterns(flow *proxy.Flow) string {
-	logger.Info("Zoho: Resolving application using path patterns")
+	logger := flow.Log
+	logger.Info("Zoho: Resolving application using path patterns, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Zoho: Request URL = %s", flow.Request.URL.String())
 	urlSegments := strings.Split(strings.Trim(flow.Request.URL.Path, "/"), "/")
 	if len(urlSegments) > 0 {
-		appName := getAppNameWithDomain(flow.Request.URL.Host)
+		appName := getAppNameWithDomain(flow.Request.URL.Host, logger)
 		if appName == "refererDomain" {
 			referer := strings.Split(flow.Request.Header.Get("Referer"), "/")
 			if len(referer) > 2 {
 				logger.Debug("Zoho: Referer = %s", referer[2])
-				return getAppNameWithDomain(referer[2])
+				return getAppNameWithDomain(referer[2], logger)
 			}
 		}
 		logger.Debug("Zoho: Application name found = %s", appName)
@@ -98,7 +99,8 @@ func getAppNameWithPathPatterns(flow *proxy.Flow) string {
 }
 
 func (g ZohoApplicationSelector) SelectApplication(flow *proxy.Flow) string {
-	logger.Info("Zoho: Selecting application")
+	logger := flow.Log
+	logger.Info("Zoho: Selecting application, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	appName := getAppNameWithPathPatterns(flow)
 	logger.Debug("Zoho: Final selected application = %s", appName)
 	return appName

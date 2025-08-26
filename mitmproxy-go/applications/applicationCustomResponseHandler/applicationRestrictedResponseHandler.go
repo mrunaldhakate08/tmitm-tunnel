@@ -10,11 +10,6 @@ import (
 	"strings"
 )
 
-var (
-	packageName = "applicationCustomResponseHandler"
-	filePath    = utility.GetWorkingDirectory() + "/applications/applicationCustomResponseHandler"
-)
-
 type ContentTypeMapping struct {
 	AcceptPattern string
 	ContentType   string
@@ -50,7 +45,7 @@ var contentTypeMappings = []ContentTypeMapping{
 }
 
 // getContentTypeMapping finds the appropriate mapping based on Accept header
-func getContentTypeMapping(acceptHeader string, isXHR bool) ContentTypeMapping {
+func getContentTypeMapping(acceptHeader string, isXHR bool, logger *logger.Logger) ContentTypeMapping {
 	logger.Info("Getting content type mapping")
 	logger.Debug("Accept header: %s, IsXHR: %t", acceptHeader, isXHR)
 	if isXHR || strings.Contains(acceptHeader, "application/json") {
@@ -73,7 +68,8 @@ func getContentTypeMapping(acceptHeader string, isXHR bool) ContentTypeMapping {
 }
 
 func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string, uuid string, rcuid string) {
-	logger.Info("Starting application restricted response handler")
+	logger := flow.Log
+	logger.Info("Starting application restricted response handler, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Request details - Method: %s, URL: %s, Accept: %s", 
 		flow.Request.Method, 
 		flow.Request.URL.String(), 
@@ -86,7 +82,7 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 	logger.Debug("Request analysis - Accept header: %s, IsXHR: %t", acceptHeader, isXHR)
 
 	// Get the appropriate content type mapping
-	mapping := getContentTypeMapping(acceptHeader, isXHR)
+	mapping := getContentTypeMapping(acceptHeader, isXHR, logger)
 	logger.Debug("Selected content type mapping - Content-Type: %s, StatusCode: %d, IsJSON: %t", 
 		mapping.ContentType, mapping.StatusCode, mapping.IsJSON)
 
@@ -106,9 +102,8 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 		}
 
 		bodyContent = string(data)
-		
-		bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap, uuid, rcuid)
-		logger.Info("Template context values replaced successfully")
+		bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap, logger)
+		logger.Info("Template context values replaced successfully, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	}
 
 	statusCode := mapping.StatusCode
@@ -134,5 +129,5 @@ func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[st
 
 	flow.Response = &response
 
-	logger.Info("Application restricted response sent successfully")
+	logger.Info("Application restricted response sent successfully, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }

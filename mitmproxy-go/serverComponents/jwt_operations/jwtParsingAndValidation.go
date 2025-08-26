@@ -45,7 +45,7 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 }
 
 // ParseGroupJWTToken parses a JWT token string and returns the claims.
-func ParseGroupJWTToken(tokenString string) (*ProxyGroupToken, error) {
+func ParseGroupJWTToken(tokenString string, logger *logger.Logger) (*ProxyGroupToken, error) {
 	logger.Info("Starting group JWT token parsing and validation")
 	logger.Debug("Group JWT parsing details - Token: %s", tokenString)
 

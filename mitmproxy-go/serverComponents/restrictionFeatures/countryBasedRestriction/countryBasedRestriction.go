@@ -38,7 +38,7 @@ func Restriction(ipAddress string) *LocationRestriction {
 
 var LocationListSession = make(map[string]string)
 
-func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, error) {
+func (locationRestrictionConfig *LocationRestriction) GetLocation(logger *logger.Logger) ([]byte, error) {
 	logger.Info("Starting geolocation API request")
 
 	url := fmt.Sprintf("http://%s/json/%s?key=%s&fields=%s", locationRestrictionConfig.HostName, locationRestrictionConfig.IPAddress, locationRestrictionConfig.APIKey, locationRestrictionConfig.QueryKey)
@@ -63,7 +63,7 @@ func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, err
 	return body, nil
 }
 
-func EvaluateRestriction(ipAddress string, locations []string, accessControl bool, uuid string, rcuid string) (bool, string) {
+func EvaluateRestriction(ipAddress string, locations []string, accessControl bool, uuid string, rcuid string, logger *logger.Logger) (bool, string) {
 	logger.Info("Starting country-based restriction evaluation")
 	logger.Debug("Country restriction details - IPAddress: %s, AllowedLocations: %v, AccessControl: %t",
 		ipAddress, locations, accessControl)
@@ -78,7 +78,7 @@ func EvaluateRestriction(ipAddress string, locations []string, accessControl boo
 		logger.Debug("Location not in cache, performing API lookup")
 		locationRestriction := Restriction(remoteAddr)
 
-		locationData, err := locationRestriction.GetLocation()
+		locationData, err := locationRestriction.GetLocation(logger)
 		if err != nil {
 			logger.Error("Error retrieving location from API - IPAddress: %s, Error: %v", remoteAddr, err)
 			return false, "ERROR_IN_LOCATION_RETRIEVAL"

@@ -9,7 +9,7 @@ import (
 )
 
 func UpdateCASBWebsocketRequestCookies(request *http.Request, encryptionMechanism string) {
-	logger.Info("Starting CASB WebSocket request cookie update")
+	logger.Info("Starting CASB WebSocket request cookie update, URL: %s", request.URL.String())
 	logger.Debug("Request details - Host: %s, URL: %s, Method: %s", 
 		request.Host, 
 		request.URL.String(), 
@@ -35,15 +35,14 @@ func UpdateCASBWebsocketRequestCookies(request *http.Request, encryptionMechanis
 		request.Header.Add("Cookie", finalCookieValue)
 		logger.Debug("Updated cookies in header")
 		
-		logger.Info("CASB WebSocket request cookies updated successfully")
+		logger.Info("CASB WebSocket request cookies updated successfully, URL: %s", request.URL.String())
 	} else {
 		logger.Debug("No cookies found in request - Skipping cookie processing, Request URL: %s, Request Headers: %+v", request.URL.String(), request.Header)
 	}
 }
 
 func WebSocketRequestMiddlewareHandler(req *http.Request) bool {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
-	logger.Info("Starting WebSocket request middleware handler")
+	logger.Info("Starting WebSocket request middleware handler, URL: %s", req.URL.String())
 	logger.Debug("Request details - Host: %s, URL: %s, Method: %s, Headers: %+v", 
 		req.Host, 
 		req.URL.String(), 
@@ -73,7 +72,7 @@ func WebSocketRequestMiddlewareHandler(req *http.Request) bool {
 
 		UpdateCASBWebsocketRequestCookies(req, encryptionMechanism)
 		
-		logger.Info("WebSocket request middleware processing completed for application - %s", casbApp)
+		logger.Info("WebSocket request middleware processing completed for application - %s, URL: %s", casbApp, req.URL.String())
 		return false
 	}
 }

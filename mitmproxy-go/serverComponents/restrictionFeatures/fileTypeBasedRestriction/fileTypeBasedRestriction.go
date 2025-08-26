@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string, uuid string, rcuid string) (bool, string) {
+func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string, uuid string, rcuid string, logger *logger.Logger) (bool, string) {
 	logger.Info("Starting file type-based restriction handler")
 	logger.Debug("File type restriction details - FileTypes: %v, AccessControl: %s, ContentDisposition: %s",
 		fileType, accessControl, contentDispositionHeader)

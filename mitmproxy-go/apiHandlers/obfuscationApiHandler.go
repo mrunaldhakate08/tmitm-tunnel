@@ -19,7 +19,6 @@ var apiResp struct {
 }
 
 func ObfuscateJavaScriptCodes() {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting JavaScript obfuscation process")
 	
 	// Define the directory path

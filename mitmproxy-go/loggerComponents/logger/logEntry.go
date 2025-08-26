@@ -67,9 +67,14 @@ func InitializeStructuredLogger() {
 	fmt.Println("Structured logger initialized successfully")
 }
 
-func SetRequestIDAndUUID(requestID string, userID string) {
-	globalLogger.RequestID = requestID
-	globalLogger.UserID = userID
+func NewLoggerForRequest(requestID, uuid string) *Logger {
+	config := globalLogger.config
+
+	return &Logger{
+		RequestID: requestID,
+		UserID:    uuid,
+		config:    config,
+	}
 }
 
 func getLogLevelFromString(level string) LogLevel {
@@ -242,8 +247,8 @@ func (l *Logger) output(entry LogEntry) {
 		output = fmt.Sprintf("%s %s [%s] [%s] %s => %s => %s:%d | %s",
 			timestamp,
 			colorFunc(fmt.Sprintf("[%s]", entry.Level)),
-			entry.RequestID,
 			entry.UserID,
+			entry.RequestID,
 			entry.PackageName,
 			entry.FileName,
 			entry.FunctionName,
@@ -299,30 +304,51 @@ func (l *Logger) logWithError(level LogLevel, skip int, err error, format string
 
 // Logger instance methods
 func (l *Logger) Debug(format string, args ...interface{}) {
-	l.log(DEBUG, 3, format, args...)
+	if l.config == nil {
+		return
+	}
+	l.log(DEBUG, 4, format, args...)
 }
 
 func (l *Logger) Info(format string, args ...interface{}) {
-	l.log(INFO, 3, format, args...)
+	if l.config == nil {
+		return
+	}
+	l.log(INFO, 4, format, args...)
 }
 
 func (l *Logger) Warn(format string, args ...interface{}) {
-	l.log(WARN, 3, format, args...)
+	if l.config == nil {
+		return
+	}
+	l.log(WARN, 4, format, args...)
 }
 
 func (l *Logger) Error(format string, args ...interface{}) {
-	l.log(ERROR, 3, format, args...)
+	if l.config == nil {
+		return
+	}
+	l.log(ERROR, 4, format, args...)
 }
 
 func (l *Logger) ErrorWithErr(err error, format string, args ...interface{}) {
-	l.logWithError(ERROR, 3, err, format, args...)
+	if l.config == nil {
+		return
+	}
+	l.logWithError(ERROR, 4, err, format, args...)
 }
 
 func (l *Logger) Fatal(format string, args ...interface{}) {
-	l.logWithError(FATAL, 3, nil, format, args...)
+	if l.config == nil {
+		return
+	}
+	l.logWithError(FATAL, 4, nil, format, args...)
 }
 
 func (l *Logger) FatalWithErr(err error, format string, args ...interface{}) {
+	if l.config == nil {
+		return
+	}
 	l.logWithError(FATAL, 4, err, format, args...)
 }
 

@@ -10,7 +10,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 )
 
-func validateCasbSession(parsedToken *jwtOperations.ProxyToken) (bool, bool) {
+func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.Logger) (bool, bool) {
 	logger.Info("Starting CASB session validation")
 	logger.Debug("Session validation details - CasbApp: %s, GroupId: %s",
 		parsedToken.CasbApplication, parsedToken.GroupId)
@@ -22,7 +22,7 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) (bool, bool) {
 	}
 
 	logger.Debug("Building database filter for session validation")
-	groupId := utility.ConvertStringToObjectId(parsedToken.GroupId)
+	groupId := utility.ConvertStringToObjectId(parsedToken.GroupId, logger)
 	filter := bson.M{
 		"group_id": groupId,
 		"key":      parsedToken.AuthKey,
@@ -56,73 +56,73 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken) (bool, bool) {
 				}
 
 			}
-			data, _ := mongoDbQueries.MongoFindOneWithProjection(shopifyColletionName, filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection(shopifyColletionName, filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Shopify session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "shopify_plus":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("shopifyplussessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("shopifyplussessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Shopify Plus session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "office365":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("office365sessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("office365sessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Office365 session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "google":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("googlesessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("googlesessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Google session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "atlassian":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("atlassiansessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("atlassiansessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Atlassian session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "slack":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("slacksessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Slack session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "github":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("githubsessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("GitHub session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "asana":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("asanasessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("asanasessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Asana session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "dropbox":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("dropboxsessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("dropboxsessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Dropbox session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "figma":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("figmasessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("figmasessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Figma session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "valgenesis":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("valgenesissessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("valgenesissessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Valgenesis session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
 	case "zoho":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("zohosessions", filter, bson.M{"users.sessions.$": 1})
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("zohosessions", filter, bson.M{"users.sessions.$": 1}, logger)
 			logger.Debug("Zoho session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}

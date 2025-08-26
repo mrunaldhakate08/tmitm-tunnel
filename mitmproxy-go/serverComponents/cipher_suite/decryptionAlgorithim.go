@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
+func DecryptAES(key []byte, encrypted string, iv []byte, logger *logger.Logger) (string, error) {
 	logger.Info("Starting AES decryption")
 	logger.Debug("Starting AES decryption - Key Exists: %t, Encrypted Exists: %t, IV Exists: %t",
 		key != nil, encrypted != "", iv != nil)

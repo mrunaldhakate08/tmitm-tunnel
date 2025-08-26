@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, uuid string, rcuid string) []byte {
+func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, uuid string, rcuid string, logger *logger.Logger) []byte {
 	logger.Info("Starting clipboard restriction script injection")
 	logger.Debug("Clipboard injection details - PolicyConfig: %+v, URL: %s, Custom Parameters Contains: %t", policy.Config, flow.Request.URL.String(), flow.Response.CustomParameters != nil)
 
@@ -30,7 +30,7 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 	baseScriptPath := utility.GetWorkingDirectory() + "/serverComponents/resources/js/mo-pu.js"
 	logger.Debug("Base script path determined - Path: %s", baseScriptPath)
 
-	baseScriptContent, err := utility.ReadFileAsString(baseScriptPath)
+	baseScriptContent, err := utility.ReadFileAsString(baseScriptPath, logger)
 	if err != nil {
 		logger.Error("Error reading base clipboard script file base script path - Path: %s, Error: %v", baseScriptPath, err)
 		return nil
@@ -53,7 +53,7 @@ func InjectionBytes(policy *jwtOperations.RestrictionPolicy, flow *proxy.Flow, u
 		scriptPath := utility.GetWorkingDirectory() + "/serverComponents/resources/js/" + scriptName
 		logger.Debug("Adding inline script - Option: %s, Tag: %s, ScriptName: %s, Script Path: %s", option, tag, scriptName, scriptPath)
 
-		scriptContent, err := utility.ReadFileAsString(scriptPath)
+		scriptContent, err := utility.ReadFileAsString(scriptPath, logger)
 		if err != nil {
 			logger.Error("Error reading restriction script file - Path: %s, Error: %v", scriptPath, err)
 			return

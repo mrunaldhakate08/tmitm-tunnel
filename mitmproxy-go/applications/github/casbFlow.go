@@ -7,7 +7,6 @@ import (
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
-	"mitmproxy-go/loggerComponents/logger"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler"
 	"mitmproxy-go/serviceModels"
@@ -17,18 +16,19 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	logger := flow.Log
 	appName := ""
-	logger.Info("Starting CASB request handling for Github application")
+	logger.Info("Starting CASB request handling for Github application, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	logger.Debug("CASB request details - User: %s, URL: %s",
 		jwtToken.Email, flow.Request.URL.String())
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "request", envConfig.RetrieveStaticEnvConfig().GithubAppKey, uuid, rcuid)
 
 	logger.Debug("CASB restriction check result - Access: %v, HasRestrictionTemplate: %v",
-	access, RestrictionTemplate != nil)
+		access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Info("Access restricted applying restricted access template for Github")
+		logger.Info("Access restricted applying restricted access template for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 		if strings.Contains(flow.Request.Header.Get("Accept"), "application/json") {
 			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`)
@@ -46,14 +46,14 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
-		logger.Info("Access granted updating CASB request cookies for Github")
 		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-		logger.Info("CASB request handling completed successfully for Github")
 	}
+	logger.Info("CASB request handling completed for Github")
 }
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	logger := flow.Log
 	appName := ""
-	logger.Info("Starting CASB response handling for Github application")
+	logger.Info("Starting CASB response handling for Github application, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	logger.Debug("CASB response details - JWTToken: %v, StatusCode: %d",
 		jwtToken, flow.Response.StatusCode)
 
@@ -67,7 +67,7 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Info("Access restricted applying restricted access template for Github")
+		logger.Info("Access restricted applying restricted access template for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		logger.Debug("Restriction template details - RestrictionContext: %v", RestrictionTemplate.RestrictionContext)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
@@ -75,31 +75,31 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
 
-		logger.Info("Response body substitution flow initiated for Github")
+		logger.Info("Response body substitution flow initiated for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
-			logger.Info("Clipboard restriction script exists for Github")
+			logger.Info("Clipboard restriction script exists for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
 
-			logger.Info("Body substitution completed successfully for Github")
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Info("Content length updated successfully for Github")
+			logger.Debug("Updated content length in response body for Github, Content-Length: %s", flow.Response.Header.Get("Content-Length"))
 		}
 	}
 
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().GithubAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-	logger.Info("Response cookie update completed successfully for Github")
+	logger.Info("Response cookie update completed successfully for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	logger.Info("Starting SAML request modification for Github and checking if SAMLResponse exists in the request body")
+	logger := flow.Log
+	logger.Info("Starting SAML request modification for Github and checking if SAMLResponse exists in the request body, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
-	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
+	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid, logger)
 	if exists {
-		logger.Info("Found SAML response in request body")
+		logger.Info("Found SAML response in request body, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		logger.Debug("Splitting SAML response into parts - SAMLResponse: %s, Parts: %d", samlResponse, len(samlResponse)/10)
 
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
@@ -113,12 +113,12 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			logger.Error("Error occurred in rotating SAML response parts - SAML Response Parts: %s, Error: %v", samlResponseParts, err)
 		}
 
-		logger.Info("SAML response parts rotated successfully")
+		logger.Info("SAML response parts rotated successfully, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
-		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
+		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid, logger)
 		if update {
-			logger.Info("SAML response updated successfully")
+			logger.Info("SAML response updated successfully, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 
 			flow.Request.Body = []byte(updatedValue)
@@ -126,15 +126,16 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			logger.Error("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
 		}
 	}
-	logger.Info("SAML request modification completed for Github")
+	logger.Info("SAML request modification completed for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
-	logger.Info("Starting body substitution for Github")
+	logger := flow.Log
+	logger.Info("Starting body substitution for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
-		logger.Info("Decoding response body for substitution")
+		logger.Info("Decoding response body for substitution, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For")	)
 
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
@@ -146,7 +147,7 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			logger.Debug("Script injections applied successfully for Github - BodyBytes Exists: %t", string(bodyBytes) != "")
 
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
-			logger.Info("Body substitution and re-encoding completed for Github")
 		}
 	}
+	logger.Info("Body substitution and re-encoding completed for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }

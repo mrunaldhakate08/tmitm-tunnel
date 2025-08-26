@@ -3,6 +3,7 @@ package cookieManagerUtils
 import (
 	"fmt"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	"strings"
 	"time"
@@ -11,6 +12,8 @@ import (
 )
 
 func customCookieEncryption(cookieName string, casbApp string) bool {
+	logger.Info("Starting custom cookie encryption")
+	logger.Debug("Custom cookie encryption details - CookieName: %s, CASBApp: %s", cookieName, casbApp)
 	switch casbApp {
 
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
@@ -107,8 +110,10 @@ func ConvertRequestCookieStringToMapCASB(cookieString string) map[string]string 
 }
 
 func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMechanism string, browserID string) string {
+	logger.Info("Decrypting request cookies string")
+	logger.Debug("Decrypt request cookies string details - EncryptionMechanism: %s, BrowserID: %s", encryptionMechanism, browserID)
 	var kvPairs []string
-	var err error
+	var err error	
 
 	// Iterate over the map and concatenate each key and value
 	for key, value := range cookieMap {
@@ -145,11 +150,13 @@ func DecryptRequestCookiesStringCASB(cookieMap map[string]string, encryptionMech
 
 	// Join all the key-value pairs using "; " as separator
 	resultString := strings.Join(kvPairs, "; ")
-
+	logger.Info("Request cookies decryption flow completed")
 	return resultString
 }
 
-func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64, uuid string, rcuid string, browserID string) string {
+func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechanism string, expiryValue int64, uuid string, rcuid string, browserID string, logger *logger.Logger) string {
+	logger.Info("Starting encrypt response cookie")
+	logger.Debug("Encrypt response cookie details - CASBApp: %s, EncryptionMechanism: %s, ExpiryValue: %d, BrowserID: %s", casbApp, encryptionMechanism, expiryValue, browserID)
 	if !strings.Contains(setCookieValue, "expires") {
 		t := time.Unix(expiryValue, 0)
 		setCookieValue += "; expires=" + t.UTC().Format("Mon, 02-Jan-2006 15:04:05 GMT")
@@ -173,6 +180,6 @@ func EncryptResponseCookieCASB(setCookieValue string, casbApp, encryptionMechani
 		}
 	}
 	splitCookieValue[0] = strings.Join(cookieValue, "=")
-
+	logger.Info("Response cookie encryption flow completed")
 	return strings.Join(splitCookieValue, "; ")
 }

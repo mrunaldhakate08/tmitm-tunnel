@@ -13,12 +13,11 @@ import (
 )
 
 func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
-	logger.Info("Starting Atlassian base controller for %s cycle", webCycleType)
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v",
+	logger.Info("Starting Atlassian base controller for %s cycle, IP: %s, URL: %s", webCycleType, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s",
 		flow.Request.Method,
 		flow.Request.URL.String(),
-		flow.Request.URL.Host,
-		flow.Request.Header)
+		flow.Request.URL.Host)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().AtlassianAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
@@ -55,7 +54,8 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 	var updateRcuid bool
 
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
-	logger.SetRequestIDAndUUID(rcuid, uuid)
+	logger := logger.NewLoggerForRequest(rcuid, uuid)
+	flow.Log = logger
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
@@ -78,7 +78,7 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 
 	} else {
-		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
+		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s, IP: %s, URL: %s", webCycleType, jwtToken.Email, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		logger.Debug("JWT token details - JWTToken: %v, WebCycleType: %s", jwtToken, webCycleType)
 
 		switch webCycleType {
@@ -98,23 +98,25 @@ func BaseControllerAtlassian(flow *proxy.Flow, webCycleType string) {
 			}
 		}
 	}
-	logger.Info("Completed Atlassian base controller processing for %s cycle", webCycleType)
+	logger.Info("Completed Atlassian base controller processing for %s cycle, IP: %s, URL: %s", webCycleType, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	logger := flow.Log
 	logger.Info("Starting Atlassian request handler")
 
 	if flow.Request.URL.Host == "auth.atlassian.com" && strings.HasPrefix(flow.Request.URL.Path, "/login/callback") {
-		logger.Info("Login condition met - Initiating SAML request modification")
+		logger.Info("Login condition met - Initiating SAML request modification, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
-	logger.Info("Completed Atlassian request handler processing")
+	logger.Info("Completed Atlassian request handler processing, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Atlassian CASB Response flow initiated")
+	logger := flow.Log
+	logger.Info("Atlassian CASB Response flow initiated, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
-	logger.Info("Atlassian response handler processing completed")
+	logger.Info("Atlassian response handler processing completed, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
