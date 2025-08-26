@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/logger"
 	"net/http"
 	"strings"
 )
@@ -38,51 +39,73 @@ func Restriction(ipAddress string) *LocationRestriction {
 var LocationListSession = make(map[string]string)
 
 func (locationRestrictionConfig *LocationRestriction) GetLocation() ([]byte, error) {
+	logger.Info("Starting geolocation API request")
+
 	url := fmt.Sprintf("http://%s/json/%s?key=%s&fields=%s", locationRestrictionConfig.HostName, locationRestrictionConfig.IPAddress, locationRestrictionConfig.APIKey, locationRestrictionConfig.QueryKey)
+
+	logger.Debug("Geolocation API URL constructed - URL: %s", url)
 
 	response, err := http.Get(url)
 	if err != nil {
+		logger.Error("Failed to send HTTP request to geolocation API - URL: %s, Error: %v", url, err)
 		return nil, err
 	}
 	defer response.Body.Close()
 
 	body, err := ioutil.ReadAll(response.Body)
 	if err != nil {
+		logger.Error("Failed to read response body from geolocation API - Error: %v", err)
 		return nil, err
 	}
+	logger.Debug("Response body read successfully - StatusCode: %d", response.StatusCode)
 
+	logger.Info("Geolocation API request completed successfully")
 	return body, nil
 }
 
 func EvaluateRestriction(ipAddress string, locations []string, accessControl bool, uuid string, rcuid string) (bool, string) {
+	logger.Info("Starting country-based restriction evaluation")
+	logger.Debug("Country restriction details - IPAddress: %s, AllowedLocations: %v, AccessControl: %t",
+		ipAddress, locations, accessControl)
+
 	var userLocation string
 	remoteAddr := strings.Split(ipAddress, ":")[0]
 
 	if value, exists := LocationListSession[remoteAddr]; exists {
 		userLocation = value
+		logger.Debug("Location found in cache - CachedLocation: %s", userLocation)
 	} else {
+		logger.Debug("Location not in cache, performing API lookup")
 		locationRestriction := Restriction(remoteAddr)
+
 		locationData, err := locationRestriction.GetLocation()
 		if err != nil {
-			fmt.Println("Error retrieving location:", err)
+			logger.Error("Error retrieving location from API - IPAddress: %s, Error: %v", remoteAddr, err)
 			return false, "ERROR_IN_LOCATION_RETRIEVAL"
 		}
+		logger.Debug("Geolocation API response received")
 
 		var locationDataJson LocationData
 		err = json.Unmarshal(locationData, &locationDataJson)
 		if err != nil {
-			fmt.Println("Error decoding JSON:", err)
+			logger.Error("Error decoding location JSON response - Error: %v", err)
 			return false, "ERROR_IN_LOCATION_RETRIEVAL"
 		}
+
 		userLocation = locationDataJson.Country
 		LocationListSession[remoteAddr] = userLocation
+		logger.Debug("Location cached for future requests - IPAddress: %s, UserLocation: %s", remoteAddr, userLocation)
 	}
 
 	for i := 0; i < len(locations); i++ {
 		if locations[i] == userLocation {
+			logger.Info("Country-based restriction evaluation completed - location matched")
+			logger.Debug("Location matched - UserLocation: %s, MatchedLocation: %s, AccessControl: %t",
+				userLocation, locations[i], accessControl)
 			return accessControl, userLocation
 		}
 	}
 
+	logger.Info("Country-based restriction evaluation completed - location not matched")
 	return !accessControl, userLocation
 }

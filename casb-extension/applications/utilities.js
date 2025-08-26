@@ -8,15 +8,14 @@ function saveFormPostData(samlResponse, relayState, actionUrl, userName) {
         }
     };
 
-    chrome.storage.local.set(dataToSave, function() {
-        console.log("Form post data saved successfully.");
-    });
+    globalStorage.set('formPostData', dataToSave.formPostData);
+    console.log("Form post data saved successfully.");
 }
 
 
 function deleteFormPostData() {
-    chrome.storage.local.remove('formPostData', function() {
-        console.log("Form post data deleted successfully.");
+    globalStorage.set('formPostData', undefined, function(){
+      console.log("Form post data deleted successfully.");
     });
 }
 
@@ -75,10 +74,10 @@ function isAppEnabled(config) {
         "macAddress": macAddress,
         "osType": osType
       } 
-      storage.set({ 'deviceMetadata': deviceMetadata}, () => {
+      globalStorage.set('deviceMetadata', deviceMetadata, () => {
         
         //set mac address header rule for all mo-proxy domains
-        headerAssertionHandler(undefined, "default", app_constants.mo_proxy_base_domain_regex, undefined);
+        headerAssertionHandler(undefined, "default", undefined, true);
       });
     })
 }
@@ -88,32 +87,65 @@ async function setDlpProxyEndpoint(){
     .then(response => response.json())
     .then(data => {
       if (data && data.moDlpKey && "pKFYLhJrZyqCmM42Kv8P" === data.moDlpKey ){
-        storage.get("dlpProxyEndpoint", function (conf) {
+        globalStorage.get(["dlpProxyEndpoint"], function (conf) {
           if(!conf.dlpProxyEndpoint){
-            storage.set({ "dlpProxyEndpoint": "PROXY localhost:11119" }, () => {
+            globalStorage.set("dlpProxyEndpoint", "PROXY localhost:11119", () => {
               enableScapProxy();
             });
             }
           })
         }
   })
-  .catch(error => {
-    console.log('Failed to fetch:', error);
-    storage.get("dlpProxyEndpoint", function (conf) {
-      if(conf.dlpProxyEndpoint){
-        storage.remove( "dlpProxyEndpoint");
-        enableScapProxy();
+      .catch(error => {
+      console.log('Failed to fetch:', error);
+      globalStorage.get(["dlpProxyEndpoint"], function (conf) {
+        if(conf.dlpProxyEndpoint){
+          globalStorage.remove("dlpProxyEndpoint", () => {
+            enableScapProxy();
+          });
         }
       })
-  })
+    })
+}
+
+async function setAgentProxyEndpoint(){
+  try {
+    // Check if response is OK (status 200)
+    const response = await fetch('http://localhost:8004/');
+    if (response.ok) {
+        globalStorage.get(["AgentProxyEndpoint"], function (conf) {
+          if (!conf.AgentProxyEndpoint) {
+            globalStorage.set("AgentProxyEndpoint", "PROXY localhost:6586", () => {
+              enableScapProxy();
+            });
+          }
+        });
+      } else {
+        globalStorage.get(["AgentProxyEndpoint"], function (conf) { 
+          if (conf.AgentProxyEndpoint) {
+            globalStorage.remove("AgentProxyEndpoint", () => {
+              enableScapProxy();
+            });
+          }    
+        });
+      }
+    } catch (error) {
+      globalStorage.get(["AgentProxyEndpoint"], function (conf) { 
+        if (conf.AgentProxyEndpoint) {
+          globalStorage.remove("AgentProxyEndpoint", () => {
+            enableScapProxy();
+          });
+        }    
+      });
+  }
 }
 
 function setSessionKeyInStorage(){
-  storage.get("session_key", async function (conf) {
-    if(conf.session_key== undefined){
+  globalStorage.get(["session_key"], function (conf) {
+    if(conf.session_key == undefined){
       const sessionKey = crypto.randomUUID(); 
-      storage.set({ session_key: sessionKey });
+      globalStorage.set('session_key', sessionKey);
       
-    }})
+    }});
 }
 

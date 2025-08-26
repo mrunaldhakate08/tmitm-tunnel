@@ -4,6 +4,31 @@ const configuration_msg="Please select your application Configuration";
 const windows_msi_binary_url="https://reverse-proxy-resources.s3.us-east-1.amazonaws.com/authorities/miniorange-secure-trust-agent-v2.msi";
 const unix_binary_url="https://reverse-proxy-resources.s3.us-east-1.amazonaws.com/authorities/miniorange-secure-trust-installer-v2.tar";
 
+function initializeStorageCache() {
+    return new Promise((resolve, reject) => {
+        if (globalStorage.isReady()) {
+            resolve();
+            return;
+        }
+
+        // Initialize with promise-based approach
+        globalStorage.init()
+            .then(() => {
+                console.log('globalStorage initialized in popup context');
+                resolve();
+            })
+            .catch(error => {
+                console.error('Failed to initialize storage cache:', error);
+                reject(error);
+            });
+    });
+}
+
+// Initialize storage cache
+initializeStorageCache().catch(error => {
+    console.error('Failed to initialize storage cache:', error);
+});
+
 function setDefaultActiveTab() {
     const firstValidTab = Array.from(document.querySelectorAll('.menu li a')).find(a =>
         a.id !== 'mode-toggle' && !a.href.includes('faq.miniorange.com')
@@ -25,7 +50,7 @@ function setDefaultActiveTab() {
 }
 
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     // Elements
     const modeToggle = document.getElementById('mode-toggle');
     const modeIcon = document.getElementById('mode-icon');
@@ -37,96 +62,90 @@ document.addEventListener('DOMContentLoaded', function() {
     const enableText = document.getElementById('enable_application');
     const reset = document.getElementById('reset-settings-text');
     const ipText = document.getElementById('currentIP');
+    const deviceStatusText = document.getElementById('deviceStatus');
+    const currentProxyMode = document.getElementById('currentProxyMode');
     const rightarrow = document.querySelector('.fa-solid');
     const reset_os = document.getElementById('reset-os');
-    const yesbtn = document.getElementById('yes');
-    const nobtn = document.getElementById('no');
+    const yesbtn = document.getElementById('restart-yes');
+    const nobtn = document.getElementById('restart-no');
     const resetyesbtn = document.getElementById('reset-yes');
     const resetnobtn = document.getElementById('reset-no');
-    const secureicon = document.querySelector('.secure-icon')
+    const secureicon = document.querySelector('.secure-icon');
+
+    const screens = [screen3, screen4, screen5, screen6];
+    const textElements = [powerStatus, enableText, ipText, deviceStatusText, currentProxyMode, rightarrow, reset_os, yesbtn, nobtn, resetyesbtn, resetnobtn, reset];
 
     // Menu click handlers
-    document.querySelectorAll('.menu li a').forEach(item => {
-        item.addEventListener('click', function() {
-            if (this.id === 'mode-toggle' || this.href.includes('faq.miniorange.com')) {
-                return;
-            }
-            
-            document.querySelectorAll('.menu li').forEach(li => {
-                li.classList.remove('active-tab');
-            });
+    document.querySelectorAll('.menu li').forEach(item => {
+        item.addEventListener('click', function (e) {
+            const anchor = this.querySelector('a');
+            if (!anchor) return;
     
-            this.parentElement.classList.add('active-tab');
+            if (anchor.id === 'mode-toggle' || anchor.href.includes('faq.miniorange.com')) return;
     
-            const liWithTooltip = this.parentElement;
-            const tooltip = bootstrap.Tooltip.getInstance(liWithTooltip);
-            
+            document.querySelectorAll('.menu li').forEach(li => li.classList.remove('active-tab'));
+            this.classList.add('active-tab');
+    
+            const tooltip = bootstrap.Tooltip.getInstance(this);
             if (tooltip) {
-                setTimeout(() => {
-                    tooltip.hide();
-                }, 200);
+                setTimeout(() => tooltip.hide(), 200);
             }
         });
     });
-
+    
     let isLightMode = true;
 
     // Load saved preference
     const darkModePref = localStorage.getItem('darkMode');
     if (darkModePref !== null) {
-    isLightMode = darkModePref !== 'true';
-     applyModeChanges();
-    }
-    
-    modeToggle.addEventListener('click', function(e) {
-        e.preventDefault();
-        isLightMode = !isLightMode;
-        localStorage.setItem('darkMode', (!isLightMode).toString());
+        isLightMode = darkModePref !== 'true';
         applyModeChanges();
-    });
+    }
 
-    
-    function applyModeChanges() {
-        modeIcon.src = isLightMode
-            ? '/resources/images/dark_mode.png'
-            : '/resources/images/light_mode.png';
-
-            secureicon.src = isLightMode 
-                ? '/resources/images/secure.png' 
-                : '/resources/images/dark-secure.png'
-
-        screen4.style.backgroundColor = isLightMode ? '' : '#263238';
-        screen3.style.backgroundColor = isLightMode ? '' : '#263238';
-        screen5.style.backgroundColor = isLightMode ? '' : '#263238';
-        screen6.style.backgroundColor = isLightMode ? '' : '#263238';
-
-        if (isLightMode) {
-            screen3.classList.remove('dark_mode');
-            screen4.classList.remove('dark_mode');
-            screen5.classList.remove('dark_mode');
-            screen6.classList.remove('dark_mode');
-        } else {
-            screen3.classList.add('dark_mode');
-            screen4.classList.add('dark_mode');
-            screen5.classList.add('dark_mode');
-            screen6.classList.add('dark_mode');
+    if (modeToggle) {
+        const modeToggleLi = modeToggle.closest('li');
+        if (modeToggleLi) {
+            modeToggleLi.addEventListener('click', function (e) {
+                e.preventDefault();
+                console.log('Dark mode toggle clicked. Current mode:', isLightMode ? 'light' : 'dark');
+                isLightMode = !isLightMode;
+                localStorage.setItem('darkMode', (!isLightMode).toString());
+                console.log('New mode:', isLightMode ? 'light' : 'dark');
+                applyModeChanges();
+            });
         }
+    } else {
+        console.error('Mode toggle element not found');
+    }
 
-        const textColor = isLightMode ? 'black' : 'white';
-        powerStatus.style.color = textColor;
-        enableText.style.color = textColor;
-        ipText.style.color = textColor;
-        rightarrow.style.color = textColor;
-        reset_os.style.color = textColor;
-        yesbtn.style.color = textColor;
-        nobtn.style.color = textColor;
-        resetyesbtn.style.color = textColor;
-        resetnobtn.style.color = textColor;
-        reset.style.color = textColor;
+    function applyModeChanges() {
+        try {
+            if (modeIcon) {
+                modeIcon.src = isLightMode
+                    ? '/resources/images/dark_mode.png'
+                    : '/resources/images/light_mode.png';
+            }
 
-        
+            if (secureicon) {
+                secureicon.src = isLightMode
+                    ? '/resources/images/secure.png'
+                    : '/resources/images/dark-secure.png';
+            }
 
-        
+            screens.forEach(screen => {
+                if (screen) {
+                    screen.style.backgroundColor = isLightMode ? '' : '#263238';
+                    screen.classList.toggle('dark_mode', !isLightMode);
+                }
+            });
+
+            const textColor = isLightMode ? 'black' : 'white';
+            textElements.forEach(el => {
+                if (el) el.style.color = textColor;
+            });
+        } catch (error) {
+            console.error('Error applying mode changes:', error);
+        }
     }
 
     setDefaultActiveTab();
@@ -137,46 +156,70 @@ document.addEventListener('DOMContentLoaded', function() {
     //load extension configurations from the storage and load into the UI
     document.addEventListener("DOMContentLoaded", function () {
         let appConfigContainer = document.getElementById('mo-app-configuration-container');
-        generateAppConfigurations(app_constants);
-
+       let apps = generateAppConfigurations(app_constants);
         setTimeout(() => {
             const appBlocks = Array.from(appConfigContainer.querySelectorAll('.mo-app-button'));
+        
+            // Sort blocks alphabetically by data-label
             appBlocks.sort((a, b) => {
               const labelA = a.getAttribute('data-label').toLowerCase();
               const labelB = b.getAttribute('data-label').toLowerCase();
               return labelA.localeCompare(labelB);
             });
+        
+            // Clear and re-append in sorted order
             appConfigContainer.innerHTML = '';
             appBlocks.forEach(block => appConfigContainer.appendChild(block));
           }, 0);
 
-        storage.get("moExtensionConfig", async function (conf) {
+
+
+          function loadExtensionState() {
+        globalStorage.get(["moExtensionConfig"], async function (conf) {
             if(conf.moExtensionConfig){
-                if(conf.moExtensionConfig.state.selected_os != "default" &&  conf.moExtensionConfig.state.organization_policy_config.is_fetched == "default"){
-                    // showScreen(2);
-                    //temp change to skip fetch organization policy screen
+                if(conf.moExtensionConfig.state.selected_os != "default"){
                     showScreen(3);
+                } else {
+                    showScreen(1);
                 }
-                if(conf.moExtensionConfig.state.selected_os != "default" && conf.moExtensionConfig.state.organization_policy_config.is_fetched != "default"){
-                    showScreen(3);
-                }
+                // if(conf.moExtensionConfig.state.selected_os != "default" && conf.moExtensionConfig.state.organization_policy_config.is_fetched != "default"){
+                //     showScreen(3);
+                // }
                 LoadPolicyConfig();
                 if(conf.moExtensionConfig.state.is_extension_enabled == true){
                     setExtensionStatus(true);
                 }else{
                     setExtensionStatus(false);
                 }
-                if((conf.moExtensionConfig.state.organization_policy_config.domain != "default")){
-                    (document.getElementById('domain-input')).value = conf.moExtensionConfig.state.organization_policy_config.domain;
-                } 
-                if(conf.moExtensionConfig.state.selected_os !=="default"){
-                    //handle back buttons
-                    document.querySelectorAll('.back-btn-link').forEach(function(btn){
-                        btn.style.display='block'
-                    });
-                } 
+                
+                getDeviceStatus();
+                getProxyStatus();
+                
+                // if((conf.moExtensionConfig.state.organization_policy_config.domain != "default")){
+                //     (document.getElementById('domain-input')).value = conf.moExtensionConfig.state.organization_policy_config.domain;
+                // } 
+                // if(conf.moExtensionConfig.state.selected_os !=="default"){
+                //     //handle back buttons
+                //     document.querySelectorAll('.back-btn-link').forEach(function(btn){
+                //         btn.style.display='block'
+                //     });
+                // } 
+            } else {
+                // No configuration exists yet, show OS selection screen
+                showScreen(1);
             }
         });
+        }
+
+        // Wait for globalStorage to be properly initialized
+        initializeStorageCache().then(() => {
+            console.log('Storage cache initialized, loading extension state...');
+            loadExtensionState();
+        }).catch(error => {
+            console.error('Failed to initialize storage cache for extension state:', error);
+            showScreen(1);
+        });
+
     });
     
     document.addEventListener('DOMContentLoaded', function (event) {
@@ -184,10 +227,40 @@ document.addEventListener('DOMContentLoaded', function() {
         tooltipTriggerList.forEach(function (tooltipTriggerEl) {
           new bootstrap.Tooltip(tooltipTriggerEl);
         });
+        
+        // Details Toggle Functionality
+        const detailsToggleBtn = document.getElementById('details-toggle-btn');
+        const infoPanel = document.getElementById('info-panel');
+        const toggleText = document.getElementById('details-toggle-text');
+        const toggleIcon = document.getElementById('details-toggle-icon');
+        const toggleChevron = document.getElementById('details-toggle-chevron');
+
+        if (detailsToggleBtn && infoPanel && toggleText && toggleIcon && toggleChevron) {
+            detailsToggleBtn.addEventListener('click', function () {
+                const isExpanded = detailsToggleBtn.classList.toggle('expanded');
+                infoPanel.classList.toggle('expanded');
+                
+                // Add expanded class to the container to move all elements up
+                const powerStatusContainer = document.querySelector('.power-status-container');
+                if (powerStatusContainer) {
+                    powerStatusContainer.classList.toggle('expanded', isExpanded);
+                }
+                
+                toggleText.textContent = isExpanded ? 'Hide Details' : 'Show Details';
+                toggleIcon.className = isExpanded ? 'fa-solid fa-eye icon-style' : 'fa-solid fa-eye-slash icon-style';
+
+                if (isExpanded) {
+                    getDeviceStatus();
+                }
+            });
+        }
+        
+        getIpAddr();
+        disablesavebtn();
         var nxtbtns = document.querySelectorAll('.next-btn');
         nxtbtns.forEach(function(btn) {
             btn.addEventListener('click', function(event) {
-                var cindex = event.target.getAttribute('index');
+                var cindex = event.currentTarget.getAttribute('index');
                 cindex = parseInt(cindex, 10);
                 //set organization_policy_config.is_fetched key
                 // if(cindex ==2){
@@ -201,14 +274,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 // }
                 //temp change to skip fetching organization policy screen
                 if(cindex == 1){
-                    storage.get("moExtensionConfig", function (conf) {
+                    globalStorage.get(["moExtensionConfig"], function (conf) {
                         if(conf.moExtensionConfig){
-                           conf.moExtensionConfig.state.selected_os = "windows"
-                           storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
-                           });
-                        } 
-                       });
-                    getBinary();
+                            console.log("conf", conf)
+                            if(conf.moExtensionConfig.state.selected_os === "default"){
+                                // User hasn't selected an OS, just set to windows without calling getBinary()
+                                conf.moExtensionConfig.state.selected_os = "windows"
+                                globalStorage.set( 'moExtensionConfig', conf.moExtensionConfig , () => {
+                                });
+                            } else {
+                                getBinary();
+                            }
+                        }
+                    });
                     showScreen(cindex + 2);
                 }
                 else{
@@ -229,7 +307,16 @@ document.addEventListener('DOMContentLoaded', function() {
          
         document.getElementById('app-config').addEventListener('click', function(){
             const app_config = document.querySelector('.app-config-tab');
-            console.log("app-config : ",app_config)
+            document.querySelectorAll('.menu li').forEach(li => {
+                li.classList.remove('active-tab');
+            });
+            app_config.classList.add('active-tab');
+            showScreen(4)
+        })
+
+        // Enable Applications button - attach to the entire button container
+        document.querySelector('.applications-box.action-tab').addEventListener('click', function(){
+            const app_config = document.querySelector('.app-config-tab');
             document.querySelectorAll('.menu li').forEach(li => {
                 li.classList.remove('active-tab');
             });
@@ -242,7 +329,7 @@ document.addEventListener('DOMContentLoaded', function() {
             showScreen(3)
         })
         
-        //hamburger controller
+
         document.querySelector(".contact").addEventListener("click", function () {
             window.open("https://proxy.miniorange.com/casb-extension/feedback", "_blank");
           });
@@ -256,13 +343,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 showScreen(4); 
             })
         })
-        //hide fetch organisation policy screen
-        // document.getElementById('app-fetch-link').addEventListener('click', function (event) {
-        //     event.preventDefault(); 
-        //     showScreen(2); 
-        // });
 
-        //back button on application configurations screen, on click save all selected configurations in chrome extension storage
+        // back button on application configurations screen, on click save all selected configurations in chrome extension storage
         document.getElementById('app-back-link').addEventListener('click', function (event) {
             setPolicyConfig();
             showScreen(3); 
@@ -276,34 +358,35 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('save-conf-link').addEventListener('click', function (event) {
             setPolicyConfig();
             document.getElementById('ham-menu').style.display = "block";
-            hideOptionMenu();
             showScreen(3); 
         });
 
         
+        
         //reselect os
         document.getElementById('app-reselect-link').addEventListener('click', function (event) {
             event.preventDefault();
-            showScreen(5);
+            showScreen(5); 
         });
 
         //reset all selected configurations
         document.getElementById('reset-settings').addEventListener('click', function (event) {
-            resetConfig();
             event.preventDefault(); 
             showScreen(6);
         });
         
-        //opens the child toggle dropdown in application configuration
-        document.querySelectorAll('.settings-icon').forEach(function(setting){
-            setting.addEventListener('click', function(){
-                var sub_options = ((this.parentElement).parentElement).querySelector('.suboptions');
-                if(window.getComputedStyle(sub_options).display == "flex"){
-                    sub_options.style.display = "none";
-                }else if(window.getComputedStyle(sub_options).display == "none"){
-                    sub_options.style.display = "flex";
-                }
-            })
+        // Opens the child toggle dropdown in application configuration
+        document.querySelectorAll('.settings-icon').forEach(function (setting) {
+            setting.addEventListener('click', function () {
+            var sub_options = this.parentElement.parentElement.querySelector('.suboptions');
+            const display = window.getComputedStyle(sub_options).display;
+        
+            if (display === "flex") {
+                sub_options.style.display = "none";
+            } else if (display === "none") {
+                sub_options.style.display = "flex";
+            }
+            });
         });
 
         //handle back buttons
@@ -313,11 +396,20 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
 
-        document,this.getElementById('yes').addEventListener('click', function(){
-            showScreen(1)
-        })
+        document.getElementById('restart-yes').addEventListener('click', function () {
+            globalStorage.get(["moExtensionConfig"], function (conf) {
+                if(conf.moExtensionConfig){
+                    conf.moExtensionConfig.state.selected_os = "default";
+                    globalStorage.set('moExtensionConfig', conf.moExtensionConfig, () => {
+                        setTimeout(() => showScreen(1), 100);
+                    });
+                } else {
+                    showScreen(1);
+                }
+            });
+        });
 
-        document.getElementById('no').addEventListener('click',function(){
+        document.getElementById('restart-no').addEventListener('click',function(){
             setDefaultActiveTab()
             showScreen(3)
         })
@@ -334,16 +426,70 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.getElementById('reset-yes').addEventListener('click', function(){
             resetConfig()
-            showScreen(1)
-            isLightMode = true;
-            localStorage.setItem('darkMode', 'false');
-            applyModeChanges();
+            // setExtensionStatus(false);
+            // resetAllToggles();
+            // showScreen(1)
+            window.close()
         })
 
         document.getElementById('reset-no').addEventListener('click', function(){
             setDefaultActiveTab()
             showScreen(3)
         })
+
+        function disablesavebtn(){
+            document.getElementById("save-conf-link").disabled = true;
+        }
+        
+        function updateSaveButtonState() {
+            const saveButton = document.getElementById('save-conf-link');
+            if (!saveButton) {
+                console.error("Save button element with ID 'save-conf-link' not found.");
+                return;
+            }
+        
+            const currentConfig = {};
+            document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(toggle => {
+                currentConfig[toggle.id] = toggle.checked;
+            });
+            currentConfig['shopify_non_plus.sso_url'] = document.getElementById('shopify_non_plus.sso_url').value;
+        
+            globalStorage.get(["moExtensionConfig"], function (conf) {
+                let hasChanges = false;
+                if (conf.moExtensionConfig) {
+                    document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(toggle => {
+                        const attr = toggle.id;
+                        const attrs = attr.split('.');
+                        if (attrs.length === 1) {
+                            const savedState = conf.moExtensionConfig[attrs[0]]?.enable ?? false;
+                            if (toggle.checked !== savedState) {
+                                hasChanges = true;
+                            }
+                        } else if (attrs.length === 2) {
+                            const savedState = conf.moExtensionConfig[attrs[0]]?.[attrs[1]]?.enable ?? false;
+                            if (toggle.checked !== savedState) {
+                                hasChanges = true;
+                            }
+                        }
+                    });
+                    const savedSsoUrl = conf.moExtensionConfig.shopify_non_plus?.sso_url ?? '';
+                    const currentSsoUrl = currentConfig['shopify_non_plus.sso_url'] || '';
+                    if (currentSsoUrl !== savedSsoUrl) {
+                        hasChanges = true;
+                    }
+                } else {
+                    hasChanges = Object.values(currentConfig).some(val => val === true || (typeof val === 'string' && val !== ''));
+                }
+        
+                if (hasChanges) {
+                    saveButton.classList.add('save-config-btn-enabled');
+                    document.getElementById("save-conf-link").disabled = false;
+                } else {
+                    saveButton.classList.remove('save-config-btn-enabled');
+                    document.getElementById("save-conf-link").disabled = true;
+                }
+            });
+        }
 
         const warning_wrapper=document.getElementById('configure-app-warn-wrap');
         const success_msg_wrapper =document.getElementById('configure-app-success-wrap');
@@ -353,11 +499,12 @@ document.addEventListener('DOMContentLoaded', function() {
             toggle.addEventListener('change', function() {
                 chrome.runtime.sendMessage({ action: 'resetMOAccessToken' });
                 chrome.runtime.sendMessage({action:'disableProxy'})
-                setTimeout(() => { success_msg_wrapper.style.display = "none",configure_app_wrapper.style.display='block'; }, 3000);
+                updateSaveButtonState();
                 var child_drop_down = (((this.parentElement).parentElement).parentElement.querySelector('.suboptions'));
                 var attr = toggle.getAttribute('id');
                 if(toggle.checked == true && child_drop_down ){
                     if(window.getComputedStyle(child_drop_down).display == "none"){
+                        child_drop_down.style.display = "none";
                         child_drop_down.style.display = "none";
                     }
                 }
@@ -390,6 +537,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     } 
                 }
 
+                if(attr == 'valgenesis' && toggle.checked ==false){
+                    disableValgenesisFeatures();
+                }
+                
+                if(attr.includes('valgenesis')){
+                    
+                    if(attr.includes('inline_casb') && toggle.checked ==true){
+                        if(document.getElementById('valgenesis').checked != true ){
+                            document.getElementById('valgenesis').checked = true
+                        }
+                        clearValgenesisDomainsFromWildcard();
+                    }
+                }
+
                 if(attr.includes('shopify_plus')){
                     if(document.getElementById('shopify_non_plus').checked == true){
                         document.getElementById('shopify_non_plus').checked = false;
@@ -420,6 +581,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         if(index ===3){
             getIpAddr();
+            setDefaultActiveTab();
         }
     }
 
@@ -427,8 +589,10 @@ document.addEventListener('DOMContentLoaded', function() {
     function togglePower() {
         if((document.querySelector('.power-on').style.display == "block")){
             setExtensionStatus(false);    
+            setIsEnabled(false);
         }else{
             setExtensionStatus(true);
+            setIsEnabled(true);
         }
     }
 
@@ -443,14 +607,17 @@ document.addEventListener('DOMContentLoaded', function() {
             powerOnImage.style.display = 'block';
             powerOffImage.style.display = 'none';
             powerStatusText.innerHTML = 'Secure Channel is ON';
-            getIpAddr();    
+            getIpAddr();
+            getDeviceStatus();
+            getProxyStatus();
         } else {
             powerOnImage.style.display = 'none';
             powerOffImage.style.display = 'block';
             powerStatusText.innerHTML = 'Secure Channel is OFF';
             getIpAddr();
+            getDeviceStatus();
+            getProxyStatus();
         }
-        setIsEnabled(state);   
     }
 })();
 
@@ -463,6 +630,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (option.classList.contains('selected-option')) {
             option.classList.remove('selected-option');
           } else {
+            // Otherwise, remove from all and add to the clicked one
             options.forEach(function (opt) {
               opt.classList.remove('selected-option');
             });
@@ -472,11 +640,20 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
+// function resetAllToggles() {
+//     document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
+//         toggle.checked = false;
+//     });
+//     const ssoUrlElement = document.getElementById('shopify_non_plus.sso_url');
+//     if (ssoUrlElement) {
+//         ssoUrlElement.value = '';
+//     }
+// }
+
 //load policy configurations from chrome storage
 function LoadPolicyConfig(){
-    storage.get("moExtensionConfig", async function (conf) {
+    globalStorage.get(["moExtensionConfig"], async function (conf) {
         if(conf.moExtensionConfig){
-        console.log("moExtensionConfig",conf.moExtensionConfig)
         document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
         var attr = toggle.getAttribute('id');
         var attrs = attr.split('.');
@@ -505,7 +682,6 @@ function setPolicyConfig(){
     var configSettings={}
     document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
         var attr = toggle.getAttribute('id');
-    
         configSettings[attr]=toggle.checked;
     })
     configSettings['shopify_non_plus.sso_url']=document.getElementById('shopify_non_plus.sso_url').value;
@@ -514,9 +690,29 @@ function setPolicyConfig(){
 
 //disable shopify non plus toggles
 function disableShopifyNonPlusFeatures(){
-    // document.getElementById('shopify_non_plus.sso').checked=false
     document.getElementById('shopify_non_plus.casb').checked=false
     
+}
+
+function disableValgenesisFeatures(){
+    document.getElementById('valgenesis.inline_casb').checked=false;
+}
+
+// Clear valgenesis domains from appWildcardDomains
+function clearValgenesisDomainsFromWildcard(){
+    globalStorage.get(["appWildcardDomains"], function (conf) {
+        if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
+            const valgenesisDomainList = app_constants.valgenesis.app_domainlist;
+            const valgenesisDomainSet = new Set(valgenesisDomainList.split('|'));
+            const appWildcardDomainsArray = conf.appWildcardDomains.split('|');
+            const filteredDomains = appWildcardDomainsArray.filter(domain => !valgenesisDomainSet.has(domain));
+            const updatedWildcardDomains = filteredDomains.join('|');
+            
+            globalStorage.set('appWildcardDomains', updatedWildcardDomains, function () {
+                console.log("Valgenesis domains cleared");
+            });
+        }
+    });
 }
 
 //Show warning text
@@ -532,20 +728,63 @@ function showWarning(){
 
 //get Current IP address dynamically
 function getIpAddr(){
-    fetch('https://api.ipify.org?format=json')
-    .then(response => response.json())
+    fetch('https://proxy.miniorange.com/agent/get-clientip')
+    .then(response => response.text())
     .then(data => {
-      const ipAddress = data.ip || 'Not available';
+      const ipAddress = data || 'Not available';
       var currentIPText = document.getElementById('currentIP');
       if(currentIPText !=undefined){
-        currentIPText.innerHTML = 'Your IP: '+ data.ip;
+        currentIPText.innerHTML = ipAddress;
       }
+    })
+}
+
+//get Device Status (MAC address)
+function getDeviceStatus(){
+   fetch('http://localhost:8438/device/get-mac-address')
+   .then(response => response.json())
+   .then(data => {
+    if(data.macAddress){
+        document.getElementById('deviceStatus').innerHTML = data.macAddress;
+    }else if(data && !data.macAddress){
+        document.getElementById('deviceStatus').innerHTML = 'ACTIVE';
+    }
+   })
+   .catch(error => {
+    fetch('http://localhost:8438/device/get-mac')
+    .then(response => response.json())
+    .then(data => {
+        if(data.macAddress){
+            document.getElementById('deviceStatus').innerHTML = 'ACTIVE';
+        }
+    })
+    .catch(error => {
+        document.getElementById('deviceStatus').innerHTML = 'INACTIVE';
+    })
+   })
+}
+
+//get Proxy Status (Cloud or Agent) 
+function getProxyStatus(){
+    var currentProxyMode = document.getElementById('currentProxyMode');
+    globalStorage.get(["AgentProxyEndpoint"], function (conf) {
+        if(conf.AgentProxyEndpoint){
+            var isCloudMode = false;
+        } else {
+             isCloudMode = true;
+        }
+        
+        if(isCloudMode){
+            currentProxyMode.innerHTML = 'Cloud Mode';
+        } else {
+            currentProxyMode.innerHTML = 'Agent Mode';
+        }
     })
 }
 
 //redirect user to download the cert installer binary
 function getBinary(){
-    storage.get("moExtensionConfig", function (conf) {
+    globalStorage.get(["moExtensionConfig"], function (conf) {
         var os_type = conf.moExtensionConfig.state.selected_os;
         switch (os_type) {
             case 'windows':
@@ -566,10 +805,10 @@ function getBinary(){
 function setOs(t){
     if(t.target.classList.contains('os-option')){  
         var os_type = t.target.getAttribute('data-os');
-        storage.get("moExtensionConfig", function (conf) {
+        globalStorage.get(["moExtensionConfig"], function (conf) {
          if(conf.moExtensionConfig){
             conf.moExtensionConfig.state.selected_os = os_type
-            storage.set({ moExtensionConfig: conf.moExtensionConfig }, () => {
+            globalStorage.set('moExtensionConfig', conf.moExtensionConfig, () => {
             });
          } 
         });
@@ -577,11 +816,9 @@ function setOs(t){
 }
 
 
-
 function generateAppConfigurations(appConstants) {
     let appConfigContainer = document.getElementById('mo-app-configuration-container');
     for (const application in appConstants){
-        console.log(appConstants[application])
         appConstants[application].app_configurations_settings?.forEach(app => {
             const appButtonDiv = document.createElement('div');
             appButtonDiv.setAttribute('data-label', app.label.toLowerCase());
@@ -592,8 +829,7 @@ function generateAppConfigurations(appConstants) {
             appImage.alt = app.label;
             appImage.classList.add('ms-3');
             appImage.width =54;
-            appImage.height = 54;
-            // appImage.style.backgroundColor = '#4C565B';        
+            appImage.height = 54;       
 
             const appTextDiv = document.createElement('div');
             appTextDiv.classList.add('d-flex');
@@ -624,9 +860,11 @@ function generateAppConfigurations(appConstants) {
                 subOptionsDiv = document.createElement('div');
                 subOptionsDiv.classList.add('px-4','pb-1','suboptions');
                 
+                
                 app.additional_app_configurations.forEach(app_additional_options => {
                     const subOptionTextDiv = document.createElement('div');
                     subOptionTextDiv.classList.add('d-flex','pt-1');
+            
             
                     const additionalOptionDiv = createAppTextDiv(app_additional_options.label);
 
@@ -673,6 +911,16 @@ function generateAppConfigurations(appConstants) {
             appTextDiv.classList.add('mo-app-text-casb');
         }
 
+        appTextDiv.classList.add('mo-app-text', 'ms-2', 'mt-5');
+
+        if(applabel == 'CASB Solution'){
+            appTextDiv.classList.add('mo-app-text-casb');
+        }
+
+        if(applabel == 'Inline CASB'){
+            appTextDiv.classList.add('mo-app-text-casb', 'mb-1');
+        }
+
         appTextDiv.innerText = applabel;
 
         return appTextDiv;
@@ -682,6 +930,8 @@ function generateAppConfigurations(appConstants) {
     function createToggleDiv(elementId, isParentElement=false, isChildElement=false){
 
         const toggleDiv = document.createElement('div');
+        toggleDiv.classList.add('toggle-switch', 'form-check', 'form-switch','mt');
+
         toggleDiv.classList.add('toggle-switch', 'form-check', 'form-switch','mt');
 
         const toggleInput = document.createElement('input');
@@ -735,5 +985,5 @@ function generateAppConfigurations(appConstants) {
             block.style.display = 'none';
           }
         });
-      });
-  }
+    });
+}    

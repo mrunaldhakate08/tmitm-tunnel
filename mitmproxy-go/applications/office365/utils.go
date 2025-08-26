@@ -1,15 +1,22 @@
 package office365
 
 import (
-	"github.com/dlclark/regexp2"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"strings"
+
+	"github.com/dlclark/regexp2"
 )
 
 func isLoginCondition(flow *proxy.Flow) bool {
+	logger.Info("Checking if the request is a login condition for office365")
+	logger.Debug("Login check - URL: %s, Host: %s, Path: %s", flow.Request.URL.String(), flow.Request.URL.Host, flow.Request.URL.Path)
+
 	if flow.Request.URL.Host == "login.microsoftonline.com" && strings.HasPrefix(flow.Request.URL.Path, "/login.srf") {
+		logger.Info("Login condition met for Office365")
 		return true
 	}
+	logger.Info("Login condition not met for Office365")
 	return false
 }
 
@@ -124,21 +131,28 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 }
 
 func (g Office365ApplicationSelector) SelectApplication(host, path string) string {
+	logger.Info("Selecting application for office365")
+	logger.Debug("Application selection details - Host: %s, Path: %s", host, path)
+
 	if val, ok := applicationSelectionDomainBasedKeys[host]; ok {
+		logger.Info("Application determined from exact domain match for Office365 - Application: %s", val)
 		return val
 	}
 
 	for domainRegex, pathMap := range applicationSelectionDomainsAndPathBasedKeys {
-		// Check if the host matches the domain regex
+		logger.Debug("Checking if the host matches the domain regex for office365 - Host: %s, DomainRegex: %s", host, domainRegex.String())
 		if domain, _ := domainRegex.MatchString(host); domain {
+			logger.Debug("Host matches the domain regex for office365 - Host: %s, DomainRegex: %s", host, domainRegex.String())
 			for pathRegex, app := range pathMap {
-				// Check if the path matches the path regex
+				logger.Debug("Checking if the path matches the path regex for office365 - Path: %s, PathRegex: %s", path, pathRegex.String())
 				if data, _ := pathRegex.MatchString(path); data {
+					logger.Info("Application determined from path match for Office365 - Application: %s", app)
 					return app
 				}
 			}
 		}
 	}
 
+	logger.Info("No application selected for office365 - Returning public")
 	return "public"
 }
