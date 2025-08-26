@@ -30,6 +30,7 @@ type ServerConfig struct {
 	EnableDebuggingMode        bool   `json:"enableDebuggingMode"`
 	BypassDatabaseSessionCheck bool   `json:"bypassDatabaseSessionCheck"`
 	ReverseProxyHost           string `json:"reverseProxyHost"`
+	BrandingImage              string `json:"brandingImage"`
 }
 
 type AuthConfig struct {
@@ -50,6 +51,7 @@ type StaticEnv struct {
 	GoogleAppKey                         string `json:"googleAppKey"`
 	ValgenesisAppKey                     string `json:"valgenesisAppKey"`
 	WrikeAppKey                          string `json:"wrikeAppKey"`
+	OdooAppKey                           string `json:"odooAppKey"`
 	FeatureNameKeyCasb                   string `json:"featureNameKeyCasb"`
 	AccessTokenKey                       string `json:"accessTokenKey"`
 	ServerOperationsId                   string `json:"serverOperationsId"`
@@ -185,6 +187,7 @@ func generateLdflags(config *Config) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.EnableDebuggingMode=%s'", strconv.FormatBool(config.Server.EnableDebuggingMode)))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.BypassDatabaseSessionCheck=%s'", strconv.FormatBool(config.Server.BypassDatabaseSessionCheck)))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ReverseProxyHost=%s'", config.Server.ReverseProxyHost))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.BrandingImage=%s'", config.Server.BrandingImage))
 
 	// Authentication Configuration
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.JwtSigningKey=%s'", config.Auth.JwtSigningKey))
@@ -206,6 +209,7 @@ func generateLdflags(config *Config) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.GoogleAppKey=%s'", config.StaticEnv.GoogleAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ValgenesisAppKey=%s'", config.StaticEnv.ValgenesisAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.WrikeAppKey=%s'", config.StaticEnv.WrikeAppKey))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.OdooAppKey=%s'", config.StaticEnv.OdooAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.FeatureNameKeyCasb=%s'", config.StaticEnv.FeatureNameKeyCasb))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.AccessTokenKey=%s'", config.StaticEnv.AccessTokenKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ServerOperationsId=%s'", config.StaticEnv.ServerOperationsId))

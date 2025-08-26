@@ -1,0 +1,20 @@
+package serverConfig
+
+import (
+	"fmt"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
+)
+
+func LoadCertificateConfig(config *Config) *cert.CertStore {
+	l, err := cert.NewPathLoader(config.CertPath)
+	if err != nil {
+		fmt.Println(err)
+
+	}
+	ca, err := cert.NewCertStore(l)
+	if err != nil {
+		fmt.Println(err)
+	}
+
+	return ca
+}

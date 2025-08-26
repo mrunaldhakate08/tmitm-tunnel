@@ -2,6 +2,7 @@ package services
 
 import (
 	"agent-mitmproxy-go/envConfig"
+	"agent-mitmproxy-go/loggerComponents/server_log_recorder"
 	"agent-mitmproxy-go/serverComponents/cipher_suite"
 	"agent-mitmproxy-go/utility/httpUtility"
 	"crypto/sha256"
@@ -56,6 +57,10 @@ func RetriveGatTokenFromCentralizedStore(requestObj *TokenRetrievalObject) *Toke
 
 	apiRespBody := httpUtility.PostRequest(requestUrl, payload, apiHeaders)
 	var dataJson TokenRetrievalResponseObject
+
+	server_log_recorder.WriteDebugLog("server-event", "server-event", "server-event", "Polling", "Polling", "Polling", map[string]interface{}{
+		"polling": string(apiRespBody),
+	}, "CASB Request Cookie handling flow completed.")
 
 	err := json.Unmarshal(apiRespBody, &dataJson)
 	if err != nil {

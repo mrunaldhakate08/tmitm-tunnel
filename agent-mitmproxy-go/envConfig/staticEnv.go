@@ -6,6 +6,7 @@ var (
 	GoogleAppKey                         = ""
 	ValgenesisAppKey                     = ""
 	WrikeAppKey                          = ""
+	OdooAppKey                           = ""
 	FeatureNameKeyCasb                   = ""
 	AccessTokenKey                       = ""
 	ServerOperationsId                   = ""
@@ -20,6 +21,7 @@ type StaticEnv struct {
 	GoogleAppKey                         string `mapstructure:"googleAppKey"`
 	ValgenesisAppKey                     string `mapstructure:"valgenesisAppKey"`
 	WrikeAppKey                          string `mapstructure:"wrikeAppKey"`
+	OdooAppKey                           string `mapstructure:"odooAppKey"`
 	FeatureNameKeyCasb                   string `mapstructure:"featureNameKeyCasb"`
 	AccessTokenKey                       string `mapstructure:"accessTokenKey"`
 	ServerOperationsId                   string `mapstructure:"serverOperationsId"`
@@ -41,6 +43,7 @@ func init() {
 		GoogleAppKey:                         GoogleAppKey,
 		ValgenesisAppKey:                     ValgenesisAppKey,
 		WrikeAppKey:                          WrikeAppKey,
+		OdooAppKey:                           OdooAppKey,
 		FeatureNameKeyCasb:                   FeatureNameKeyCasb,
 		AccessTokenKey:                       AccessTokenKey,
 		ServerOperationsId:                   ServerOperationsId,

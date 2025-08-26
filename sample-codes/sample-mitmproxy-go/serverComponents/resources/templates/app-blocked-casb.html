@@ -1,0 +1,34 @@
+<html>
+
+<head>
+    <link rel="stylesheet" href="https://{{ .ProxyHost }}/resources/css/casb-restriction.css">
+    <link rel="icon" href="https://{{ .ProxyHost }}/resources/media/images/favicon.png">
+    <title>
+        403 - Forbidden
+    </title>
+</head>
+
+<body>
+<div class="container">
+        <span><img src="https://{{ .ProxyHost }}/resources/media/images/casb-restriction.png"
+                   alt="mo-forbidden-page" class="mo-error-image"></span>
+    <div class="content">
+        <label class="mo-error-code">
+            403
+        </label>
+        <label class="mo-error-name">
+            Access Forbidden
+        </label>
+    </div>
+    <label class="mo-error-message">
+        Access to this resource on the server is denied!
+    </label>
+
+    <label class="mo-restriction-message">
+        This application has been disabled by your system administrator
+    </label>
+</div>
+
+</body>
+
+</html>
