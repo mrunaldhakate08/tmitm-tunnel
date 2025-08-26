@@ -12,10 +12,9 @@ import (
 )
 
 func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
-
 	funcName := "func BaseControllerGoogle(flow *proxy.Flow, webCycleType string)"
 	token := services.AuthToken{Flow: flow, SessionKey: flow.Request.Header.Get("mo-x-session-key")}
-	tokenValue := token.GetTokenValue(envConfig.AuthTokenHeaderName+"-"+strings.ToUpper(envConfig.RetrieveStaticEnvConfig().GoogleAppKey), envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
+	tokenValue := token.GetTokenValue(envConfig.AccessTokenKey+"-"+strings.ToUpper(envConfig.RetrieveStaticEnvConfig().GoogleAppKey), envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
 	jwtToken, err := jwtOperations.ParseJWTToken(tokenValue)
 	sessionKey := flow.Request.Header.Get("mo-x-session-key")
 
