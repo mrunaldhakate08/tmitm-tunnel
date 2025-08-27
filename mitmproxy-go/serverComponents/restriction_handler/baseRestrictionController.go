@@ -45,7 +45,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					accessControl = true
 				}
 				logger.Debug("IP restriction details - RequestIP: %s, AccessControl: %t", requestIP[0], accessControl)
-				allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0], uuid, rcuid)
+				allowed = ipRestriction.IpRestrictionHandler(policy.Config, accessControl, requestIP[0], uuid, rcuid, logger)
 				logger.Info("IP restriction AppName: %s - Access: %t - IP: %s", casbApp, allowed, requestIP[0])
 				if !allowed {
 					context := map[string]string{
@@ -60,7 +60,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					}
 					logger.Info("IP restriction applied for %s - Access denied for IP: %s", casbApp, requestIP[0])
 					resultRestrictionTemplate = &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.ForbiddenRestrictionCasbTemplate, RestrictionContext: context}
-				} 
+				}
 			}
 		case "TIME":
 			{
@@ -70,7 +70,7 @@ func EvaluateRestriction(flow *proxy.Flow, policy *jwtOperations.RestrictionPoli
 					allowed = false
 				} else {
 					logger.Debug("Time restriction details - StartTime: %s, EndTime: %s, TimeZone: %s, AccessControl: %s", policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl)
-					allowed, accessTime = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl, uuid, rcuid)
+					allowed, accessTime = timeBasedRestriction.TimeBasedRestrictionHandler(policy.Config[0], policy.Config[1], policy.Config[2], policy.AccessControl, uuid, rcuid, logger)
 					logger.Info("Time restriction AppName: %s - Access: %t - AccessTime: %s", casbApp, allowed, accessTime)
 					if !allowed {
 						context := map[string]string{

@@ -26,7 +26,7 @@ func checkApplicationInAllowedList(flow *proxy.Flow, parsedToken *jwtOperations.
 					CasbApp:     casbApp,
 					PolicyId:    parsedToken.PolicyId,
 					Policy:      nil,
-				})
+				}, logger)
 			}
 			logger.Info("Application found in allowed list and access is allowed for %s, IP: %s, URL: %s", appName, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 			return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: nil}

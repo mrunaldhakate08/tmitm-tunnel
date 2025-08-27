@@ -9,6 +9,7 @@ import (
 )
 
 func UpdateCASBWebsocketRequestCookies(request *http.Request, encryptionMechanism string) {
+	requestLogger := logger.NewLoggerForRequest("wss-request", request.Header.Get("mo-x-session-key"),)
 	logger.Info("Starting CASB WebSocket request cookie update, URL: %s", request.URL.String())
 	logger.Debug("Request details - Host: %s, URL: %s, Method: %s", 
 		request.Host, 
@@ -20,13 +21,13 @@ func UpdateCASBWebsocketRequestCookies(request *http.Request, encryptionMechanis
 	if len(request.Header["Cookie"]) > 0 {
 		logger.Debug("Original cookie header found")
 		
-		CookiesMap := cookieManagerUtils.ConvertRequestCookieStringToMapCASB(request.Header.Get("Cookie"))
+		CookiesMap := cookieManagerUtils.ConvertRequestCookieStringToMapCASB(request.Header.Get("Cookie"), requestLogger)
 		logger.Debug("Converted cookie map contents CookieMapContains: %t", CookiesMap != nil)
 		
 		sessionKey := request.Header.Get("mo-x-session-key")
 		logger.Debug("Session key found - %s", sessionKey)
 		
-		finalCookieValue := cookieManagerUtils.DecryptRequestCookiesStringCASB(CookiesMap, encryptionMechanism, sessionKey)
+		finalCookieValue := cookieManagerUtils.DecryptRequestCookiesStringCASB(CookiesMap, encryptionMechanism, sessionKey, requestLogger)
 		logger.Debug("Decrypted cookie value found - %t", finalCookieValue != "")
 		
 		request.Header.Del("Cookie")

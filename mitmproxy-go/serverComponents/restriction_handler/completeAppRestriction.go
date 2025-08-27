@@ -29,7 +29,7 @@ func checkCompleteApplicationRestriction(flow *proxy.Flow, parsedToken *jwtOpera
 					AppAccessed: "",
 					PolicyId:    parsedToken.PolicyId,
 					CasbApp:     casbApp,
-				})
+				}, logger)
 			}
 			logger.Info("Complete application restriction evaluation completed for %s - Access: %t, IP: %s, URL: %s", casbApp, false, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 			return &restrictionStructures.CasbAppAccess{AppFound: true, Access: false, Template: restrictionTemplate}

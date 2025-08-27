@@ -37,7 +37,7 @@ func checkApplicationInCustomRestrictedList(flow *proxy.Flow, parsedToken *jwtOp
 							CasbApp:     casbApp,
 							PolicyId:    configurations.RestrictionPolicyId,
 							Policy:      configurations.RestrictionPolicies[j],
-						})
+						}, logger)
 					}
 					logger.Info("Application found in custom restricted list and access is denied for %s", appName)
 					return &restrictionStructures.CasbAppAccess{AppFound: true, Access: false, Template: restrictionTemplate}

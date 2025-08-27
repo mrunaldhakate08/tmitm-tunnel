@@ -22,8 +22,8 @@ func UpdateCASBRequestCookies(flow *proxy.Flow, encryptionMechanism string, uuid
 	// Access Restriction Flow Needed to be added in it
 	if len(flow.Request.Header["Cookie"]) > 0 {
 		logger.Debug("Cookies found in request header")
-		CookiesMap := cookieManagerUtils.ConvertRequestCookieStringToMapCASB(flow.Request.Header.Get("Cookie"))
-		finalCookieValue := cookieManagerUtils.DecryptRequestCookiesStringCASB(CookiesMap, encryptionMechanism, flow.Request.Header.Get("mo-x-session-key"))
+		CookiesMap := cookieManagerUtils.ConvertRequestCookieStringToMapCASB(flow.Request.Header.Get("Cookie"), logger)
+		finalCookieValue := cookieManagerUtils.DecryptRequestCookiesStringCASB(CookiesMap, encryptionMechanism, flow.Request.Header.Get("mo-x-session-key"), logger)
 		flow.Request.Header.Del("Cookie")
 		flow.Request.Header.Add("Cookie", finalCookieValue)
 	}

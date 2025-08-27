@@ -102,7 +102,7 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string, logger *logger.Logge
 		return err
 	}
 	logger.Debug("GAT token parsed successfully now building token - ParsedGAT GroupId: %s", parsedGAT.GroupId)
-	buildToken(authToken.ParsedToken, parsedGAT) // Build the token with the parsed GAT data.
+	buildToken(authToken.ParsedToken, parsedGAT, logger) // Build the token with the parsed GAT data.
 	logger.Debug("Token built successfully with GAT data - AuthToken GroupId: %s, ParsedGAT GroupId: %s", authToken.ParsedToken.GroupId, parsedGAT.GroupId)
 
 	logger.Info("GAT token retrieval completed successfully")
@@ -173,7 +173,7 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string, logger
 	return gatToken, nil
 }
 
-func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.ProxyGroupToken) {
+func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.ProxyGroupToken, logger *logger.Logger) {
 	logger.Info("Starting token building process with GAT data")
 	logger.Debug("Token building process details - JWTToken Contains: %t, ParsedGAT Contains: %t", jwtToken != nil, parsedGAT != nil)
 

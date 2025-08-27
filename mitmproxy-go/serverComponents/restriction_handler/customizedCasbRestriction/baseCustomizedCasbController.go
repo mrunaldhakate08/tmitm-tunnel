@@ -58,7 +58,7 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 				CasbApp:     casbApp,
 				PolicyId:    "",
 				Policy:      nil,
-			})
+			}, logger)
 		}
 	}
 	logger.Info("Customized Casb restriction controller completed, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())

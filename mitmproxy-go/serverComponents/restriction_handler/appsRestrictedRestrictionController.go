@@ -38,7 +38,7 @@ func checkApplicationInRestrictedList(flow *proxy.Flow, parsedToken *jwtOperatio
 							CasbApp:     casbApp,
 							PolicyId:    parsedToken.PolicyId,
 							Policy:      parsedToken.RestrictionPolicies[j],
-						})
+						}, logger)
 					}
 					logger.Info("Application found in restricted list and access is denied for %s, IP: %s, URL: %s", appName, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 					return &restrictionStructures.CasbAppAccess{AppFound: true, Access: false, Template: restrictionTemplate}

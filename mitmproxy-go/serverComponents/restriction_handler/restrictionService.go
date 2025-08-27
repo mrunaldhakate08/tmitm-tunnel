@@ -39,7 +39,7 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 				PolicyId:    "",
 				AppAccessed: appName,
 				CasbApp:     casbApp,
-			})
+			}, logger)
 		}
 		logger.Info("Restriction service completed - Access denied due to invalid session, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		return false, &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.UnAuthorizedRestrictionCasbTemplate, RestrictionContext: errContextMap}
