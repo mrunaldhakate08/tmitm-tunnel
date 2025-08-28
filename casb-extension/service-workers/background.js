@@ -66,7 +66,7 @@ chrome.webRequest.onBeforeRequest.addListener(
             headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type);
           }
 
-
+          
           if(application_type !== 'valgenesis' || (application_type === 'valgenesis' && conf.moExtensionConfig.valgenesis.inline_casb.enable === false)){
             await enableScapProxy(application_type);
           }
