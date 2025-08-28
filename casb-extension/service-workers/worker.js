@@ -20,7 +20,6 @@ function enableScapProxy(app_name = null) {
 //disble scap proxy
 function disableScapProxy(app_name) {
   return new Promise((resolve) => {
-    console.log("disabling proxy called***********************************************************************************")
     unsetPacScriptDomains(app_name).then((pacScriptData) => {
       const config = {
         mode: "pac_script",
@@ -379,7 +378,6 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
       domainList.push(app_constants.mo_proxy_base_domain_regex);
     }
 
-    console.log("custom header->>>>",tos_mo_custom_header_value,domainList, shouldUpdateHeader)
     if(shouldUpdateHeader) {
       updateHeader(moHeaderSet, domainList)
     }

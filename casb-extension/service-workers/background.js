@@ -53,10 +53,8 @@ chrome.webRequest.onBeforeRequest.addListener(
           if (application_type == "valgenesis"){
             var custom_domain_list = ["*://"+domain+"*"]
 
-            if(app_constants[application_type].custom_rules){
-              if(app_constants[application_type].custom_rules[domain]){
-                  custom_domain_list.push(app_constants[application_type].custom_rules[domain])
-              }
+            if(app_constants[application_type].custom_rules && app_constants[application_type].custom_rules[domain]){
+              custom_domain_list.push(app_constants[application_type].custom_rules[domain])
             }
 
             headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,custom_domain_list);
@@ -66,7 +64,7 @@ chrome.webRequest.onBeforeRequest.addListener(
             headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type);
           }
 
-          
+
           if(application_type !== 'valgenesis' || (application_type === 'valgenesis' && conf.moExtensionConfig.valgenesis.inline_casb.enable === false)){
             await enableScapProxy(application_type);
           }
