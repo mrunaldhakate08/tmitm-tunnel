@@ -49,6 +49,7 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
         // enableScapProxy("shopify");
   }
   else if(applicationType.includes("valgenesis")){
+    //custom code for valgenesis application
     globalStorage.get(["moExtensionConfig"], async function (conf) {
       if(conf.moExtensionConfig?.valgenesis?.inline_casb?.enable === true){
         let valgenesisInlineDomains = "*"+new URL(actionUrl).hostname+"|"+new URL(actionUrl).hostname;
@@ -59,16 +60,16 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
         moCasbUris = createGlobalCasbUris(conf.moExtensionConfig);
         setCasbUris(moCasbUris);
         
-        await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[valgenisisdomain, "vgadoc.valgenesis.com"]); }
-
-        else if(conf.moExtensionConfig?.valgenesis?.enable){
+        await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[valgenisisdomain, "vgadoc.valgenesis.com"]); 
+      }
+      else if(conf.moExtensionConfig?.valgenesis?.enable){
           let valgenisisdomain = new URL(actionUrl).hostname
+          let urlpattern= "*://"+valgenisisdomain+"*"
           if (!app_constants.valgenesis.mo_proxy_cookie_domain.includes(valgenisisdomain)){
             app_constants.valgenesis.mo_proxy_cookie_domain.push(valgenisisdomain);
           }
-          // app_constants.valgenesis.app_domainlist = valgenisisdomain;
           setCustomCookie(storeId.id,app_constants.valgenesis.mo_proxy_token_name, valgenisisdomain ,accessToken)
-          await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[valgenisisdomain, "vgadoc.valgenesis.com"]);
+          await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[urlpattern]);
         }
     })
   }

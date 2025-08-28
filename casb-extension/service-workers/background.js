@@ -51,15 +51,21 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 
           if (application_type == "valgenesis"){
-            app_constants.valgenesis.app_domainlist= domain;
+            var custom_domain_list = ["*://"+domain+"*"]
+
+            if(app_constants[application_type].custom_rules){
+              if(app_constants[application_type].custom_rules[domain]){
+                  custom_domain_list.push(app_constants[application_type].custom_rules[domain])
+              }
+            }
+
+            headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,custom_domain_list);
             setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, domain, casbAppTokenCookieValue);  
           }else{
             setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
+            headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type);
           }
 
-          // if (application_type !="valgenesis" ){
-              headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,[domain, "vgadoc.valgenesis.com"]);
-          // }
 
           if(application_type !== 'valgenesis' || (application_type === 'valgenesis' && conf.moExtensionConfig.valgenesis.inline_casb.enable === false)){
             await enableScapProxy(application_type);
