@@ -57,9 +57,11 @@ chrome.webRequest.onBeforeRequest.addListener(
             setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
           }
 
-          // if (application_type !="valgenesis" ){
-              headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,[domain, "vgadoc.valgenesis.com"]);
-          // }
+          if (application_type == "valgenesis" ){
+              headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,[domain, "vgavaldoc.valgenesis.com"]);
+          }else{
+             headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type);
+          }
 
           if(application_type !== 'valgenesis' || (application_type === 'valgenesis' && conf.moExtensionConfig.valgenesis.inline_casb.enable === false)){
             await enableScapProxy(application_type);
