@@ -5,7 +5,6 @@ import (
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -16,7 +15,8 @@ import (
 )
 
 func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string, appNameForFlow string) {
-	logger.Info("Starting CASB request handling for shopify application")
+	logger := flow.Log
+	logger.Info("Starting CASB request handling for shopify application, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
 
@@ -29,11 +29,12 @@ func HandleShopifyCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTok
 	}
 
 	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-	logger.Info("CASB request handling flow completed for shopify")
+	logger.Info("CASB request handling flow completed for shopify, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string, appNameForFlow string) {
-	logger.Info("Starting CASB response handling for %s", appNameForFlow)
+	logger := flow.Log
+	logger.Info("Starting CASB response handling for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": ""}
 
@@ -45,10 +46,10 @@ func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTo
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
-		logger.Info("Response body substitution flow initiated for %s", appNameForFlow)
+		logger.Info("Response body substitution flow initiated for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
-			logger.Info("Clipboard restriction script exists for %s", appNameForFlow)
+			logger.Info("Clipboard restriction script exists for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 			logger.Debug("Content type check: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 
@@ -59,14 +60,15 @@ func HandleShopifyCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyTo
 		}
 	}
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ShopifyAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-	logger.Info("CASB response handling flow completed for %s", appNameForFlow)
+	logger.Info("CASB response handling flow completed for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string, appNameForFlow string) {
-	logger.Info("Stared SAML request modifier flow and checking if SAML response exists in the request body for %s", appNameForFlow)
-	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
+	logger := flow.Log
+	logger.Info("Stared SAML request modifier flow and checking if SAML response exists in the request body for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid, logger)
 	if exists {
-		logger.Info("SAML response exists in the request body for %s", appNameForFlow)
+		logger.Info("SAML response exists in the request body for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		logger.Debug("Splitting SAML response into parts - SAMLResponse: %s, Parts: %d", samlResponse, len(samlResponse)/10)
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
@@ -78,23 +80,24 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string, appNameFor
 		if err != nil {
 			logger.Error("Error occurred in rotating SAML response parts for %s - SAML Response Parts: %s, Error: %v", appNameForFlow, samlResponseParts, err)
 		}
-		logger.Info("SAML response parts rotated successfully for %s", appNameForFlow)
+		logger.Info("SAML response parts rotated successfully for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
-		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
+		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid, logger)
 		if update {
-			logger.Info("SAML response updated successfully for %s", appNameForFlow)
+			logger.Info("SAML response updated successfully for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 			flow.Request.Body = []byte(updatedValue)
 		} else {
 			logger.Error("Failed to update SAML response in request body for %s - RequestBodyContains: %v", appNameForFlow, string(flow.Request.Body) != "")
 		}
 	}
-	logger.Info("SAML request modification completed for %s", appNameForFlow)
+	logger.Info("SAML request modification completed for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string, appNameForFlow string) {
-	logger.Info("Starting body substitution for %s", appNameForFlow)
+	logger := flow.Log
+	logger.Info("Starting body substitution for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 	if contentTypeCheck {
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
@@ -108,5 +111,5 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 		}
 	}
-	logger.Debug("Body substitution and re-encoding completed for %s", appNameForFlow)
+	logger.Debug("Body substitution and re-encoding completed for %s, IP: %s, URL: %s", appNameForFlow, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }

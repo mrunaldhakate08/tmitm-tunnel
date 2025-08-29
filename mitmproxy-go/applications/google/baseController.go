@@ -14,12 +14,11 @@ import (
 
 func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 
-	logger.Info("Starting Google base controller for %s cycle", webCycleType)
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v",
+	logger.Info("Starting Google base controller for %s cycle, IP: %s, URL: %s", webCycleType, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s",
 		flow.Request.Method,
 		flow.Request.URL.String(),
-		flow.Request.URL.Host,
-		flow.Request.Header)
+		flow.Request.URL.Host)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().GoogleAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
@@ -57,7 +56,8 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 	var updateRcuid bool
 
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
-	logger.SetRequestIDAndUUID(rcuid, uuid)
+	logger := logger.NewLoggerForRequest(rcuid, uuid)
+	flow.Log = logger
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
@@ -79,7 +79,7 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
-		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
+		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s, URL: %s, IP: %s", webCycleType, jwtToken.Email, flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 		switch webCycleType {
 		case "request":
@@ -99,25 +99,27 @@ func BaseControllerGoogle(flow *proxy.Flow, webCycleType string) {
 			}
 		}
 	}
-	logger.Info("Completed Google base controller processing for %s cycle", webCycleType)
+	logger.Info("Completed Google base controller processing for %s cycle, URL: %s, IP: %s", webCycleType, flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Google request handler flow initiated")
+	logger := flow.Log
+	logger.Info("Google request handler flow initiated, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 	if (flow.Request.URL.Host == "accounts.google.com" || flow.Request.URL.Host == "www.google.com") && flow.Request.Method == http.MethodPost && loginCondition(flow) {
-		logger.Info("Login condition met - Initiating SAML request modification")
+		logger.Info("Login condition met - Initiating SAML request modification, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
-	logger.Info("Google CASB Request flow completed")
+	logger.Info("Google CASB Request flow completed, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Google response handler flow initiated")
+	logger := flow.Log
+	logger.Info("Google response handler flow initiated, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
 
-	logger.Info("Google response handler flow completed")
+	logger.Info("Google response handler flow completed, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }

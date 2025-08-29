@@ -15,12 +15,11 @@ import (
 )
 
 func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
-	logger.Info("Starting Office365 base controller for %s cycle", webCycleType)
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v",
+	logger.Info("Starting Office365 base controller for %s cycle, URL: %s, IP: %s", webCycleType, flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s",
 		flow.Request.Method,
 		flow.Request.URL.String(),
-		flow.Request.URL.Host,
-		flow.Request.Header)
+		flow.Request.URL.Host)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().Office365AccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
@@ -57,7 +56,8 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 	var updateRcuid bool
 
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
-	logger.SetRequestIDAndUUID(rcuid, uuid)
+	logger := logger.NewLoggerForRequest(rcuid, uuid)
+	flow.Log = logger
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
@@ -98,16 +98,17 @@ func BaseControllerOffice365(flow *proxy.Flow, webCycleType string) {
 			}
 		}
 	}
-	logger.Info("Completed Office365 base controller processing for %s cycle", webCycleType)
+	logger.Info("Completed Office365 base controller processing for %s cycle, URL: %s, IP: %s", webCycleType, flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Starting office365 request handler")
+	logger := flow.Log
+	logger.Info("Starting office365 request handler, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 
 	refererDomain := ""
 	referer := flow.Request.Header.Get("Referer")
 	if referer != "" {
-		logger.Info("Referer found in request header - Referer: %s", referer)
+		logger.Info("Referer found in request header - Referer: %s, URL: %s, IP: %s", referer, flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		refererURL, err := url.Parse(referer)
 		if err == nil {
 			refererDomain = refererURL.Hostname()
@@ -132,7 +133,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 	}
 
 	if isLoginCondition(flow) {
-		logger.Info("Login condition met - Initiating SAML request modification for office365")
+		logger.Info("Login condition met - Initiating SAML request modification for office365, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
@@ -140,7 +141,8 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Office365 CASB response flow initiated")
+	logger := flow.Log
+	logger.Info("Office365 CASB response flow initiated, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
-	logger.Info("Completed office365 response handler processing")
+	logger.Info("Completed office365 response handler processing, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string, uuid string, rcuid string) (bool, string) {
+func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string, uuid string, rcuid string, logger *logger.Logger) (bool, string) {
 	logger.Info("Starting time-based restriction handler")
 	logger.Debug("Time restriction details - StartTime: %s, EndTime: %s, TimeZone: %s, AccessControl: %s",
 		startTime, endTime, timeZoneLocation, accessControl)
@@ -18,7 +18,7 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 	logger.Debug("Timezone loaded successfully - TimeZone: %s", targetTimeZone.String())
 
 	currentTime := time.Now().In(targetTimeZone)
-	today := TruncateToStartOfDay(currentTime)
+	today := TruncateToStartOfDay(currentTime, logger)
 	logger.Debug("Current time details - CurrentTime: %v, TodayStart: %v", currentTime, today)
 
 	lowerBound, err := time.Parse("15:04", startTime)
@@ -41,8 +41,8 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 		logger.Debug("Upper bound adjusted - NewUpperBound: %v", upperBound)
 	}
 
-	lowerBound = today.Add(toDuration(lowerBound))
-	upperBound = today.Add(toDuration(upperBound))
+	lowerBound = today.Add(toDuration(lowerBound, logger))
+	upperBound = today.Add(toDuration(upperBound, logger))
 	logger.Debug("Absolute time bounds - LowerBound: %v, UpperBound: %v", lowerBound, upperBound)
 
 	withinLimits := (currentTime.Equal(lowerBound) || currentTime.After(lowerBound)) && (currentTime.Equal(upperBound) || currentTime.Before(upperBound))
@@ -65,13 +65,13 @@ func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocat
 	return false, currentTime.Format("2006-01-02 15:04:05")
 }
 
-func TruncateToStartOfDay(t time.Time) time.Time {
+func TruncateToStartOfDay(t time.Time, logger *logger.Logger) time.Time {
 	result := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 	logger.Debug("Truncation completed - InputTime: %v - StartOfDay: %v", t, result)
 	return result
 }
 
-func toDuration(date time.Time) time.Duration {
+func toDuration(date time.Time, logger *logger.Logger) time.Duration {
 	duration := time.Hour*time.Duration(date.Hour()) +
 		time.Minute*time.Duration(date.Minute()) +
 		time.Second*time.Duration(date.Second())

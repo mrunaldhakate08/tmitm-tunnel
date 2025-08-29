@@ -6,7 +6,7 @@ import (
 	"mitmproxy-go/utility"
 )
 
-func pooledMacValidation(DeviceRestrictionDataJson jwtOperations.DeviceRestrictionDataType, macAddress string) bool {
+func pooledMacValidation(DeviceRestrictionDataJson jwtOperations.DeviceRestrictionDataType, macAddress string, logger *logger.Logger) bool {
 	logger.Info("Evaluating pooled MAC validation")
-	return utility.StringContainsInArr(DeviceRestrictionDataJson.WhitelistedMacAddresses, macAddress)
+	return utility.StringContainsInArr(DeviceRestrictionDataJson.WhitelistedMacAddresses, macAddress, logger)
 }

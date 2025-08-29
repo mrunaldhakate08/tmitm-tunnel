@@ -9,25 +9,17 @@ import (
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services"
-	"mitmproxy-go/utility"
 	"net/http"
 	"net/url"
 	"strings"
 )
 
-var (
-	filePath    = utility.GetWorkingDirectory() + "/applications/slack"
-	packageName = "slack"
-	casbAppName = "slack"
-)
-
 func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
-	logger.Info("Starting Slack base controller for %s cycle", webCycleType)
-	logger.Debug("Request details - Method: %s, URL: %s, Host: %s, RequestHeader: %v",
+	logger.Info("Starting Slack base controller for %s cycle, IP: %s, URL: %s", webCycleType, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Request details - Method: %s, URL: %s, Host: %s",
 		flow.Request.Method,
 		flow.Request.URL.String(),
-		flow.Request.URL.Host,
-		flow.Request.Header)
+		flow.Request.URL.Host)
 
 	token := services.AuthToken{Flow: flow}
 	tokenValue := token.GetTokenValue(envConfig.RetrieveStaticEnvConfig().SlackAccessTokenKey, envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
@@ -64,7 +56,8 @@ func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 	var updateRcuid bool
 
 	rcuid, updateRcuid = server_log_recorder.GetRcuidValue(flow.Request.Header.Get("MORCUID"))
-	logger.SetRequestIDAndUUID(rcuid, uuid)
+	logger := logger.NewLoggerForRequest(rcuid, uuid)
+	flow.Log = logger
 	if updateRcuid {
 		flow.Request.Header.Set("MORCUID", rcuid)
 		logger.Debug("Updated request headers with new RCUID - RCUID: %s, HeadersUpdated: %v", rcuid, map[string]string{
@@ -85,8 +78,7 @@ func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 		templatePath := restrictionHandler.UnAuthorizedRestrictionCasbTemplate
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, errContextMap, templatePath, uuid, rcuid)
 	} else {
-		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s", webCycleType, jwtToken.Email)
-		logger.Debug("JWT token details - JWTToken: %v, WebCycleType: %s", jwtToken, webCycleType)
+		logger.Info("JWT token validated successfully - Processing %s cycle for user: %s, IP: %s, URL: %s", webCycleType, jwtToken.Email, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 		switch webCycleType {
 		case "request":
@@ -99,11 +91,12 @@ func BaseControllerSlack(flow *proxy.Flow, webCycleType string) {
 			}
 		}
 	}
-	logger.Info("Completed Slack base controller processing for %s cycle", webCycleType)
+	logger.Info("Completed Slack base controller processing for %s cycle, IP: %s, URL: %s", webCycleType, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Starting Slack request handler")
+	logger := flow.Log
+	logger.Info("Starting Slack request handler, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Request handler details - JWTToken: %v, Host: %s, Path: %s", jwtToken, flow.Request.URL.Host, flow.Request.URL.Path)
 
 	if flow.Request.URL.Host == "slack.com" && flow.Request.URL.Path == "/checkcookie" {
@@ -148,13 +141,14 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 		SamlRequestModifier(flow, uuid, rcuid)
 	}
 
-	logger.Info("Slack CASB Request flow initiated")
+	logger.Info("Slack CASB Request flow initiated, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	HandleCASBRequest(flow, jwtToken, uuid, rcuid)
 }
 
 func responseHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
-	logger.Info("Slack response handler flow initiated")
+	logger := flow.Log
+	logger.Info("Slack response handler flow initiated, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	HandleCASBResponse(flow, jwtToken, uuid, rcuid)
-	logger.Info("Completed Slack response handler processing")
+	logger.Info("Completed Slack response handler processing, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }

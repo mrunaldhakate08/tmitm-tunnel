@@ -7,7 +7,7 @@ import (
 )
 
 func RequestModifier(flow *proxy.Flow) {
-	logger.Info("Starting Slack request modification")
+	logger.Info("Starting Slack request modification, URL: %s", flow.Request.URL.String())
 
 	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
 	logger.Debug("X-Forwarded-For header added to request - Headers: %v", flow.Request.Header)
@@ -15,5 +15,5 @@ func RequestModifier(flow *proxy.Flow) {
 	BaseControllerSlack(flow, "request")
 
 	cookieManager.RemoveAccessTokenFromRequest(flow)
-	logger.Info("Access token removed from request and request modifier flow completed for Slack")
+	logger.Info("Access token removed from request and request modifier flow completed for Slack, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }

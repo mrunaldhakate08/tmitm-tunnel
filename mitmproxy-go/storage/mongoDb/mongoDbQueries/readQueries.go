@@ -14,7 +14,7 @@ import (
 var CustomerCollection mongo.Collection
 
 // MongoFindOne : This is a general function in which you can pass the collection name and filter value(the fields on which you want to check) and make mongo find one query. It will return data in bson.M format so you have to typecast the returned data.
-func MongoFindOne(collection string, filter bson.M) bson.M {
+func MongoFindOne(collection string, filter bson.M, logger *logger.Logger) bson.M {
 	logger.Info("Starting MongoDB FindOne operation")
 	logger.Debug("MongoDB FindOne operation details - Collection: %s, Filter: %+v", collection, filter)
 
@@ -66,7 +66,7 @@ func MongoFind(collection string, filter bson.M) []bson.M {
 	return result
 }
 
-func MongoFindOneWithProjection(collectionName string, filter bson.M, projection bson.M) (bson.M, error) {
+func MongoFindOneWithProjection(collectionName string, filter bson.M, projection bson.M, logger *logger.Logger) (bson.M, error) {
 	logger.Info("Starting MongoDB FindOneWithProjection operation")
 	logger.Debug("MongoDB FindOneWithProjection operation details - Collection: %s, Filter: %+v, Projection: %+v", collectionName, filter, projection)
 

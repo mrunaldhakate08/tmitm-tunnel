@@ -31,18 +31,18 @@ func EncryptAES(key []byte, plaintext string, iv []byte) (string, error) {
 	return result, nil
 }
 
-func EncryptXOR(data string, encryptionKey string) string {
+func EncryptXOR(data string, encryptionKey string, logger *logger.Logger) string {
 	logger.Info("Starting XOR encryption")
 	logger.Debug("Starting XOR encryption - Data Exists: %t, EncryptionKey Exists: %t", data != "", encryptionKey != "")
 
-	xorData := xor([]byte(data), encryptionKey)
+	xorData := xor([]byte(data), encryptionKey, logger)
 
 	result := base64.StdEncoding.EncodeToString(xorData)
 	logger.Info("XOR encryption completed successfully")
 	return result
 }
 
-func CustomEncryptCookie(cookie, browserID string) (string, error) {
+func CustomEncryptCookie(cookie, browserID string, logger *logger.Logger) (string, error) {
 	logger.Info("Starting custom cookie encryption")
 	logger.Debug("Starting custom cookie encryption - Cookie Exists: %t, BrowserID: %s", cookie != "", browserID)
 

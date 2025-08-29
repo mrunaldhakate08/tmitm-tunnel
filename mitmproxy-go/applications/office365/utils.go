@@ -9,14 +9,15 @@ import (
 )
 
 func isLoginCondition(flow *proxy.Flow) bool {
-	logger.Info("Checking if the request is a login condition for office365")
+	logger := flow.Log
+	logger.Info("Checking if the request is a login condition for office365, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	logger.Debug("Login check - URL: %s, Host: %s, Path: %s", flow.Request.URL.String(), flow.Request.URL.Host, flow.Request.URL.Path)
 
 	if flow.Request.URL.Host == "login.microsoftonline.com" && strings.HasPrefix(flow.Request.URL.Path, "/login.srf") {
-		logger.Info("Login condition met for Office365")
+		logger.Info("Login condition met for Office365, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		return true
 	}
-	logger.Info("Login condition not met for Office365")
+	logger.Info("Login condition not met for Office365, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	return false
 }
 
@@ -130,7 +131,7 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 	},
 }
 
-func (g Office365ApplicationSelector) SelectApplication(host, path string) string {
+func (g Office365ApplicationSelector) SelectApplication(host, path string, logger *logger.Logger) string {
 	logger.Info("Selecting application for office365")
 	logger.Debug("Application selection details - Host: %s, Path: %s", host, path)
 

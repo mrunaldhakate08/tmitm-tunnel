@@ -6,7 +6,7 @@ import (
 	"mitmproxy-go/utility"
 )
 
-func outOfNetworkMacValidation(DeviceRestrictionDataJson jwtOperations.DeviceRestrictionDataType, ipAddress string) bool {
+func outOfNetworkMacValidation(DeviceRestrictionDataJson jwtOperations.DeviceRestrictionDataType, ipAddress string, logger *logger.Logger) bool {
 	logger.Info("Evaluating out-of-network MAC validation")
-	return utility.StringContainsInArr(DeviceRestrictionDataJson.WhitelistedIPAddresses, ipAddress)
+	return utility.StringContainsInArr(DeviceRestrictionDataJson.WhitelistedIPAddresses, ipAddress, logger)
 }

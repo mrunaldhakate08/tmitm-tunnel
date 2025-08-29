@@ -1,14 +1,12 @@
 package serverConfig
 
 import (
-	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 	"os"
 )
 
 func LoadCertificateConfig(config *Config) *cert.CertStore {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting certificate configuration loading")
 	logger.Debug("Certificate config loading details - CertPathConfigured: %t", config.CertPath != "")
 

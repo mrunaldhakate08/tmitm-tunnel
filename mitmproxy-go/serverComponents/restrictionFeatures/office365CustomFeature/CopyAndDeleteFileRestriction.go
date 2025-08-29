@@ -2,13 +2,13 @@ package office365CustomFeature
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/loggerComponents/logger"
 	"net/http"
 	"regexp"
 	"strings"
 )
 
 func OnedriveFileCopyRestriction(flow *proxy.Flow) bool {
+	logger := flow.Log
 	logger.Info("Evaluating Onedrive file copy restriction")
 	logger.Debug("Evaluating Onedrive file copy restriction - RequestURL: %s", flow.Request.URL.String())
 	if strings.Contains(flow.Request.URL.Path, "CreateCopyJobs") {
@@ -20,6 +20,7 @@ func OnedriveFileCopyRestriction(flow *proxy.Flow) bool {
 }
 
 func OnedriveFileDeleteRestriction(flow *proxy.Flow) bool {
+	logger := flow.Log
 	logger.Info("Evaluating Onedrive file delete restriction")
 	logger.Debug("Evaluating Onedrive file delete restriction - RequestURL: %s", flow.Request.URL.String())
 	if strings.Contains(flow.Request.URL.Path, "me/drive/items") || (regexp.MustCompile(`_api\/[^\/]+\/drives\/[^\/]+\/items`).MatchString(flow.Request.URL.Path) && flow.Request.Method == http.MethodDelete) || strings.Contains(flow.Request.URL.Path, "_api/$batch") {
@@ -31,6 +32,7 @@ func OnedriveFileDeleteRestriction(flow *proxy.Flow) bool {
 }
 
 func SharepointAppsFileCopyRestriction(flow *proxy.Flow) bool {
+	logger := flow.Log
 	logger.Info("Evaluating Sharepoint apps file copy restriction")
 	logger.Debug("Evaluating Sharepoint apps file copy restriction - RequestURL: %s", flow.Request.URL.String())
 	if strings.HasSuffix(flow.Request.URL.Path, "/hostuploadhandler.ashx") || (strings.HasSuffix(flow.Request.URL.Path, "/sharepointsaveashandler.ashx") || strings.Contains(flow.Request.URL.Path, "ppthostuploadhandler") || strings.Contains(flow.Request.URL.Path, "pptsharepointsaveashandler")) {
@@ -42,6 +44,7 @@ func SharepointAppsFileCopyRestriction(flow *proxy.Flow) bool {
 }
 
 func SharepointAppsFileDeleteRestriction(flow *proxy.Flow) bool {
+	logger := flow.Log
 	logger.Info("Evaluating Sharepoint apps file delete restriction")
 	logger.Debug("Evaluating Sharepoint apps file delete restriction - RequestBody Exists: %t", string(flow.Request.Body) != "")
 	if strings.Contains(string(flow.Request.Body), "recycle") {
