@@ -60,7 +60,7 @@ func InitializeStructuredLogger() {
 	loggerConfig := envConfig.RetrieveLoggerConfig()
 
 	globalLogger = &Logger{
-		RequestID: "system",
+		RequestID: envConfig.RetrieveStaticEnvConfig().ServerOperationsId,
 		config:    loggerConfig,
 	}
 
