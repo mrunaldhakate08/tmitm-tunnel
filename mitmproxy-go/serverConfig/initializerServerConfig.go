@@ -4,12 +4,6 @@ import (
 	"flag"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
-	"mitmproxy-go/utility"
-)
-
-var (
-	filePath    = utility.GetWorkingDirectory() + "/serverConfig"
-	packageName = "serverConfig"
 )
 
 type Config struct {
@@ -25,7 +19,6 @@ type Config struct {
 }
 
 func LoadServerConfig() *Config {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting server configuration loading")
 	config := new(Config)
 
@@ -42,7 +35,7 @@ func LoadServerConfig() *Config {
 	flag.Parse()
 
 	logger.Info("Server configuration loaded successfully")
-	logger.Debug("Final server configuration - Debug: %d, Version: %t, Addr: %s, WebAddr: %s, Ssl_insecure: %t, Dump: %s, DumpLevel: %d, MapperDir: %s, ServerOperationName: %s, ServerOperationsId: %s", 
+	logger.Debug("Final server configuration - Debug: %d, Version: %t, Addr: %s, WebAddr: %s, Ssl_insecure: %t, Dump: %s, DumpLevel: %d, MapperDir: %s, ServerOperationName: %s, ServerOperationsId: %s",
 		config.Debug, config.Version, config.Addr, config.WebAddr, config.Ssl_insecure, config.Dump, config.DumpLevel, config.MapperDir, envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId)
 
 	return config

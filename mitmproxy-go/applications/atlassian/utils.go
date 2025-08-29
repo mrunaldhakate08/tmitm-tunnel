@@ -2,14 +2,7 @@ package atlassian
 
 import (
 	"mitmproxy-go/loggerComponents/logger"
-	"mitmproxy-go/utility"
 	"strings"
-)
-
-var (
-	filePath    = utility.GetWorkingDirectory() + "/applications/atlassian"
-	packageName = "atlassian"
-	casbAppName = "atlassian"
 )
 
 var applicationPaths = map[string]string{
@@ -18,7 +11,7 @@ var applicationPaths = map[string]string{
 	"browse": "jira",
 }
 
-func pathApplications(path string) string {
+func pathApplications(path string, logger *logger.Logger) string {
 	logger.Info("Starting path application resolution for Atlassian")
 	logger.Debug("Received Path: %s", path)
 

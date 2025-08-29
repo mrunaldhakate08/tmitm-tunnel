@@ -5,7 +5,6 @@ import (
 	"compress/gzip"
 	"fmt"
 	"io"
-	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serviceModels"
 	"strconv"
@@ -15,7 +14,8 @@ import (
 )
 
 func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, uuid string, rcuid string) ([]byte, error) {
-	logger.Info("Starting response body decoding")
+	logger := flow.Log
+	logger.Info("Starting response body decoding, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Response details - URL: %s, Content-Encoding: %s, Content-Length: %d",
 		flow.Request.URL.String(),
 		headerInfo.ContentEncoding,
@@ -37,7 +37,7 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 			return nil, err
 		}
 		logger.Debug("Brotli decompression successful - Decompressed Response Body Contains: %t", responseBytes != nil)
-		logger.Info("Response body decoded successfully using Brotli")
+		logger.Info("Response body decoded successfully using Brotli, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		return responseBytes, nil
 	case "gzip", "deflate":
 		logger.Debug("Using Gzip/Deflate decompression")
@@ -53,7 +53,7 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 			logger.Error("Gzip/Deflate decompression failed - Error: %s", err)
 		}
 		logger.Debug("Gzip/Deflate decompression successful - Decompressed Response Body Contains: %t", responseBytes != nil)
-		logger.Info("Response body decoded successfully using Gzip/Deflate")
+		logger.Info("Response body decoded successfully using Gzip/Deflate, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		return responseBytes, nil
 	default:
 		logger.Debug("No compression detected - Reading raw response body")
@@ -64,13 +64,14 @@ func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, 
 			return nil, err
 		}
 		logger.Debug("Raw response body read successfully - Response body contains: %t", string(responseBytes) != "")
-		logger.Info("Response body decoded successfully (no compression)")
+		logger.Info("Response body decoded successfully (no compression), IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		return responseBytes, nil
 	}
 }
 
 func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *serviceModels.HeaderInfo, uuid string, rcuid string) {
-	logger.Info("Starting response body re-encoding")
+	logger := flow.Log
+	logger.Info("Starting response body re-encoding, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Re-encoding details - URL: %s, Content-Encoding: %s, Response Body Exists: %t",
 		flow.Request.URL.String(),
 		headerInfo.ContentEncoding,
@@ -93,7 +94,7 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 		logger.Debug("Updating response body - Encoded Response Body Contains: %t, Content-Encoding: %s", encodedBytes != nil, headerInfo.ContentEncoding)
 		UpdateResponseBody(flow, encodedBytes, headerInfo.ContentLength, uuid, rcuid)
 	default:
-		logger.Info("No encoding required - Using raw response bytes")
+		logger.Info("No encoding required - Using raw response bytes, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 		logger.Debug("Updating response body - Response body contains: %t, Content-Encoding: %s", responseBytes != nil, headerInfo.ContentEncoding)
 		UpdateResponseBody(flow, responseBytes, headerInfo.ContentLength, uuid, rcuid)
@@ -101,7 +102,8 @@ func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *se
 }
 
 func UpdateResponseBody(flow *proxy.Flow, encodedBytes []byte, contentLength *int64, uuid string, rcuid string) {
-	logger.Info("Updating response body")
+	logger := flow.Log
+	logger.Info("Updating response body, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Updating response body - URL: %s, New body Exists: %t",
 		flow.Request.URL.String(), encodedBytes != nil)
 
@@ -110,7 +112,8 @@ func UpdateResponseBody(flow *proxy.Flow, encodedBytes []byte, contentLength *in
 }
 
 func UpdateContentLength(flow *proxy.Flow, contentLength *int64, uuid string, rcuid string) {
-	logger.Info("Updating content length header")
+	logger := flow.Log
+	logger.Info("Updating content length header, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	if *contentLength > 0 {
 		flow.Response.Header.Set("content-length", strconv.FormatInt(*contentLength, 10))
@@ -119,7 +122,8 @@ func UpdateContentLength(flow *proxy.Flow, contentLength *int64, uuid string, rc
 }
 
 func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid string) string {
-	logger.Info("Starting application nonce extraction")
+	logger := flow.Log
+	logger.Info("Starting application nonce extraction, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Nonce extraction details - CASB App: %s, URL: %s, Host: %s",
 		casbApp, flow.Request.URL.String(), flow.Request.URL.Host)
 
@@ -156,13 +160,14 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 		nonce = extractNonceFromCSP(flow, uuid, rcuid)
 	}
 
-	logger.Info("Application nonce extracted successfully")
+	logger.Info("Application nonce extracted successfully, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Extracted nonce for application: %s, Nonce: %s", casbApp, nonce)
 	return nonce
 }
 
 func extractNonceFromCSP(flow *proxy.Flow, uuid string, rcuid string) string {
-	logger.Info("Extracting nonce from Content Security Policy headers")
+	logger := flow.Log
+	logger.Info("Extracting nonce from Content Security Policy headers, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	contentSecurityPolicy := flow.Response.Header.Values("content-security-policy")
 	logger.Debug("Found CSP headers: %+v", contentSecurityPolicy)
@@ -180,6 +185,6 @@ func extractNonceFromCSP(flow *proxy.Flow, uuid string, rcuid string) string {
 			}
 		}
 	}
-	logger.Info("No nonce found in CSP headers")
+	logger.Info("No nonce found in CSP headers, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	return ""
 }

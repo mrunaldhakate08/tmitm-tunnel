@@ -7,7 +7,7 @@ import (
 )
 
 func RequestModifier(flow *proxy.Flow) {
-	logger.Info("Starting request modifier for Github")
+	logger.Info("Starting request modifier for Github, URL: %s", flow.Request.URL.String())
 
 	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
 	logger.Debug("X-Forwarded-For header added - RemoteAddress: %s", flow.Request.Raw().RemoteAddr)
@@ -15,5 +15,5 @@ func RequestModifier(flow *proxy.Flow) {
 	BaseControllerGithub(flow, "request")
 
 	cookieManager.RemoveAccessTokenFromRequest(flow)
-	logger.Info("Access token removed from request and request modifier completed for Github")
+	logger.Info("Access token removed from request and request modifier completed for Github, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 }

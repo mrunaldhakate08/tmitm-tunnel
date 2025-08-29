@@ -44,7 +44,8 @@ func LogsOutput(request *http.Request, filepath string, funcName string, descrip
 }
 
 func GetClientIp(flow *proxy.Flow) string {
-	logger.Info("Extracting client IP address")
+	logger := flow.Log
+	logger.Info("Extracting client IP address, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	if flow.Request.Header.Get("X-Forwarded-For") != "" {
 		logger.Debug("X-Forwarded-For header found: %s", flow.Request.Header.Get("X-Forwarded-For"))
@@ -105,7 +106,7 @@ func BuildCookieString(cookieMap map[string]string) string {
 	return result
 }
 
-func ConvertStringToObjectId(objectId string) primitive.ObjectID {
+func ConvertStringToObjectId(objectId string, logger *logger.Logger) primitive.ObjectID {
 	logger.Info("Converting string to ObjectID")
 	logger.Debug("ObjectID string: %s", objectId)
 
@@ -120,7 +121,7 @@ func ConvertStringToObjectId(objectId string) primitive.ObjectID {
 	return objectID
 }
 
-func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid string) (string, bool) {
+func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid string, logger *logger.Logger) (string, bool) {
 	logger.Info("Updating query parameter")
 	logger.Debug("Query parameter update details - Key: %s, New Value: %s", key, newValue)
 
@@ -146,7 +147,7 @@ func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid strin
 	return values.Encode(), true
 }
 
-func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, bool) {
+func GetQueryParam(encodedStr, key string, uuid string, rcuid string, logger *logger.Logger) (string, bool) {
 	logger.Info("Getting query parameter")
 	logger.Debug("Query parameter: %s", key)
 
@@ -169,7 +170,7 @@ func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, b
 	return currentValue, true
 }
 
-func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusProxy {
+func ConvertToShopifyNonPlusProxiesStruct(data bson.M, logger *logger.Logger) *dbModels.ShopifyNonPlusProxy {
 	logger.Info("Converting BSON data to ShopifyNonPlusProxy struct")
 	logger.Debug("BSON data: %+v", data)
 
@@ -191,7 +192,7 @@ func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusP
 	return documentStruct
 }
 
-func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
+func ConvertToCustomerStruct(data bson.M, logger *logger.Logger) dbModels.Customer {
 	logger.Info("Converting BSON data to Customer struct")
 	logger.Debug("BSON data: %+v", data)
 
@@ -213,7 +214,7 @@ func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
 	return documentStruct
 }
 
-func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGroup {
+func ConvertToShopifyNonPlusGroupsStruct(data bson.M, logger *logger.Logger) dbModels.ShopifyNonPlusGroup {
 	logger.Debug("Converting BSON data to ShopifyNonPlusGroup struct")
 
 	// Convert bson.M to bytes
@@ -234,17 +235,16 @@ func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGro
 	return documentStruct
 }
 
-func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string, uuid string, rcuid string) string {
+func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string, logger *logger.Logger) string {
 	logger.Info("Starting template context value replacement")
-	logger.Debug("Template replacement details - Template String: %s, Context entries: %+v",
-		templateString, errContextMap)
+	logger.Debug("Template replacement details - Template String Exists: %t, Context entries: %+v",
+		templateString != "", errContextMap != nil)
 
 	// Replacing substrings
 	for key, value := range errContextMap {
 		templateString = strings.ReplaceAll(templateString, key, value)
 	}
 
-	logger.Debug("Template context replacement completed - Final Template String: %s", templateString)
 	logger.Info("Template context replacement completed successfully")
 	return templateString
 }
@@ -272,7 +272,7 @@ func ExtractNonceFromCSP(csp string) (string, error) {
 	return "", fmt.Errorf("nonce not found in CSP header")
 }
 
-func ReadFileAsString(filePath string) (string, error) {
+func ReadFileAsString(filePath string, logger *logger.Logger) (string, error) {
 	logger.Info("Reading file as string")
 	logger.Debug("File path: %s", filePath)
 
@@ -289,7 +289,7 @@ func ReadFileAsString(filePath string) (string, error) {
 	return result, nil
 }
 
-func StringContainsInArr(arr []string, str string) bool {
+func StringContainsInArr(arr []string, str string, logger *logger.Logger) bool {
 	logger.Info("Checking if string exists in array")
 	logger.Debug("String: %s, Array: %+v", str, arr)
 

@@ -26,7 +26,7 @@ func pad(src string, blockSize int) []byte {
 }
 
 // unpad removes padding from the plaintext
-func unpad(src string) string {
+func unpad(src string, logger *logger.Logger) string {
 	logger.Info("Starting unpadding operation")
 	logger.Debug("Starting unpadding operation - src Contains: %t", src != "")
 
@@ -39,7 +39,7 @@ func unpad(src string) string {
 	return result
 }
 
-func xor(data []byte, key string) []byte {
+func xor(data []byte, key string, logger *logger.Logger) []byte {
 	logger.Info("Starting XOR operation")
 	logger.Debug("Starting XOR operation - Data Contains: %t, Key Contains: %v", string(data) != "", key != "")
 

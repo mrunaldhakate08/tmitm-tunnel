@@ -11,7 +11,7 @@ import (
 
 func PostRequest(url string, payload []byte, headers map[interface{}]interface{}) []byte {
 	logger.Info("Starting HTTP POST request")
-	logger.Debug("POST request details - URL: %s, Payload: %s, Headers: %+v", url, string(payload), headers)
+	logger.Debug("POST request details - URL: %s, Payload: %s, Headers Exists: %t", url, string(payload), headers != nil)
 
 	transport := &http.Transport{
 		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
@@ -30,8 +30,6 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 		headerValue := fmt.Sprintf("%v", value)
 		apiReq.Header.Set(headerName, headerValue)
 	}
-
-	logger.Debug("Making HTTP POST request to: %s, Payload: %s, Headers: %+v", url, string(payload), headers)
 
 	apiResp, err := client.Do(apiReq)
 	if err != nil {

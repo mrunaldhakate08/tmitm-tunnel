@@ -1,7 +1,6 @@
 package customizedCasbRestriction
 
 import (
-	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
@@ -11,7 +10,8 @@ import (
 )
 
 func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
-	logger.Info("Starting Casb restriction controller")
+	logger := flow.Log
+	logger.Info("Starting Casb restriction controller, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Casb restriction controller details - AppName: %s, FlowType: %s, CasbApp: %s", appName, flowType, casbApp)
 	var auditContext *restrictionStructures.RestrictionAuditContext
 	var casbAccess *restrictionStructures.CasbAppAccess
@@ -58,10 +58,10 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 				CasbApp:     casbApp,
 				PolicyId:    "",
 				Policy:      nil,
-			})
+			}, logger)
 		}
 	}
-	logger.Info("Customized Casb restriction controller completed")
+	logger.Info("Customized Casb restriction controller completed, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Customized Casb restriction controller details - CasbApp: %s, Access: %+v", casbApp, casbAccess)
 	return casbAccess
 }
