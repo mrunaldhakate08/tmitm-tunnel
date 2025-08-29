@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"os/exec"
 
-	// "runtime"
+	
 	"time"
 
 	"watchdog-service/agentUpdateHandler"
@@ -15,7 +15,7 @@ import (
 	"watchdog-service/serviceControlHandler"
 
 	"github.com/getlantern/systray"
-	// "golang.org/x/sys/windows/svc"
+
 )
 
 //go:embed resources/mo-stop.ico
@@ -45,8 +45,8 @@ var mCasbStatus *systray.MenuItem
 const (
 	DEVICE_MAC_AGENT_HEALTHCHECK_ENDPOINT   = "http://localhost:8438/"
 	DEVICE_PROXY_AGENT_HEALTHCHECK_ENDPOINT = "http://localhost:8004/"
-	CHECK_INTERVAL                          = 10 * time.Second
-	HTTP_TIMEOUT                            = 10 * time.Second
+	CHECK_INTERVAL                          = 1 * time.Minute
+	HTTP_TIMEOUT                            = 1 * time.Minute
 	DEVICE_SERVICE_NAME = "miniorange-device-mac-agent"
 	PROXY_SERVICE_NAME  = "miniorange-casb-agent"
 )
@@ -72,7 +72,7 @@ func main() {
 }
 
 // go run -ldflags "-X main.customerKey=123456 -H=windowsgui" main.go
-// go build -ldflags "-X main.customerKey=123456 -H=windowsgui" main.go
+// go build -ldflags "-X main.customerKey=123456 -H=windowsgui" -o watchdog.exe main.go
 
 // startWatchdogApp contains the original watchdog application logic
 func startWatchdogApp() {
@@ -80,10 +80,10 @@ func startWatchdogApp() {
 }
 
 func onReady() {
-	systray.SetIcon(iconWarningData) // Start with warning icon (services unhealthy by default)
+	systray.SetIcon(iconWarningData) 
 	systray.SetTitle("miniOrange Watchdog")
 
-	// Dynamic status display items (disabled, for display only)
+	
 	mDeviceStatus = systray.AddMenuItem("Device Agent - Not Responding", "Current status of Device Agent")
 
 	mCasbStatus = systray.AddMenuItem("CASB Agent - Not Responding", "Current status of CASB Agent")
@@ -96,7 +96,7 @@ func onReady() {
 
 	mUpdate := systray.AddMenuItem("Update miniOrange CASB Agent", "Update miniOrange CASB Agent")
 
-	// Health check monitoring goroutine
+	
 	go func() {
 		for {
 			checkServicesHealth()
@@ -113,7 +113,7 @@ func onReady() {
 			case <-mRestartCasb.ClickedCh:
 				serviceControlHandler.RestartService(PROXY_SERVICE_NAME)
 			case <-mUpdate.ClickedCh:
-				agentUpdateHandler.UpdateAgent(config.CustomerKey, config.DeviceMacAgentServiceName, config.ProxyServiceName)
+				agentUpdateHandler.UpdateMoServices(config.CustomerKey, config.DeviceMacAgentServiceName, config.ProxyServiceName)
 			}
 		}
 	}()

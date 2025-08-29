@@ -1,101 +1,112 @@
 package agentUpdateHandler
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
-	// "runtime"
-	// "syscall"
 	"time"
-	// "unsafe"
+
 
 	"watchdog-service/notifications"
 	"watchdog-service/serviceControlHandler"
 )
 
-// Windows API constants for elevation checking
+
 const (
 	TOKEN_QUERY = 0x0008
+	INSTALL_DIR = "C:\\Program Files (x86)\\miniorange-casb"
+	MINIORANGE_DEVICE_MAC_AGENT_BINARY_NAME = "windows-device-mac.exe"
+	MINIORANGE_CASB_AGENT_BINARY_NAME = "miniorange-casb-agent.exe"
+	MINIORANGE_DEVICE_MAC_AGENT_SERVICE_NAME = "miniorange-device-mac-agent"
+	MINIORANGE_CASB_AGENT_SERVICE_NAME = "miniorange-casb-agent"
+	MO_GET_SERVICE_UPDATE_ENDPOINT = "https://proxy.miniorange.com/agent/get-service-update"
 )
 
-func UpdateAgent(customerKey string, deviceMacAgentServiceName string, proxyServiceName string) (bool, error) {
-	fmt.Println("Starting agent update process...")
 
+func UpdateMoServices(customerKey string, deviceMacAgentServiceName string, proxyServiceName string) (bool, error) {
 
-	// Step 1: Download update file
-	updateEndpoint := "https://reverse-proxy-test-bucket.s3.us-east-1.amazonaws.com/customers/windows-device-mac.exe"
+	var updateEndpointResponse struct {
+		CasbAgentUpdateEndpoint string `json:"casbAgentUpdateEndpoint"`
+		DeviceMacAgentUpdateEndpoint string `json:"deviceMacAgentUpdateEndpoint"`
+	}
+
+	response, err := http.Get(MO_GET_SERVICE_UPDATE_ENDPOINT+"/"+customerKey)
+	if err != nil {
+		return false, fmt.Errorf("failed to get casb agent update endpoint: %v", err)
+	}
+	defer response.Body.Close()
 	
-	updateFilePath, err := downloadUpdateFile(updateEndpoint)
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		return false, fmt.Errorf("failed to read casb agent update endpoint: %v", err)
+	}
+
+
+	err = json.Unmarshal(body, &updateEndpointResponse)
+	if err != nil {
+		return false, fmt.Errorf("failed to unmarshal casb agent update endpoint: %v", err)
+	}
+	casbAgentUpdateEndpoint := updateEndpointResponse.CasbAgentUpdateEndpoint
+	deviceMacAgentUpdateEndpoint := updateEndpointResponse.DeviceMacAgentUpdateEndpoint
+
+	notifications.ShowNotification("miniOrange Update Service", "Updating miniOrange Services")
+
+
+	_, err1 := updateBinary(MINIORANGE_DEVICE_MAC_AGENT_SERVICE_NAME, MINIORANGE_DEVICE_MAC_AGENT_BINARY_NAME, deviceMacAgentUpdateEndpoint)
+	if err1 != nil {
+		notifications.ShowNotification("miniOrange Services Update Failed", "Failed to update miniOrange Device Mac agent")
+		return false, fmt.Errorf("failed to update miniOrange device mac agent: %v", err1)
+	}
+
+	_, err2 := updateBinary(MINIORANGE_CASB_AGENT_SERVICE_NAME, MINIORANGE_CASB_AGENT_BINARY_NAME, casbAgentUpdateEndpoint)
+	if err2 != nil {
+		notifications.ShowNotification("miniOrange Services Update Failed", "Failed to update miniOrange Casb agent")
+		return false, fmt.Errorf("failed to update miniOrange casb agent: %v", err2)
+	}
+
+	notifications.ShowNotification("miniOrange Services Updated Successfully", "miniOrange Services updated to latest version")
+	return true, nil
+}
+
+
+
+
+func updateBinary(serviceName string, binaryName string, updateEndpoint string) (bool, error) {
+	
+	tempFilePath, err := downloadUpdateFile(updateEndpoint)
 	if err != nil {
 		return false, fmt.Errorf("failed to download update file: %v", err)
 	}
 
-	fmt.Println("Update file downloaded successfully!", updateFilePath)
+	fmt.Println("Update file downloaded successfully!", tempFilePath)
 
-	// Step 2: Stop services
-	fmt.Println("Stopping services...")
-	serviceControlHandler.StopService("miniorange-casb-agent")
-	serviceControlHandler.StopService("miniorange-device-mac-agent")
-	
-	// Wait for services to fully stop
+
+	serviceControlHandler.StopService(serviceName)
 	time.Sleep(5 * time.Second)
+	targetFile := filepath.Join(INSTALL_DIR, binaryName)
 
-	// Step 3: Update files
-	installDir := "C:\\Program Files (x86)\\miniorange-casb"
-	targetFile := filepath.Join(installDir, "windows-device-mac-v1.exe")
-	
-	// // Verify installation directory exists
-	// if _, err := os.Stat(installDir); os.IsNotExist(err) {
-	// 	return false, fmt.Errorf("installation directory not found: %s", installDir)
-	// }
 
-	// Create backup
-	// backupFile := targetFile + ".backup"
-	// if _, err := os.Stat(targetFile); err == nil {
-	// 	fmt.Printf("Creating backup: %s\n", backupFile)
-	// 	err = os.Rename(targetFile, backupFile)
-	// 	if err != nil {
-	// 		return false, fmt.Errorf("failed to create backup: %v", err)
-	// 	}
-	// }
+	if _, err := os.Stat(INSTALL_DIR); os.IsNotExist(err) {
+		return false, fmt.Errorf("installation directory not found: %s", INSTALL_DIR)
+	}
 
-	// Move update file to target location
-	// fmt.Printf("Installing update: %s -> %s\n", updateFilePath, targetFile)
-	// err = os.Rename(updateFilePath, targetFile)
-	// if err != nil {
-	// 	// Restore backup on failure
-	// 	if _, backupExists := os.Stat(backupFile); backupExists == nil {
-	// 		os.Rename(backupFile, targetFile)
-	// 	}
-	// 	return false, fmt.Errorf("failed to install update: %v", err)
-	// }
-
-	// Clean up backup
-	// if _, err := os.Stat(backupFile); err == nil {
-	// 	os.Remove(backupFile)
-	// }
-
-	fmt.Println("updating file with elevation", updateFilePath, targetFile)
-	err = updateFileWithElevation(updateFilePath, targetFile)
+	err = updateFileWithElevation(tempFilePath, targetFile)
 	if err != nil {
 		return false, fmt.Errorf("failed to update file: %v", err)
 	}
 
-	// Step 4: Start services
-	fmt.Println("Starting services...")
-	serviceControlHandler.StartService("miniorange-device-mac-agent")
-	serviceControlHandler.StartService("miniorange-casb-agent")
+	serviceControlHandler.StartService(serviceName)
 
-	notifications.ShowNotification("Update Successful", "miniOrange CASB Agent updated successfully")
-	fmt.Println("Agent update completed successfully!")
 	return true, nil
 }
 
+
+
 func downloadUpdateFile(updateEndpoint string) (string, error) {
-	fmt.Printf("Downloading update file from: %s\n", updateEndpoint)
 
 	// Create HTTP request to download the file
 	response, err := http.Get(updateEndpoint)
@@ -114,7 +125,6 @@ func downloadUpdateFile(updateEndpoint string) (string, error) {
 	fileName := fmt.Sprintf("mo-temp-%d.exe", time.Now().Unix())
 	tempFilePath := filepath.Join(tempDir, fileName)
 
-	fmt.Printf("Saving update file to: %s\n", tempFilePath)
 
 	// Create the temporary file
 	tempFile, err := os.Create(tempFilePath)
@@ -124,68 +134,29 @@ func downloadUpdateFile(updateEndpoint string) (string, error) {
 	defer tempFile.Close()
 
 	// Copy the downloaded content to the temporary file
-	bytesWritten, err := io.Copy(tempFile, response.Body)
+	_, err = io.Copy(tempFile, response.Body)
 	if err != nil {
 		// Clean up on error
 		os.Remove(tempFilePath)
 		return "", fmt.Errorf("failed to save file: %v", err)
 	}
 
-	fmt.Printf("Successfully downloaded %d bytes to: %s\n", bytesWritten, tempFilePath)
 	return tempFilePath, nil
 }
 
-// Instead of os.Rename, use copy + delete for better error handling
-func copyFile(src, dst string) error {
-	sourceFile, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer sourceFile.Close()
 
-	destFile, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	defer destFile.Close()
 
-	_, err = io.Copy(destFile, sourceFile)
-	if err != nil {
-		return err
-	}
-
-	// Remove source file after successful copy
-	return os.Remove(src)
-}
-
-func updateFileWithElevation(updateFilePath, targetPath string) error {
-	// Stop services first
-	// serviceControlHandler.StopService("miniorange-casb-agent")
-	// serviceControlHandler.StopService("miniorange-device-mac-agent")
-	// time.Sleep(5 * time.Second)
-	
-	// Use Copy-Item with -Force (works better for overwriting)
-
-	
-	psScript := fmt.Sprintf(`
-if (-NOT ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole] "Administrator")) {
-	Write-Host "Requesting administrator privileges..."
-	Start-Process PowerShell -Verb RunAs -ArgumentList @(
-		"-NoExit",
-		"-Command",
-		"Remove-Item '%s' -Force; Move-Item '%s' '%s' -Force; Write-Host 'Done'"
+func updateFileWithElevation(tempPath, targetPath string) error {
+	// Build the PowerShell command
+	psCommand := fmt.Sprintf(
+		`Start-Process PowerShell -Verb RunAs -ArgumentList '-Command','Move-Item "%s" ''%s'' -Force; Write-Host Done'`,
+		tempPath, targetPath,
 	)
-	exit
-} else {
-	Remove-Item '%s' -Force
-	Move-Item '%s' '%s' -Force
-	Write-Host "File updated successfully"
-}
-`, targetPath, updateFilePath, targetPath, targetPath, updateFilePath, targetPath)
+	// Run PowerShell with the command
+	cmd := exec.Command("powershell", "-Command", psCommand)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
 
-
-	
-
-	cmd := exec.Command("powershell", "-Command", psScript)
 	return cmd.Run()
 }
+

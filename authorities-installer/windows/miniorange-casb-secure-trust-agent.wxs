@@ -37,17 +37,17 @@
                   Execute="deferred"
                   Impersonate="no" />
 
-    <!-- <CustomAction Id="LaunchTrayApp"
+    <CustomAction Id="LaunchTrayApp"
               FileKey="WatchdogExe"
-              ExeCommand="&quot;[INSTALLFOLDER]main.exe&quot;"
+              ExeCommand="&quot;[INSTALLFOLDER]watchdog.exe&quot;"
               Return="asyncNoWait"
-              Impersonate="yes" /> -->
+              Impersonate="yes" />
 
-    <!-- <CustomAction Id="CloseMainExe"
+    <CustomAction Id="CloseMainExe"
               Directory="INSTALLFOLDER"
-              ExeCommand="taskkill /IM main.exe /F"
+              ExeCommand="taskkill /IM watchdog.exe /F"
               Execute="deferred"
-              Return="ignore" /> -->
+              Return="ignore" />
 
     <CustomAction Id="ShowSuccessMessage" Script="vbscript">
       MsgBox "Agent installed successfully!", vbInformation, "Installation Complete"
@@ -61,10 +61,10 @@
           <!-- CASB Agent service -->
           <Component Id="MitmProxyAgentServiceComponent" Guid="{CBBF4FA5-403C-5F2C-B40B-4B9D994B5E93}">
             <File Id="MitmProxyAgentExecutable"
-                  Name="miniorange-casb.exe"
+                  Name="miniorange-casb-agent.exe"
                   KeyPath="yes"
                   DiskId="1"
-                  Source="../../agent-mitmproxy-go/miniorange-casb.exe" />
+                  Source="../../agent-mitmproxy-go/miniorange-casb-agent.exe" />
 
             <ServiceInstall Id="InstallMitmProxyAgentService"
                             Name="miniorange-casb-agent"
@@ -107,12 +107,12 @@
           </Component>
 
           <!-- Install watchdog.exe to Program Files -->
-          <!-- <Component Id="WatchdogFileComponent" Guid="{A1B2C3D4-E5F6-4789-AB12-3456789CDEF0}">
+          <Component Id="WatchdogFileComponent" Guid="{A1B2C3D4-E5F6-4789-AB12-3456789CDEF0}">
             <File Id="WatchdogExe"
-                  Name="main.exe"
-                  Source="../../auxillary-agents/watchdog/main.exe"
+                  Name="watchdog.exe"
+                  Source="../../auxillary-agents/watchdog/watchdog.exe"
                   KeyPath="yes" />
-          </Component> -->
+          </Component>
 
               
 
@@ -122,7 +122,7 @@
                         Key="Software\Microsoft\Windows\CurrentVersion\Run"
                         Name="miniOrangeWatchdog"
                         Type="string"
-                        Value="&quot;[INSTALLFOLDER]main.exe&quot;"
+                        Value="&quot;[INSTALLFOLDER]watchdog.exe&quot;"
                         KeyPath="yes" />
         </Component>
 
@@ -133,7 +133,7 @@
     <Feature Id="ProductFeature" Level="1" Title="miniOrange Secure Trust Agent">
       <ComponentRef Id="MitmProxyAgentServiceComponent" />
       <ComponentRef Id="DeviceMacAgentServiceComponent" />
-      <!-- <ComponentRef Id="WatchdogFileComponent" /> -->
+      <ComponentRef Id="WatchdogFileComponent" />
       <ComponentRef Id="WatchdogAutoStartComponent" />
     </Feature>
 
@@ -146,8 +146,8 @@
       <Custom Action="WaitForCertGeneration" Before="InstallRootCACertificate">NOT Installed</Custom>
       <Custom Action="InstallRootCACertificate" Before="InstallFinalize">NOT Installed</Custom>
       <Custom Action="ShowSuccessMessage" After="InstallFinalize">NOT Installed</Custom>
-       <!-- <Custom Action="LaunchTrayApp" After="InstallFinalize">NOT REMOVE~="ALL"</Custom> -->
-         <!-- <Custom Action="CloseMainExe" Before="RemoveFiles">REMOVE="ALL"</Custom> -->
+      <Custom Action="LaunchTrayApp" After="InstallFinalize">NOT REMOVE~="ALL"</Custom>
+      <Custom Action="CloseMainExe" Before="RemoveFiles">REMOVE="ALL"</Custom>
     </InstallExecuteSequence>
 
   </Product>

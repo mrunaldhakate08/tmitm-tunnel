@@ -19,6 +19,8 @@ func StartService(serviceName string) {
 	if err != nil {
 		log.Printf("Error starting %s: %v", serviceName, err)
 		notifications.ShowNotification("Service Error", fmt.Sprintf("Failed to start %s - Administrator privileges required", serviceName))
+	}else{
+		notifications.ShowNotification("Service Started", fmt.Sprintf("%s started successfully", serviceName))
 	}
 }
 
