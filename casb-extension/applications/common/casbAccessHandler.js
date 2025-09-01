@@ -30,7 +30,7 @@ function setAccessToken(requestFormData, tabid,storeId){
         }
         
         saveFormPostData(SAMLResponseArr,RelayState,actionUrl, moEmail)
-        chrome.tabs.update(tabid, { url: "https://proxy.miniorange.com/set-access-token?isAuthorized=true" });
+        chrome.tabs.update(tabid, { url: "https://" + app_constants.mo_proxy_domain + "/set-access-token?isAuthorized=true" });
     }, 3000);
 
     }

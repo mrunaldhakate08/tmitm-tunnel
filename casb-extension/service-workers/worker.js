@@ -39,6 +39,8 @@ function disableScapProxy(app_name) {
 async function getAppBasedPacScript(appname) {
   return new Promise((resolve) => {
     var pacScript = FindProxyForURL.toString();
+    pacScript = pacScript.replace("CASB_PROXY_ENDPOINT", "scap."+app_constants.mo_domain);
+
     var wildcardDomains = "";
 
       globalStorage.get(["appWildcardDomains", "dlpProxyEndpoint", "AgentProxyEndpoint"], function (conf) {
@@ -167,7 +169,7 @@ function setCookieWithOriginalDomain(store_id, domain_name) {
   return new Promise((resolve) => {
     chrome.cookies.getAll({ domain: domain_name, storeId: store_id }, function (cookies) {
       for (var i = 0; i < cookies.length; i++) {
-        customDomain=  cookies[i].domain.replace(".miniorange.com", "");
+        customDomain=  cookies[i].domain.replace("." + app_constants.mo_domain, "");
         setCustomCookie(store_id,cookies[i].name, customDomain, cookies[i].value )
       }
     });
@@ -180,7 +182,7 @@ function setShopifyCookieWithOriginalDomain(store_id, domain_name){
       cookies.forEach(function(cookie) {
   
         // Replace "shopify.com" with "shopify.com.miniorange.com"
-        let modifiedDomain = cookie.domain.replace("shopify.com", "shopify.com.miniorange.com");
+        let modifiedDomain = cookie.domain.replace("shopify.com", "shopify.com." + app_constants.mo_domain);
         // Remove any leading dot for URL construction
         let cleanDomain = modifiedDomain.replace(/^\./, '');
         
@@ -200,7 +202,7 @@ function setShopifyCookieWithOriginalDomain(store_id, domain_name){
           expirationDate: cookie.expirationDate
         };
 
-        let miniorangeUrl = "https://miniorange.com";
+        let miniorangeUrl = "https://" + app_constants.mo_domain;
         chrome.cookies.remove({ url: miniorangeUrl, name: cookie.name });
         
         if (cookie.name === "_shopify_y" || cookie.name === "_shopify_s" || cookie.name === "master_device_id" || cookie.name === "_merchant_essential"	) {
@@ -373,8 +375,8 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
       if(currDeviceMetadata.osType == undefined || conf.deviceMetadata.osType != currDeviceMetadata.osType)
         shouldUpdateHeader = true
     }
-    if (!domainList.includes(app_constants.mo_proxy_base_domain_regex)) {
-      domainList.push(app_constants.mo_proxy_base_domain_regex);
+    if (!domainList.includes("*://"+app_constants.mo_proxy_domain+"/*")) {
+      domainList.push("*://"+app_constants.mo_proxy_domain+"/*");
     }
 
     if(shouldUpdateHeader) {
