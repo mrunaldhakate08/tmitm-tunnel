@@ -2,6 +2,7 @@
 function enableScapProxy(app_name = null) {
   return new Promise((resolve) => {
     getAppBasedPacScript(app_name).then((pacScriptData) => {
+      console.log("enabling proxy with pac script", pacScriptData)
       const config = {
         mode: "pac_script",
         pacScript: { data: pacScriptData }
@@ -312,6 +313,7 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
     cookieurl = custom_cookie_domain.substring(1);
   }
   try {
+  console.log("setting custom cookie at ", cookieurl, custom_cookie_domain)
     var cookieToSet = {
       httpOnly: true,
       name: custom_cookie_name,
@@ -338,7 +340,7 @@ function setCustomCookie(store_id, custom_cookie_name, custom_cookie_domain, coo
   }
 }
 
-async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, currDeviceMetadata, skipAuthHeaderUpdate = false, targetAppName = null) {
+async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_header_value, currDeviceMetadata, skipAuthHeaderUpdate = false, targetAppName = null, custom_domain=null) {
 
   globalStorage.get(["deviceMetadata", "session_key", "moExtensionConfig"], async function (conf) {
     var shouldUpdateHeader = false
@@ -353,7 +355,10 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
     }
 
     var domainList = [];
-    if (targetAppName && moCasbUris?.appSpecificDomains[targetAppName]) {
+    if(custom_domain && custom_domain.length > 0){
+      domainList.push(...custom_domain)
+    }
+    else if (targetAppName && moCasbUris?.appSpecificDomains[targetAppName]) {
       domainList = domainList.concat(moCasbUris.appSpecificDomains[targetAppName]);
     }
 

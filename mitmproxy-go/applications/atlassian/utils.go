@@ -1,15 +1,8 @@
 package atlassian
 
 import (
-	"fmt"
-	"mitmproxy-go/utility"
+	"mitmproxy-go/loggerComponents/logger"
 	"strings"
-)
-
-var (
-	filePath    = utility.GetWorkingDirectory() + "/applications/atlassian"
-	packageName = "atlassian"
-	casbAppName = "atlassian"
 )
 
 var applicationPaths = map[string]string{
@@ -18,15 +11,18 @@ var applicationPaths = map[string]string{
 	"browse": "jira",
 }
 
-func pathApplications(path string) string {
+func pathApplications(path string, logger *logger.Logger) string {
+	logger.Info("Starting path application resolution for Atlassian")
+	logger.Debug("Received Path: %s", path)
 
 	pathKey := strings.Split(path, "/")[1]
 
 	if value, exists := applicationPaths[pathKey]; exists {
-		fmt.Println("Value:", value)
-		fmt.Println(path)
+		logger.Info("Path application found for Atlassian")
+		logger.Debug("Matched path key '%s' to application '%s'", pathKey, value)
 		return value
 	} else {
+		logger.Info("No matching path key found for Atlassian")
 		return ""
 	}
 

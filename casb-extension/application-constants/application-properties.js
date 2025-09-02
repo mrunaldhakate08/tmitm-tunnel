@@ -1,4 +1,4 @@
-const app_constants = {
+var app_constants = {
     atlassian:{
         app_name:"Atlassian",
         mo_proxy_token_name :"MOPROXYTOKEN-ATLASSIAN",
@@ -121,7 +121,7 @@ const app_constants = {
         app_login_endpoint:"/login.srf",
         app_logout_endpoint:"/logout",
         post_logout_redirect_url:"https://www.office.com",
-        app_domainlist:"*outlookmobile.com|*acompli.net|*virtualearth.net|*microsoft.com|*msocdn.com|*onmicrosoft.com|*sharepointonline.com|*office365.com|*aadrm.com|*azurerms.com|*informationprotection.azure.com|*portal.cloudappsecurity.com|*aria.microsoft.com|*events.data.microsoft.com|*o365weve.com|*protection.office.com|*security.microsoft.com|*hip.live.com|*microsoftonline-p.com|*microsoftonline.com|*msauth.net|*msauthimages.net|*msecnd.net|*msftauth.net|*msftauthimages.net|*phonefactor.net|*auth.microsoft.com|*msftidentity.com|*msidentity.com|*svc.ms|*officeapps.live.com|*online.office.com|*office.net|*onenote.com|*microsoft.com|*cdn.onenote.net|*sharepointonline.com|*search.production.apac.trafficmanager.net|*search.production.emea.trafficmanager.net|*search.production.us.trafficmanager.net|*wns.windows.com|*sharepoint.com|*users.storage.live.com|*keydelivery.mediaservices.windows.net|*streaming.mediaservices.windows.net|*outlook.com|*protection.outlook.com|*mail.protection.outlook.com|*mx.microsoft|*lync.com|*teams.cloud.microsoft|*teams.microsoft.com|*appex-rf.msn.com|*appex.bing.com|*yammer.com|*yammerusercontent.com|*assets-yammer.com|*entrust.net|*geotrust.com|*omniroot.com|*public-trust.com|*symcb.com|*symcd.com|*verisign.com|*verisign.net|*skype.com|*office.com|*microsoftusercontent.com|*azure-apim.net|*flow.microsoft.com|*powerapps.com|*powerautomate.com|*activity.windows.com|*cortana.ai|*cloud.microsoft|*static.microsoft|*usercontent.microsoft|*live.comautodiscover.|*onmicrosoft.comaka.ms|*windows.comjoin.secure.skypeassets.com|*azureedge.net|*onedrive.com|*sfx.ms|*akamaihd.net|*aspnetcdn.com|*live.net|*activedirectory.windowsazure.com|*accesscontrol.windows.net|*microsoftazuread-sso.com|*login.microsoftonline.com|*microsoftonline-p.net|*windows.net|*microsoftonline-p.com|*oaspapps.com|*firstpartyapps.oaspapps.com.akadns.net|*firstpartyapps.oaspapps.com|*azure.net|*onestore.ms|*gfx.ms|*support.microsoft.com|*msocdn.com|*hosting.portal.azure.net|*services.visualstudio.comstaffhub.ms|*officeredir.microsoft.com|*office.microsoft.com|*sls.microsoft.com|*microsoft.com.edgesuite.net|*bing.net|*msedge.net|*mm.bing.net|*bing.com|*windows-ppe.net|*acompli.com|*docs.live.net|*getmicrosoftkey.com|*outlook.com|*microsoft365.com|*sway-cdn.com|*sway-extensions.com|sway.com|*sway.com|*identrust.com|*digicert.com|*globalsign.com|*msocsp.com|*globalsign.net|*microsoft.net|*azure.com|*windowsazure.com|*activedirectory.windowsazure.com|*trouter.teams.microsoft.com|1drv.ms|*powerplatform.com|*microsoftcloud.com|*kaiza.la|*onenote.net",
+        app_domainlist:"*live.com|*microsoftonline.com|*outlookmobile.com|*acompli.net|*virtualearth.net|*microsoft.com|*msocdn.com|*onmicrosoft.com|*sharepointonline.com|*office365.com|*aadrm.com|*azurerms.com|*informationprotection.azure.com|*portal.cloudappsecurity.com|*aria.microsoft.com|*events.data.microsoft.com|*o365weve.com|*protection.office.com|*security.microsoft.com|*hip.live.com|*microsoftonline-p.com|*microsoftonline.com|*msauth.net|*msauthimages.net|*msecnd.net|*msftauth.net|*msftauthimages.net|*phonefactor.net|*auth.microsoft.com|*msftidentity.com|*msidentity.com|*svc.ms|*officeapps.live.com|*online.office.com|*office.net|*onenote.com|*microsoft.com|*cdn.onenote.net|*sharepointonline.com|*search.production.apac.trafficmanager.net|*search.production.emea.trafficmanager.net|*search.production.us.trafficmanager.net|*wns.windows.com|*sharepoint.com|*users.storage.live.com|*keydelivery.mediaservices.windows.net|*streaming.mediaservices.windows.net|*outlook.com|*protection.outlook.com|*mail.protection.outlook.com|*mx.microsoft|*lync.com|*teams.cloud.microsoft|*teams.microsoft.com|*appex-rf.msn.com|*appex.bing.com|*yammer.com|*yammerusercontent.com|*assets-yammer.com|*entrust.net|*geotrust.com|*omniroot.com|*public-trust.com|*symcb.com|*symcd.com|*verisign.com|*verisign.net|*skype.com|*office.com|*microsoftusercontent.com|*azure-apim.net|*flow.microsoft.com|*powerapps.com|*powerautomate.com|*activity.windows.com|*cortana.ai|*cloud.microsoft|*static.microsoft|*usercontent.microsoft|*live.comautodiscover.|*onmicrosoft.comaka.ms|*windows.comjoin.secure.skypeassets.com|*azureedge.net|*onedrive.com|*sfx.ms|*akamaihd.net|*aspnetcdn.com|*live.net|*activedirectory.windowsazure.com|*accesscontrol.windows.net|*microsoftazuread-sso.com|*login.microsoftonline.com|*microsoftonline-p.net|*windows.net|*microsoftonline-p.com|*oaspapps.com|*firstpartyapps.oaspapps.com.akadns.net|*firstpartyapps.oaspapps.com|*azure.net|*onestore.ms|*gfx.ms|*support.microsoft.com|*msocdn.com|*hosting.portal.azure.net|*services.visualstudio.comstaffhub.ms|*officeredir.microsoft.com|*office.microsoft.com|*sls.microsoft.com|*microsoft.com.edgesuite.net|*bing.net|*msedge.net|*mm.bing.net|*bing.com|*windows-ppe.net|*acompli.com|*docs.live.net|*getmicrosoftkey.com|*outlook.com|*microsoft365.com|*sway-cdn.com|*sway-extensions.com|sway.com|*sway.com|*identrust.com|*digicert.com|*globalsign.com|*msocsp.com|*globalsign.net|*microsoft.net|*azure.com|*windowsazure.com|*activedirectory.windowsazure.com|*trouter.teams.microsoft.com|1drv.ms|*powerplatform.com|*microsoftcloud.com|*kaiza.la|*onenote.net",
         app_subdomains: [
             "teams.microsoft.com",
             "project.microsoft.com",
@@ -377,7 +377,7 @@ const app_constants = {
     valgenesis:{
         app_name:"Valgenesis",
         mo_proxy_token_name :"MOPROXYTOKEN-VALGENESIS",
-        mo_proxy_cookie_domain:"valgenesis.net",
+        mo_proxy_cookie_domain:[],	
         app_session_cookies:[
             {
                 domain:".valgenesis.net",
@@ -389,8 +389,14 @@ const app_constants = {
         mo_uuid_header_name:"mo-user-uuid",
         app_login_endpoint:"/SSO/SSOService.aspx",
         app_logout_endpoint:"/Login/Logout.aspx",
-        post_logout_redirect_url:"",
-        app_domainlist:"*valgenesis.net|valgenesis.net",
+        post_logout_redirect_url:"https://panaceabiotec.xecurify.com/",
+        app_domainlist:"*valgenesis.net|.valgenesis.net",
+        custom_rules: {
+            "vgapval.valgenesis.net":"*://vgapvaldoc.valgenesis.net",
+            "vgapdev.valgenesis.net":"*://vgapdevdoc.valgenesis.net",
+            "vgapprd.valgenesis.net":"*://vgapprddoc.valgenesis.net",
+        },
+        custom_cleanup_endpoint:["/PANACEA-VAL/Login/login.aspx?ReturnUrl","/PANACEA-DEV/Login/Login.aspx?ReturnUrl", "/PANACEA-PRD/Login/Login.aspx?ReturnUrl","/Login/Logout.aspx?SignOutStatus"],
         app_subdomains:["*.valgenesis.net"],
         inline_domains:"",
         default_listener:true,

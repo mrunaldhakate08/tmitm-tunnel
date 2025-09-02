@@ -3,6 +3,7 @@ package utility
 import (
 	"fmt"
 	"log"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/storage/mongoDb/dbModels"
 	"net/http"
@@ -20,17 +21,20 @@ func GetWorkingDirectory() string {
 	if err != nil {
 		panic(err)
 	}
-
 	return fmt.Sprintf(cwd)
 }
 
 func getUserEmail(request *http.Request) string {
+	logger.Info("Getting user email")
 	email, _ := request.Cookie("MOPROXY-USER-EMAIL")
 	Email, _ := url.QueryUnescape(email.String())
 	if Email != "" {
 		Email = strings.Split(Email, "=")[1]
+		logger.Info("User email extracted successfully")
+		logger.Debug("User email: %s", Email)
 		return "User Email : " + Email
 	} else {
+		logger.Info("User email not found in request")
 		return "MOPROXY-USER-EMAIL - Cookie Value is not passed in this request!"
 	}
 }
@@ -40,7 +44,12 @@ func LogsOutput(request *http.Request, filepath string, funcName string, descrip
 }
 
 func GetClientIp(flow *proxy.Flow) string {
+	logger := flow.Log
+	logger.Info("Extracting client IP address, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+
 	if flow.Request.Header.Get("X-Forwarded-For") != "" {
+		logger.Debug("X-Forwarded-For header found: %s", flow.Request.Header.Get("X-Forwarded-For"))
+
 		if strings.Contains(flow.Request.Header.Get("X-Forwarded-For"), ",") {
 			return strings.Split(flow.ConnContext.ClientConn.Conn.RemoteAddr().String(), ":")[0]
 		}
@@ -51,6 +60,9 @@ func GetClientIp(flow *proxy.Flow) string {
 }
 
 func ParseCookieString(cookieString string) map[string]string {
+	logger.Info("Parsing cookie string")
+	logger.Debug("Cookie string contains: %t", cookieString != "")
+
 	cookieMap := make(map[string]string)
 	cookies := strings.Split(cookieString, "; ")
 
@@ -60,45 +72,71 @@ func ParseCookieString(cookieString string) map[string]string {
 
 	for _, cookiePair := range cookies {
 		cookieParts := strings.SplitN(cookiePair, "=", 2)
+
 		key := cookieParts[0]
 		value, err := url.QueryUnescape(cookieParts[1])
 		if err != nil {
+			logger.Error("Failed to unescape cookie value for key: %s - Error: %s", key, err)
 			panic(err) // Handle errors appropriately
 		}
 		cookieMap[key] = value
+		logger.Debug("Parsed cookie - Key: %s, Value Exists: %t", key, value != "")
 	}
 
+	logger.Debug("Cookie parsing completed - Cookies Exists: %t", cookieMap != nil)
+	logger.Info("Cookie parsing completed successfully")
 	return cookieMap
 }
 
 func BuildCookieString(cookieMap map[string]string) string {
+	logger.Info("Building cookie string from map")
+	logger.Debug("Cookie map Exists: %t", cookieMap != nil)
+
 	cookiePairs := make([]string, 0, len(cookieMap))
 	for key, value := range cookieMap {
 		encodedValue := url.QueryEscape(value)
 		cookiePair := fmt.Sprintf("%s=%s", key, encodedValue)
 		cookiePairs = append(cookiePairs, cookiePair)
+		logger.Debug("Built cookie pair - Key: %s, Encoded Value Exists: %t", key, encodedValue != "")
 	}
-	return strings.Join(cookiePairs, "; ")
+
+	result := strings.Join(cookiePairs, "; ")
+	logger.Info("Cookie string built successfully")
+	logger.Debug("Cookie string Exists: %t", result != "")
+	return result
 }
 
-func ConvertStringToObjectId(objectId string) primitive.ObjectID {
+func ConvertStringToObjectId(objectId string, logger *logger.Logger) primitive.ObjectID {
+	logger.Info("Converting string to ObjectID")
+	logger.Debug("ObjectID string: %s", objectId)
+
 	objectID, err := primitive.ObjectIDFromHex(objectId)
 	if err != nil {
+		logger.Error("Failed to convert string to ObjectID: %s - Error: %s", objectId, err)
 		return primitive.ObjectID{}
 	}
+
+	logger.Info("ObjectID conversion successful")
+	logger.Debug("ObjectID: %s", objectID.Hex())
 	return objectID
 }
 
-func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid string) (string, bool) {
+func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid string, logger *logger.Logger) (string, bool) {
+	logger.Info("Updating query parameter")
+	logger.Debug("Query parameter update details - Key: %s, New Value: %s", key, newValue)
+
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
+		logger.Error("Failed to parse query string: %s - Error: %s", encodedStr, err)
 		return "", false
 	}
 
 	currentValue := values.Get(key)
-	fmt.Printf("Current Value of '%s': %s\n", key, currentValue)
+	logger.Debug("Current value of '%s': %s", key, currentValue)
+
 	if currentValue == "" {
+		logger.Info("Current value of '%s' is empty", key)
 		return "", false
 	}
 
@@ -109,16 +147,22 @@ func UpdateQueryParam(encodedStr, key, newValue string, uuid string, rcuid strin
 	return values.Encode(), true
 }
 
-func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, bool) {
+func GetQueryParam(encodedStr, key string, uuid string, rcuid string, logger *logger.Logger) (string, bool) {
+	logger.Info("Getting query parameter")
+	logger.Debug("Query parameter: %s", key)
+
 	// Parse the URL-encoded string.
 	values, err := url.ParseQuery(encodedStr)
 	if err != nil {
+		logger.Error("Failed to parse query string: %s - Error: %s", encodedStr, err)
 		return "", false
 	}
 
 	currentValue := values.Get(key)
-	fmt.Printf("Current Value of '%s': %s\n", key, currentValue)
+	logger.Debug("Current value of '%s': %s", key, currentValue)
+
 	if currentValue == "" {
+		logger.Info("Current value of '%s' is empty", key)
 		return "", false
 	}
 
@@ -126,57 +170,89 @@ func GetQueryParam(encodedStr, key string, uuid string, rcuid string) (string, b
 	return currentValue, true
 }
 
-func ConvertToShopifyNonPlusProxiesStruct(data bson.M) *dbModels.ShopifyNonPlusProxy {
+func ConvertToShopifyNonPlusProxiesStruct(data bson.M, logger *logger.Logger) *dbModels.ShopifyNonPlusProxy {
+	logger.Info("Converting BSON data to ShopifyNonPlusProxy struct")
+	logger.Debug("BSON data: %+v", data)
+
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
-		fmt.Println(err)
+		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
 	}
 
 	// Unmarshal bytes to struct
 	var documentStruct *dbModels.ShopifyNonPlusProxy
 	err = bson.Unmarshal(bytes, &documentStruct)
+	if err != nil {
+		logger.Error("Failed to unmarshal bytes to ShopifyNonPlusProxy struct: %+v - Error: %s", data, err)
+	}
 
+	logger.Info("ShopifyNonPlusProxy struct conversion completed successfully")
+	logger.Debug("ShopifyNonPlusProxy struct: %+v", documentStruct)
 	return documentStruct
 }
 
-func ConvertToCustomerStruct(data bson.M) dbModels.Customer {
+func ConvertToCustomerStruct(data bson.M, logger *logger.Logger) dbModels.Customer {
+	logger.Info("Converting BSON data to Customer struct")
+	logger.Debug("BSON data: %+v", data)
+
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
+		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
 		fmt.Println(err)
 	}
 
 	// Unmarshal bytes to struct
 	var documentStruct dbModels.Customer
 	err = bson.Unmarshal(bytes, &documentStruct)
+	if err != nil {
+		logger.Error("Failed to unmarshal bytes to Customer struct: %+v - Error: %s", data, err)
+	}
 
+	logger.Info("Customer struct conversion completed successfully")
 	return documentStruct
 }
 
-func ConvertToShopifyNonPlusGroupsStruct(data bson.M) dbModels.ShopifyNonPlusGroup {
+func ConvertToShopifyNonPlusGroupsStruct(data bson.M, logger *logger.Logger) dbModels.ShopifyNonPlusGroup {
+	logger.Debug("Converting BSON data to ShopifyNonPlusGroup struct")
+
 	// Convert bson.M to bytes
 	bytes, err := bson.Marshal(data)
 	if err != nil {
+		logger.Error("Failed to marshal BSON data to bytes: %+v - Error: %s", data, err)
 		fmt.Println(err)
 	}
 
 	// Unmarshal bytes to struct
 	var documentStruct dbModels.ShopifyNonPlusGroup
 	err = bson.Unmarshal(bytes, &documentStruct)
+	if err != nil {
+		logger.Error("Failed to unmarshal bytes to ShopifyNonPlusGroup struct: %+v - Error: %s", bytes, err)
+	}
 
+	logger.Info("ShopifyNonPlusGroup struct conversion completed successfully")
 	return documentStruct
 }
 
-func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string, uuid string, rcuid string) string {
+func ReplaceErrorContextValuesInTemplate(templateString string, errContextMap map[string]string, logger *logger.Logger) string {
+	logger.Info("Starting template context value replacement")
+	logger.Debug("Template replacement details - Template String Exists: %t, Context entries: %+v",
+		templateString != "", errContextMap != nil)
+
 	// Replacing substrings
 	for key, value := range errContextMap {
 		templateString = strings.ReplaceAll(templateString, key, value)
 	}
+
+	logger.Info("Template context replacement completed successfully")
 	return templateString
 }
 
 func ExtractNonceFromCSP(csp string) (string, error) {
+	logger.Info("Extracting nonce from CSP string")
+	logger.Debug("CSP string: %s", csp)
+
 	// Split the CSP header into parts by spaces
 	parts := strings.Split(csp, " ")
 
@@ -186,30 +262,44 @@ func ExtractNonceFromCSP(csp string) (string, error) {
 			// Extract the value after 'nonce-' and trim the surrounding single quotes
 			nonce := strings.TrimPrefix(part, "'nonce-")
 			nonce = strings.Trim(nonce, "'")
+			logger.Debug("Nonce found in CSP part: %s", nonce)
 			return nonce, nil
 		}
 	}
 
 	// Return an error if no nonce is found
+	logger.Info("No nonce found in CSP header")
 	return "", fmt.Errorf("nonce not found in CSP header")
 }
 
-func ReadFileAsString(filePath string) (string, error) {
+func ReadFileAsString(filePath string, logger *logger.Logger) (string, error) {
+	logger.Info("Reading file as string")
+	logger.Debug("File path: %s", filePath)
+
 	// Read the entire file content
 	data, err := os.ReadFile(filePath)
 	if err != nil {
+		logger.Error("Failed to read file: %s - Error: %s", filePath, err)
 		return "", err
 	}
 
 	// Convert the byte slice to a string and return
-	return string(data), nil
+	result := string(data)
+	logger.Info("File read successfully")
+	return result, nil
 }
 
-func StringContainsInArr(arr []string, str string) bool {
+func StringContainsInArr(arr []string, str string, logger *logger.Logger) bool {
+	logger.Info("Checking if string exists in array")
+	logger.Debug("String: %s, Array: %+v", str, arr)
+
 	for _, v := range arr {
 		if v == str {
+			logger.Debug("String found: %s", v)
 			return true
 		}
 	}
+
+	logger.Info("String not found in array")
 	return false
 }

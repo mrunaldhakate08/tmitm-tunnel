@@ -19,7 +19,6 @@ var apiResp struct {
 }
 
 func ObfuscateJavaScriptCodes() {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting JavaScript obfuscation process")
 	
 	// Define the directory path
@@ -61,8 +60,7 @@ func ObfuscateJavaScriptCodes() {
 			failureCount++
 			continue // Skip to the next file if the API call fails
 		}
-		logger.Debug("API response received for %s - Response body: %s", fileName, string(apiRespBody))
-
+	
 		err := json.Unmarshal(apiRespBody, &apiResp)
 		if err != nil {
 			logger.Error("Failed to unmarshal API response for file: %s - Error: %s", fileName, err)
