@@ -4,7 +4,7 @@ import (
 	"mitmproxy-go/loggerComponents/logger"
 )
 
-func IpRestrictionHandler(ipList []string, restrictIP bool, ip string, uuid string, rcuid string) bool {
+func IpRestrictionHandler(ipList []string, restrictIP bool, ip string, uuid string, rcuid string, logger *logger.Logger) bool {
 	logger.Info("Starting IP-based restriction handler")
 	logger.Debug("IP restriction details - IP: %s, RestrictIP: %t, IPList: %v",
 		ip, restrictIP, ipList)

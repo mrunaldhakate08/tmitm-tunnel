@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
+func DecryptAES(key []byte, encrypted string, iv []byte, logger *logger.Logger) (string, error) {
 	logger.Info("Starting AES decryption")
 	logger.Debug("Starting AES decryption - Key Exists: %t, Encrypted Exists: %t, IV Exists: %t",
 		key != nil, encrypted != "", iv != nil)
@@ -32,12 +32,12 @@ func DecryptAES(key []byte, encrypted string, iv []byte) (string, error) {
 	plaintext := make([]byte, len(ciphertext))
 	decrypter.CryptBlocks(plaintext, ciphertext)
 
-	result := unpad(string(plaintext))
+	result := unpad(string(plaintext), logger)
 	logger.Info("AES decryption completed successfully")
 	return result, nil
 }
 
-func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
+func DecryptXOR(encryptedData string, encryptionKey string, logger *logger.Logger) (string, error) {
 	logger.Info("Starting XOR decryption")
 	logger.Debug("Starting XOR decryption - EncryptedData Exists: %t, EncryptionKey Exists: %t", encryptedData != "", encryptionKey != "")
 
@@ -47,7 +47,7 @@ func DecryptXOR(encryptedData string, encryptionKey string) (string, error) {
 		return encryptedData, err
 	}
 
-	result := string(xor(data, encryptionKey))
+	result := string(xor(data, encryptionKey, logger))
 	logger.Info("XOR decryption completed successfully")
 	return result, nil
 }

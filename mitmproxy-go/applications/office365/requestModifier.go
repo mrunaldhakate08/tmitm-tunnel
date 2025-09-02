@@ -6,7 +6,7 @@ import (
 )
 
 func RequestModifier(flow *proxy.Flow) {
-	logger.Info("Starting request modifier for office365")
+	logger.Info("Starting request modifier for office365, URL: %s", flow.Request.URL.String())
 	logger.Debug("Request details - Method: %s, URL: %s", flow.Request.Method, flow.Request.URL.String())
 
 	flow.Request.Header.Add("X-Forwarded-For", flow.Request.Raw().RemoteAddr)
@@ -14,5 +14,5 @@ func RequestModifier(flow *proxy.Flow) {
 
 	BaseControllerOffice365(flow, "request")
 
-	logger.Info("Request modifier completed for office365")
+	logger.Info("Request modifier completed for office365, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }

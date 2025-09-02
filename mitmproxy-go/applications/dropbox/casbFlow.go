@@ -5,7 +5,6 @@ import (
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -17,10 +16,11 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	logger := flow.Log
 	hostSelector := DropboxApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
 
-	logger.Info("Starting CASB request handling for Dropbox application: %s", appName)
+	logger.Info("Starting CASB request handling for Dropbox application: %s, IP: %s, URL: %s", appName, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("CASB request details - User: %s, App: %s, URL: %s, Method: %s",
 		jwtToken.Email, appName, flow.Request.URL.String(), flow.Request.Method)
 
@@ -30,8 +30,6 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 		access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Info("Access restricted for Dropbox application: %s", appName)
-		logger.Debug("Request headers for restricted access to Dropbox: %+v", flow.Request.Header)
 		if strings.Contains(flow.Request.Header.Get("Accept"), "application/json") {
 			bodyContent := string(`{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`)
 			response := proxy.Response{
@@ -41,26 +39,23 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			}
 			flow.Response = &response
 			flow.Response.Header.Set("Content-Type", "application/json; charset=UTF-8")
-			logger.Info("Returning JSON error response for restricted access to Dropbox")
 			return
 		}
-		logger.Info("Applying custom response handler for restricted access")
+		logger.Debug("Restriction Context: %+v", RestrictionTemplate.RestrictionContext)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 	if access {
-		logger.Info("Processing CASB request cookies for Dropbox")
-		logger.Debug("Request headers before cookie processing - Headers: %+v", flow.Request.Header)
 		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-		logger.Debug("Request headers after cookie processing - Headers: %+v", flow.Request.Header)
-		logger.Info("CASB request handling completed successfully for Dropbox")
 	}
+	logger.Info("CASB request handling completed for Dropbox, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
+	logger := flow.Log
 	hostSelector := DropboxApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
 
-	logger.Info("Starting CASB response handling for Dropbox application: %s", appName)
+	logger.Info("Starting CASB response handling for Dropbox application: %s, IP: %s, URL: %s", appName, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("CASB response details - JWTToken: %v, AppName: %s, StatusCode: %d, ContentType: %s",
 		jwtToken, appName, flow.Response.StatusCode, flow.Response.Header.Get("Content-Type"))
 
@@ -68,23 +63,20 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 	logger.Debug("Generated nonce for Dropbox response - Nonce: %s", nonce)
 
-	logger.Info("Evaluating CASB response restriction")
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().DropboxAppKey, uuid, rcuid)
 
 	logger.Debug("CASB response restriction check result - Access: %v, HasRestrictionTemplate: %v", access, RestrictionTemplate != nil)
 
 	if !access {
-		logger.Info("Access restricted for Dropbox application: %s", appName)
-		logger.Debug("Response headers for access restriction details for Dropbox: %+v", flow.Response.Header)
+		logger.Debug("Restriction Context: %+v", RestrictionTemplate.RestrictionContext)
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, RestrictionTemplate.RestrictionTemplateFile, uuid, rcuid)
 	}
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
-		logger.Info("Response body substitution flow initiated for Dropbox")
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
-			logger.Info("Clipboard restriction script exists for Dropbox")
+			logger.Info("Clipboard restriction script exists for Dropbox, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 
@@ -92,26 +84,21 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
 
-			logger.Info("Body substitution completed successfully for Dropbox")
-
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Info("Content length updated successfully for Dropbox")
-			logger.Debug("Response headers after body substitution - Headers: %+v", flow.Response.Header)
+			logger.Debug("Updated content length for Dropbox - ContentLength: %d", flow.Response.Header.Get("Content-Length"))
 		}
 	}
 
-	logger.Info("Response cookie update flow initiated for Dropbox")
-	logger.Debug("Response headers before cookie update - Headers: %+v", flow.Response.Header)
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().DropboxAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-	logger.Debug("Response headers after cookie update - Headers: %+v", flow.Response.Header)
-	logger.Info("CASB response handling completed successfully for Dropbox")
+	logger.Info("CASB response handling completed for Dropbox, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
-	logger.Info("Starting SAML request modification for Dropbox and checking if SAML response exists")
-	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
+	logger := flow.Log
+	logger.Info("Starting SAML request modification for Dropbox and checking if SAML response exists, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid, logger)
 	if exists {
-		logger.Info("Found SAML response in request body")
+		logger.Info("Found SAML response in request body, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		logger.Debug("Splitting SAML response into parts - SAMLResponse: %s, Parts: %d", samlResponse, len(samlResponse)/10)
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
@@ -122,16 +109,12 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 		if err != nil {
 			logger.Error("Error occurred in rotating SAML response parts - SAML Response Parts: %s, Error: %v", samlResponseParts, err)
 		}
-		logger.Info("SAML response rotated successfully")
-		logger.Debug("SAML Response rotated successfully - OriginalLength: %d, RotatedLength: %d, Parts: %d",
-			len(samlResponse),
-			len(strings.Join(samlResponseRotated, "")),
-			len(samlResponseRotated)/10)
+		logger.Info("SAML response rotated successfully, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 		logger.Debug("Updating query parameter - SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
-		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
+		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid, logger)
 		if update {
-			logger.Info("SAML Response updated successfully in request body")
+			logger.Info("SAML Response updated successfully in request body, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 
 			flow.Request.Body = []byte(updatedValue)
@@ -139,30 +122,25 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 			logger.Error("Failed to update SAML response in request body")
 		}
 	}
-	logger.Info("SAML request modification completed for Dropbox")
+	logger.Info("SAML request modification completed for Dropbox, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid string, rcuid string) {
-	logger.Info("Starting body substitution for Dropbox")
-	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Contains: %t, ReplacementBodyByteArr Contains: %t, ContentTypeCheck: %t", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
+	logger := flow.Log
+	logger.Info("Starting body substitution for Dropbox, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %t", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
-		logger.Info("Decoding response body for substitution")
 		bodyBytes, err := utility.DecodeResponseBody(flow, headerInfo, uuid, rcuid)
 		if err != nil {
 			logger.Error("Error occurred while reading response body for substitution - Header Info: %+v, Error: %v", headerInfo, err)
 			return
 		}
 		if len(bodyBytes) > 0 {
-			logger.Info("Processing body substitution for Dropbox")
-
 			bodyBytes = scriptsinjection.ScriptInjections(flow, findBytes, bodyBytes, replacementBodyByteArr, uuid, rcuid)
 
-			logger.Debug("Script injections applied successfully for Dropbox - BodyBytes Contains: %t", string(bodyBytes) != "")
-
-			logger.Debug("Re-encoding response body for Dropbox - HeaderInfo: %v", headerInfo)
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
-			logger.Info("Body substitution and re-encoding completed for Dropbox")
+			logger.Info("Body substitution and re-encoding completed for Dropbox, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		}
 	}
 }

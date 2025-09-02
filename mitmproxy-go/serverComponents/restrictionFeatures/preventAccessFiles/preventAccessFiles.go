@@ -86,6 +86,7 @@ var casbApplicationExportData = map[string]func(*proxy.Request) bool{
 }
 
 func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp string, uuid string, rcuid string) bool {
+	logger := flow.Log
 	logger.Info("Preventing export and download")
 	logger.Debug("Preventing export and download - NetworkCycle: %s, CasbApp: %s", networkCycle, casbApp)
 	if networkCycle == "request" {
@@ -123,6 +124,7 @@ func PreventExportAndDownload(flow *proxy.Flow, networkCycle string, casbApp str
 
 var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, string) bool{
 	"zoho": func(flow *proxy.Flow, uuid, rcuid string) bool {
+		logger := flow.Log
 		logger.Debug("Evaluating Zoho export restriction - URL: %s, Host: %s", flow.Request.URL.String(), flow.Request.URL.Host)
 		if strings.Contains(flow.Request.URL.String(), "show.zoho.in/show/open/") {
 			logger.Debug("Zoho export restriction matched")
@@ -209,6 +211,7 @@ var appExportRestrictionViaResponse = map[string]func(*proxy.Flow, string, strin
 	},
 
 	"google": func(flow *proxy.Flow, uuid, rcuid string) bool {
+		logger := flow.Log
 		logger.Debug("Evaluating Google export restriction - URL: %s, Host: %s", flow.Request.URL.String(), flow.Request.URL.Host)
 		if strings.Contains(flow.Request.URL.Host, "sheets.googleusercontent.com") && strings.Contains(flow.Response.Header.Get("Content-Disposition"), "attachment") {
 			logger.Debug("Google export restriction matched")

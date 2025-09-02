@@ -41,7 +41,7 @@ func RetriveAllHashValuesForTheKey(key string) map[string]string {
 	return hashValues
 }
 
-func RetriveValueForTheKey(key string) string {
+func RetriveValueForTheKey(key string, logger *logger.Logger) string {
 	logger.Info("Retrieving value for the key")
 	logger.Debug("Key: %s", key)
 	value, err := redisConnection.Client.Get(context.Background(), key).Result()
@@ -54,7 +54,7 @@ func RetriveValueForTheKey(key string) string {
 	return value
 }
 
-func SetValueForTheKey(key string, value string) (bool, error) {
+func SetValueForTheKey(key string, value string, logger *logger.Logger) (bool, error) {
 	logger.Info("Setting value for the key")
 	logger.Debug("Key: %s, Value: %s", key, value)
 	err := redisConnection.Client.Set(context.Background(), key, value, slidingTTL).Err()

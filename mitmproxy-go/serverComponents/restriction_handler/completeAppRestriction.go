@@ -1,7 +1,6 @@
 package restrictionHandler
 
 import (
-	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
@@ -10,7 +9,8 @@ import (
 )
 
 func checkCompleteApplicationRestriction(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
-	logger.Info("Starting complete application restriction evaluation")
+	logger := flow.Log
+	logger.Info("Starting complete application restriction evaluation, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Complete application restriction evaluation details - CasbApp: %s, RestrictionPolicies: %v", casbApp, parsedToken.RestrictionPolicies)
 	var casbAccess bool
 	var restrictionTemplate *restrictionStructures.RestrictionTemplate
@@ -29,12 +29,12 @@ func checkCompleteApplicationRestriction(flow *proxy.Flow, parsedToken *jwtOpera
 					AppAccessed: "",
 					PolicyId:    parsedToken.PolicyId,
 					CasbApp:     casbApp,
-				})
+				}, logger)
 			}
-			logger.Info("Complete application restriction evaluation completed for %s - Access: %t", casbApp, false)
+			logger.Info("Complete application restriction evaluation completed for %s - Access: %t, IP: %s, URL: %s", casbApp, false, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 			return &restrictionStructures.CasbAppAccess{AppFound: true, Access: false, Template: restrictionTemplate}
 		}
 	}
-	logger.Info("Complete application restriction evaluation completed for %s - Access: %t", casbApp, true)
+	logger.Info("Complete application restriction evaluation completed for %s - Access: %t, IP: %s, URL: %s", casbApp, true, flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	return &restrictionStructures.CasbAppAccess{AppFound: true, Access: true, Template: restrictionTemplate}
 }

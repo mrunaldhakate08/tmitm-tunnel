@@ -14,7 +14,6 @@ import (
 )
 
 func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
-	logger.SetRequestIDAndUUID(envConfig.RetrieveStaticEnvConfig().ServerOperationsId, "")
 	logger.Info("Starting MITM server launch process")
 	logger.Debug("Server launch details - Debug: %d, Addr: %s, WebAddr: %s, Ssl_insecure: %t", 
 		config.Debug, config.Addr, config.WebAddr, config.Ssl_insecure)

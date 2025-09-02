@@ -5,7 +5,6 @@ import (
 	"mitmproxy-go/applications/cookieManager"
 	scriptsinjection "mitmproxy-go/applications/scriptsInjection"
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -16,7 +15,8 @@ import (
 )
 
 func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) {
-	logger.Info("Starting CASB request handling for zoho application")
+	logger := flow.Log
+	logger.Info("Starting CASB request handling for zoho application, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("CASB request details - User: %s, URL: %s, Method: %s",
 		jwtToken.Email, flow.Request.URL.String(), flow.Request.Method)
 
@@ -34,11 +34,12 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 	}
 
 	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, uuid, rcuid)
-	logger.Info("CASB request handling flow completed for zoho")
+	logger.Info("CASB request handling flow completed for zoho, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid, rcuid string) {
-	logger.Info("Starting CASB response handling for zoho application")
+	logger := flow.Log
+	logger.Info("Starting CASB response handling for zoho application, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	hostSelector := ZohoApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow)
@@ -56,29 +57,28 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 	if RestrictionTemplate != nil && RestrictionTemplate.IsBodyInjection {
 		headerInfo := serviceModels.NewHeaderInfo(flow)
-		logger.Info("Response body substitution flow initiated for zoho")
 
 		clipboardScriptBody, exists := RestrictionTemplate.BodyInjection["CLIPBOARD_RESTRICT"]
 		if exists {
-			logger.Info("Clipboard restriction script exists for zoho")
+			logger.Info("Clipboard restriction script exists for zoho, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 			contentTypeCheck := strings.Contains(headerInfo.ContentType, "text/html")
 			logger.Debug("Applying clipboard restriction script - ContentTypeCheck: %v, HeaderInfo: %v", contentTypeCheck, headerInfo)
 
 			bodySubstitution(flow, headerInfo, []byte("<body"), clipboardScriptBody, contentTypeCheck, uuid, rcuid)
 
 			utility.UpdateContentLength(flow, headerInfo.ContentLength, uuid, rcuid)
-			logger.Info("Content length updated successfully for zoho")
 		}
 	}
 	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().ZohoAppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismXor, jwtToken.Expiry, uuid, rcuid)
-	logger.Info("CASB response handling flow completed for zoho")
+	logger.Info("CASB response handling flow completed for zoho, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid, rcuid string) {
-	logger.Info("Starting SAML request modification for zoho and checking if SAMLResponse exists in the request body")
-	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
+	logger := flow.Log
+	logger.Info("Starting SAML request modification for zoho and checking if SAMLResponse exists in the request body, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid, logger)
 	if exists {
-		logger.Info("Found SAML response in request body")
+		logger.Info("Found SAML response in request body, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		logger.Debug("Splitting SAML response into parts - SAMLResponse: %s, Parts: %d", samlResponse, len(samlResponse)/10)
 
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
@@ -92,22 +92,23 @@ func SamlRequestModifier(flow *proxy.Flow, uuid, rcuid string) {
 			logger.Error("Error occurred in rotating SAML response parts - SAML Response Parts: %s, Error: %v", samlResponseParts, err)
 		}
 
-		logger.Info("SAML response parts rotated successfully")
+		logger.Info("SAML response parts rotated successfully, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 		logger.Debug("Updating query parameter - Rotated SAMLResponse: %s", strings.Join(samlResponseRotated, ""))
-		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
+		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid, logger)
 		if update {
-			logger.Info("SAML response updated successfully")
+			logger.Info("SAML response updated successfully, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 			logger.Debug("Updated SAML response - UpdatedValue: %s", updatedValue)
 			flow.Request.Body = []byte(updatedValue)
 		} else {
 			logger.Error("Failed to update SAML response in request body - RequestBody: %s", string(flow.Request.Body))
 		}
 	}
-	logger.Info("SAML request modification completed for Zoho")
+	logger.Info("SAML request modification completed for Zoho, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }
 
 func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, findBytes []byte, replacementBodyByteArr [][]byte, contentTypeCheck bool, uuid, rcuid string) {
-	logger.Info("Starting body substitution for zoho")
+	logger := flow.Log
+	logger.Info("Starting body substitution for zoho, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	logger.Debug("Body substitution details - HeaderInfo: %v, FindBytes Exists: %t, ReplacementBodyByteArr Exists: %t, ContentTypeCheck: %v", headerInfo, findBytes != nil, replacementBodyByteArr != nil, contentTypeCheck)
 
 	if contentTypeCheck {
@@ -124,5 +125,5 @@ func bodySubstitution(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo, fi
 			utility.ReEncodeResponseBody(flow, bodyBytes, headerInfo, uuid, rcuid)
 		}
 	}
-	logger.Info("Body substitution and re-encoding completed for Zoho")
+	logger.Info("Body substitution and re-encoding completed for Zoho, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }

@@ -3,12 +3,12 @@ package server_log_recorder
 import (
 	"encoding/base64"
 	"fmt"
-	"github.com/google/uuid"
 	"net/url"
 	"os"
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 )
 
 func GetWorkingDirectory() string {

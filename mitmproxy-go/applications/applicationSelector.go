@@ -20,7 +20,7 @@ import (
 )
 
 func ApplicationSelectorRequest(flow *proxy.Flow) {
-	logger.Info("Starting application selector for request processing")
+	logger.Info("Starting application selector for request processing, URL: %s", flow.Request.URL.String())
 	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
 	logger.Debug("Host: %s, Application type - %s", flow.Request.URL.Host, applicationType)
 	switch applicationType {
@@ -83,7 +83,7 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 }
 
 func ApplicationSelectorResponse(flow *proxy.Flow) {
-	logger.Info("Starting application selector for response processing")
+	logger.Info("Starting application selector for response processing, URL: %s", flow.Request.URL.String())
 
 	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
 	logger.Debug("Host: %s, Application type - %s", flow.Request.URL.Host, applicationType)

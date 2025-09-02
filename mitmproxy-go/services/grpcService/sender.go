@@ -86,7 +86,7 @@ func connectGRPCClient(address string) error {
 }
 
 // sends audit to receiver
-func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
+func sendAudit(auditData SampleAuditSchema, logger *logger.Logger) (*pb.AuditReply, error) {
 	logger.Info("Preparing to send audit data")
 	logger.Debug("Audit data details - AuditData: %v", auditData)
 
@@ -129,7 +129,7 @@ func sendAudit(auditData SampleAuditSchema) (*pb.AuditReply, error) {
 	return reply, nil
 }
 
-func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *AuditingContext) {
+func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *AuditingContext, logger *logger.Logger) {
 	logger.Info("Starting audit preparation")
 	logger.Debug("Audit preparation details - AccessToken: %v, AuditingContext: %v",
 		accessToken, auditingContext)
@@ -159,7 +159,7 @@ func PrepareAudit(accessToken *jwtOperations.ProxyToken, auditingContext *Auditi
 	}
 	logger.Debug("Audit request schema created - Sending audit data via gRPC - AuditRequest: %v", auditRequest)
 
-	_, err = sendAudit(auditRequest)
+	_, err = sendAudit(auditRequest, logger)
 	if err != nil {
 		logger.Error("Failed to send audit message via gRPC - Error: %s", err)
 		return

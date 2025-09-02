@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"mitmproxy-go/loggerComponents/logger"
 	"net/http"
 	"net/url"
 
@@ -113,6 +114,7 @@ type Response struct {
 		Stream bool
 
 		done chan struct{}
+		Log  *logger.Logger
 	}
 
 func newFlow() *Flow {

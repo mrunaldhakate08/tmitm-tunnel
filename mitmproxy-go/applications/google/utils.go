@@ -1,8 +1,8 @@
 package google
 
 import (
-	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/loggerComponents/logger"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"regexp"
 	"strings"
 
@@ -15,7 +15,7 @@ type ApplicationSelector interface {
 
 type GoogleApplicationSelector struct{}
 
-func isLoginCondition(input string) bool {
+func isLoginCondition(input string, logger *logger.Logger) bool {
 	logger.Info("Checking login condition regex for Google")
 	logger.Debug("Regex Input: %s", input)
 
@@ -37,17 +37,18 @@ func isLoginCondition(input string) bool {
 }
 
 func loginCondition(flow *proxy.Flow) bool {
-	logger.Info("Evaluating login condition for Google")
+	logger := flow.Log
+	logger.Info("Evaluating login condition for Google, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	logger.Debug("Request URL: %s, Path: %s", flow.Request.URL.String(), flow.Request.URL.Path)
 	if (strings.Contains(flow.Request.URL.String(), "/samlrp") &&
 		strings.Contains(flow.Request.URL.String(), "/acs") &&
-		isLoginCondition(flow.Request.URL.String())) ||
+		isLoginCondition(flow.Request.URL.String(), logger)) ||
 		(strings.Contains(flow.Request.URL.Path, "/acs") &&
 			strings.Contains(flow.Request.URL.Path, "/a/")) {
-		logger.Info("Login condition met for Google")
+		logger.Info("Login condition met for Google, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 		return true
 	}
-	logger.Info("Login condition not met for Google")
+	logger.Info("Login condition not met for Google, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	return false
 }
 
@@ -103,7 +104,8 @@ var applicationDomainAndKeys = map[*regexp2.Regexp]string{
 }
 
 func (g GoogleApplicationSelector) SelectApplication(flow *proxy.Flow) string {
-	logger.Info("Selecting application for Google")
+	logger := flow.Log
+	logger.Info("Selecting application for Google, URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	host := flow.Request.URL.Host
 	path := flow.Request.URL.Path + flow.Request.URL.RawQuery
 	logger.Debug("Host: %s, Path: %s", host, path)
@@ -132,6 +134,6 @@ func (g GoogleApplicationSelector) SelectApplication(flow *proxy.Flow) string {
 			return app
 		}
 	}
-	logger.Info("No specific application matched. Defaulting to 'public'")
+	logger.Info("No specific application matched. Defaulting to 'public', URL: %s, IP: %s", flow.Request.URL.String(), flow.Request.Header.Get("X-Forwarded-For"))
 	return "public"
 }

@@ -2,7 +2,6 @@ package deviceBasedRestriction
 
 import (
 	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/serverComponents/cipher_suite"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -11,13 +10,14 @@ import (
 )
 
 func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.ProxyToken) (bool, *restrictionStructures.RestrictionTemplate) {
-	logger.Info("Starting device verification handler")
+	logger := flow.Log
+	logger.Info("Starting device verification handler, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 
 	deviceRestrictionData := parsedJwtToken.DeviceRestrictionData
 
 	macAddressEncrypted := flow.Request.Header.Get("Macaddress")
 	logger.Debug("Encrypted MAC address in request header - EncryptedMAC: %s", macAddressEncrypted)
-	macAddress, err := cipher_suite.DecryptXOR(macAddressEncrypted, envConfig.RetrieveAuthConfig().DeviceRestrictionEncryptionKey)
+	macAddress, err := cipher_suite.DecryptXOR(macAddressEncrypted, envConfig.RetrieveAuthConfig().DeviceRestrictionEncryptionKey, logger)
 	if err != nil {
 		logger.Error("Failed to decrypt MAC address - EncryptedMAC: %s, Error: %v", macAddressEncrypted, err)
 		return false, &restrictionStructures.RestrictionTemplate{
@@ -27,12 +27,12 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 			IsBodyInjection:         false,
 		}
 	}
-	if !((deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow))) || (deviceRestrictionData.PoolWhitelisting && pooledMacValidation(deviceRestrictionData, macAddress))) {
+	if !((deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow), logger)) || (deviceRestrictionData.PoolWhitelisting && pooledMacValidation(deviceRestrictionData, macAddress, logger))) {
 		logger.Debug("Mac Address Details : Status %v", deviceRestrictionData.MacAddress[macAddress])
 		switch deviceRestrictionData.MacAddress[macAddress] {
 		case "approved":
 			{
-				if !enforcedMacValidation(deviceRestrictionData, macAddress) {
+				if !enforcedMacValidation(deviceRestrictionData, macAddress, logger) {
 					logger.Debug("Enforcement validation failed, returning denied template")
 					return false, &restrictionStructures.RestrictionTemplate{
 						RestrictionTemplateFile: restrictionStructures.DeviceRestrictionDeniedCasbTemplate,
@@ -63,7 +63,7 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 				}
 			}
 		case "unverified-device":
-			{	
+			{
 				return false, &restrictionStructures.RestrictionTemplate{
 					RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
 					RestrictionContext:      nil,
@@ -83,5 +83,6 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 		}
 	}
 	logger.Debug("MAC address not found in device restriction data, returning true")
+	logger.Info("Device verification handler completed, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 	return true, nil
 }
