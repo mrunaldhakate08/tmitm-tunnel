@@ -298,6 +298,7 @@ chrome.webRequest.onBeforeRequest.addListener(
     let url = new URL(details.url);
     const urlParams = url.searchParams;
     const casbApp = urlParams.get('appName'); //appName param value should be same as key defined in app_constants
+    const postLogoutRedirectUrl = urlParams.get('postLogoutRedirectURL');
     const currentTabId = details.tabId;
     const cookieStores = await getAllCookieStores();
     const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
@@ -309,6 +310,15 @@ chrome.webRequest.onBeforeRequest.addListener(
     await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants[casbApp].mo_proxy_cookie_domain);
     await disableScapProxy(casbApp);
 
+    if (postLogoutRedirectUrl) {
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (tabs.length > 0) {
+            chrome.tabs.update(tabs[0].id, { url: postLogoutRedirectUrl });
+          }
+        });
+      return;
+    }
+
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs.length > 0) {
         chrome.tabs.update(tabs[0].id, { url: app_constants[casbApp].post_logout_redirect_url });
@@ -318,6 +328,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   {
     urls: [
       "*://*/miniorange-casb/clear-session?appName*",
+      "*://*/miniorange-casb/clear-session?appName*&&postLogoutRedirectURL*",
     ]
   },
   ["requestBody"]
