@@ -2,6 +2,7 @@
 function enableScapProxy(app_name = null) {
   return new Promise((resolve) => {
     getAppBasedPacScript(app_name).then((pacScriptData) => {
+      console.log("enabling proxy with pac script", pacScriptData)
       const config = {
         mode: "pac_script",
         pacScript: { data: pacScriptData }
@@ -354,7 +355,7 @@ async function headerAssertionHandler(mo_proxy_custom_header, tos_mo_custom_head
     }
 
     var domainList = [];
-    if(custom_domain){
+    if(custom_domain && custom_domain.length > 0){
       domainList.push(...custom_domain)
     }
     else if (targetAppName && moCasbUris?.appSpecificDomains[targetAppName]) {
