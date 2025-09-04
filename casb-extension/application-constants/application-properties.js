@@ -390,7 +390,7 @@ var app_constants = {
         app_login_endpoint:"/SSO/SSOService.aspx",
         app_logout_endpoint:"/Login/Logout.aspx",
         post_logout_redirect_url:"https://panaceabiotec.xecurify.com/",
-        app_domainlist:"*valgenesis.net|.valgenesis.net",
+        app_domainlist:"",
         custom_rules: {
             "vgapval.valgenesis.net":"*://vgapvaldoc.valgenesis.net",
             "vgapdev.valgenesis.net":"*://vgapdevdoc.valgenesis.net",
