@@ -36,7 +36,6 @@ function disableScapProxy(app_name) {
   })
 }
 
-
 async function getAppBasedPacScript(appname) {
   return new Promise((resolve) => {
     var pacScript = FindProxyForURL.toString();
@@ -108,6 +107,98 @@ function unsetPacScriptDomains(appname = null) {
       }
       resolve(disablePacScript);
       });
+  });
+}
+
+function extractDomainFromPacScript(domainToExtract) {
+  return new Promise((resolve) => {
+    globalStorage.get(["appWildcardDomains"], function (conf) {
+      if (!conf.appWildcardDomains || conf.appWildcardDomains.length === 0) {
+        resolve(null); // No domains to extract from
+        return;
+      }
+
+      // Split current wildcard domains into array
+      let currentWildcardDomainsArray = conf.appWildcardDomains.split('|');
+      
+      // Find the domain to extract (case-insensitive)
+      const domainToExtractLower = domainToExtract.toLowerCase();
+      const extractedDomain = currentWildcardDomainsArray.find(domain => 
+        domain.toLowerCase() === domainToExtractLower
+      );
+
+      if (extractedDomain) {
+        // Remove the extracted domain from the array
+        const remainingDomainsArray = currentWildcardDomainsArray.filter(domain => 
+          domain.toLowerCase() !== domainToExtractLower
+        );
+        
+        // Join remaining domains back to string
+        const remainingDomains = remainingDomainsArray.join('|');
+        
+        // Update storage with remaining domains
+        globalStorage.set("appWildcardDomains", remainingDomains);
+        
+        resolve({
+          extracted: extractedDomain,
+          remaining: remainingDomains,
+          success: true
+        });
+      } else {
+        // Domain not found
+        resolve({
+          extracted: null,
+          remaining: conf.appWildcardDomains,
+          success: false,
+          message: `Domain '${domainToExtract}' not found in PAC script`
+        });
+      }
+    });
+  });
+}
+
+function insertDomainToPacScript(domainToInsert) {
+  return new Promise((resolve) => {
+    globalStorage.get(["appWildcardDomains"], function (conf) {
+      // Initialize if no wildcard domains exist
+      let currentWildcardDomainsArray = [];
+      if (conf.appWildcardDomains && conf.appWildcardDomains.length > 0) {
+        currentWildcardDomainsArray = conf.appWildcardDomains.split('|');
+      }
+
+      // Check if domain already exists (case-insensitive)
+      const domainToInsertLower = domainToInsert.toLowerCase();
+      const domainExists = currentWildcardDomainsArray.some(domain => 
+        domain.toLowerCase() === domainToInsertLower
+      );
+
+      if (domainExists) {
+        // Domain already exists
+        resolve({
+          inserted: null,
+          current: conf.appWildcardDomains || "",
+          success: false,
+          message: `Domain '${domainToInsert}' already exists in PAC script`
+        });
+        return;
+      }
+
+      // Add the new domain to the array
+      currentWildcardDomainsArray.push(domainToInsert);
+      
+      // Join domains back to string
+      const updatedDomains = currentWildcardDomainsArray.join('|');
+      
+      // Update storage with new domains list
+      globalStorage.set("appWildcardDomains", updatedDomains);
+      
+      resolve({
+        inserted: domainToInsert,
+        current: updatedDomains,
+        success: true,
+        message: `Domain '${domainToInsert}' successfully inserted`
+      });
+    });
   });
 }
 
@@ -510,6 +601,9 @@ function createGlobalCasbUris(extconf){
 
 function appendApplicationUris(applicationName,globalDomainList, extconf){
   var applicationDomains = [];
+  if (applicationName === "valgenesis") {
+    return []
+  }
 
   // const domainArray = app_constants[applicationName].app_domainlist?.split('|');  
   const domainArray = app_constants[applicationName].inline_domains && app_constants[applicationName].inline_domains != "" && extconf[applicationName]?.inline_casb?.enable ? app_constants[applicationName].inline_domains.split('|') : app_constants[applicationName].app_domainlist?.split('|');
@@ -518,10 +612,12 @@ function appendApplicationUris(applicationName,globalDomainList, extconf){
   // const domainArray = app_constants[applicationName].app_domainlist?.split('|');
   
   
-  domainArray?.forEach(domain => {
-    var regexUri = `*://${domain.replace('*', '*.')}/*`;
-    globalDomainList.push(regexUri);
-    applicationDomains.push(regexUri);
+  domainArray?.length > 0 && domainArray?.forEach(domain => {
+    if(domain != ""){
+      var regexUri = `*://${domain.replace('*', '*.')}/*`;
+      globalDomainList.push(regexUri);
+      applicationDomains.push(regexUri);
+    }
   });
   return applicationDomains;
 }

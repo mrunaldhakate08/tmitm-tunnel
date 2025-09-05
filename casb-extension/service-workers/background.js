@@ -59,6 +59,8 @@ chrome.webRequest.onBeforeRequest.addListener(
 
             headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,custom_domain_list);
             setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, domain, casbAppTokenCookieValue);  
+            await insertDomainToPacScript(domain);
+            await insertDomainToPacScript(app_constants[application_type].custom_rules[domain].replace("*://", ""));
           }else{
             setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
             headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type);
@@ -293,12 +295,40 @@ chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
   ]
 }, ['asyncBlocking']);
 
+
+chrome.webRequest.onBeforeRequest.addListener(
+  async function (details) {
+    let url = new URL(details.url);
+    const urlParams = url.searchParams;
+    const postLogoutRedirectUrl = urlParams.get('postLogoutRedirectURL');
+    const currentTabId = details.tabId;
+    const cookieStores = await getAllCookieStores();
+    const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+    await extractDomainFromPacScript(url.hostname);
+    await extractDomainFromPacScript(app_constants["valgenesis"].custom_rules[url.hostname].replace("*://", ""));
+
+      await removeAllCookies(storeTabId.id,url.hostname);
+      await removeSpecificCookie(storeTabId.id, app_constants["valgenesis"].mo_proxy_token_name, "miniorange.com");
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs.length > 0) {
+        chrome.tabs.update(tabs[0].id, { url: postLogoutRedirectUrl });
+      }
+    });  
+  },
+  {
+    urls: [
+      "*://*/miniorange-casb/clear-session/valgenesis?postLogoutRedirectURL*",
+    ]
+  },
+  ["requestBody"]
+);
+
 chrome.webRequest.onBeforeRequest.addListener(
   async function (details) {
     let url = new URL(details.url);
     const urlParams = url.searchParams;
     const casbApp = urlParams.get('appName'); //appName param value should be same as key defined in app_constants
-    const postLogoutRedirectUrl = urlParams.get('postLogoutRedirectURL');
     const currentTabId = details.tabId;
     const cookieStores = await getAllCookieStores();
     const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
@@ -310,15 +340,6 @@ chrome.webRequest.onBeforeRequest.addListener(
     await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants[casbApp].mo_proxy_cookie_domain);
     await disableScapProxy(casbApp);
 
-    if (postLogoutRedirectUrl) {
-      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs.length > 0) {
-            chrome.tabs.update(tabs[0].id, { url: postLogoutRedirectUrl });
-          }
-        });
-      return;
-    }
-
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs.length > 0) {
         chrome.tabs.update(tabs[0].id, { url: app_constants[casbApp].post_logout_redirect_url });
@@ -328,11 +349,11 @@ chrome.webRequest.onBeforeRequest.addListener(
   {
     urls: [
       "*://*/miniorange-casb/clear-session?appName*",
-      "*://*/miniorange-casb/clear-session?appName*&&postLogoutRedirectURL*",
     ]
   },
   ["requestBody"]
 );
+
 
 async function initializeExtension() {
   chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {

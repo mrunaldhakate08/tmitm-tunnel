@@ -62,14 +62,14 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
         
         await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[valgenisisdomain, "vgadoc.valgenesis.com"]); 
       }
-      else if(conf.moExtensionConfig?.valgenesis?.enable){
+       else if(conf.moExtensionConfig?.valgenesis?.enable){
           let valgenisisdomain = new URL(actionUrl).hostname
-          let urlpattern= "*://"+valgenisisdomain+"*"
+          let urlpattern= ["*://"+valgenisisdomain+"*", app_constants.valgenesis.custom_rules[valgenisisdomain]+"*"]
           if (!app_constants.valgenesis.mo_proxy_cookie_domain.includes(valgenisisdomain)){
             app_constants.valgenesis.mo_proxy_cookie_domain.push(valgenisisdomain);
           }
           setCustomCookie(storeId.id,app_constants.valgenesis.mo_proxy_token_name, valgenisisdomain ,accessToken)
-          await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',[urlpattern]);
+          await headerAssertionHandler(undefined, accessToken, undefined, false, 'valgenesis',urlpattern);
         }
     })
   }
