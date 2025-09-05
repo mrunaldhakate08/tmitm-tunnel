@@ -92,32 +92,13 @@ chrome.webRequest.onBeforeRequest.addListener(
           moFormData = details.requestBody.formData;
           setAccessToken(moFormData, currentTabId, storeTabId);
         }
-        
-        //Listener for OAuth set access token url (GET method)
-        if (details.url.includes("/set-access-token") && details.method == "GET") {
-          const url = new URL(details.url);
-          const params = url.searchParams;
-          
-          // Check if this is OAuth flow by looking for OAuth parameters
-          if (params.has('token_type') && params.has('access_token')) {
-            const oauthData = {
-              token_type: [params.get('token_type')],
-              expires_in: [params.get('expires_in')],
-              scope: [params.get('scope')],
-              state: [params.get('state')],
-              id_token: [params.get('id_token')],
-              access_token: [params.get('access_token')]
-            };
-            setAccessToken(oauthData, currentTabId, storeTabId);
-          }
-        }
       }
     });
   },
   {
     urls: [
       "https://proxy.miniorange.com/set-access-token",
-      "https://proxy.miniorange.com/set-access-token?*token_type=*",
+      "https://proxy.miniorange.com/set-access-token?*id_token=*"
     ]
   },
   ["requestBody"],

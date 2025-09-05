@@ -2,13 +2,13 @@
 importScripts('../applications/utilities.js');
 
 function setAccessToken(requestFormData, tabid,storeId){
-    // Check if this is OAuth flow (new parameters)
-    if (requestFormData.token_type && requestFormData.access_token) {
+    const isOAuthFlow = requestFormData.token_type && requestFormData.id_token;
+    if (isOAuthFlow) {
         handleOAuthToken(requestFormData, tabid, storeId);
         return;
     }
     
-    // Legacy SAML flow
+    // SAML flow
     const accessToken = requestFormData.at[0];
     const RelayState = requestFormData.rs[0];
     const methodType = requestFormData.mt[0];
@@ -88,45 +88,39 @@ async function saveAccessToken(applicationType, accessToken, moEmail,tabid,store
 }
 
 // Handle OAuth token flow
-function handleOAuthToken(requestFormData, tabid, storeId) {
-    console.log('Processing OAuth token flow');
-    
+async function handleOAuthToken(requestFormData, tabid, storeId) {    
     try {
         // Extract OAuth parameters with validation
-        const tokenType = requestFormData.token_type && requestFormData.token_type[0];
-        const expiresIn = requestFormData.expires_in && requestFormData.expires_in[0];
-        const scope = requestFormData.scope && requestFormData.scope[0];
-        const state = requestFormData.state && requestFormData.state[0];
-        const idToken = requestFormData.id_token && requestFormData.id_token[0];
-        const accessToken = requestFormData.access_token && requestFormData.access_token[0];
+        const tokenType = requestFormData.token_type[0];
+        const expiresIn = requestFormData.expires_in[0];
+        const scope = requestFormData.scope[0];
+        const state = requestFormData.state[0];
+        const idToken = requestFormData.id_token[0];
+        const accessToken = requestFormData.access_token[0];
+        const actionUrl = requestFormData.au[0];
+        const applicationType = requestFormData.ta[0];
         
-        // Parse state to get redirect URL
-        let redirectUrl = null;
-        const stateObj = JSON.parse(decodeURIComponent(state));
-        redirectUrl = decodeURIComponent(stateObj.r);
-        
-        if (!redirectUrl) {
+        if (!actionUrl) {
             return;
         }
-        
-        console.log('OAuth redirect URL:', redirectUrl);
-                
+                       
         // Build the redirect URL with OAuth parameters
-        const redirectUrlWithParams = buildOAuthRedirectUrl(redirectUrl, {
+        const redirectUrlWithParams = buildOAuthRedirectUrl(actionUrl, {
             token_type: tokenType || 'Bearer',
             expires_in: expiresIn || '3600',
-            scope: scope || 'openid profile email',
+            scope: scope,
             state: state,
-            id_token: idToken || '',
+            id_token: idToken,
             access_token: accessToken
         });
-        
-        console.log('Final redirect URL:', redirectUrlWithParams);
-        
+
         // Redirect to the target URL with OAuth parameters
         setTimeout(function() {
             chrome.tabs.update(tabid, { url: redirectUrlWithParams });
         }, 1000);
+
+        await headerAssertionHandler(undefined, accessToken, undefined, false, applicationType);
+        enableScapProxy(applicationType);
         
     } catch (error) {
         console.error('Error in OAuth token handling:', error);
