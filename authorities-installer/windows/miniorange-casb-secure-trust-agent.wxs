@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="{13229957-0391-4E46-83B3-FB8A95FCD9A0}"
+           Language="1033"
+           Manufacturer="miniOrange"
+           Name="miniOrange Secure Trust Agent"
+           UpgradeCode="{89E10874-F53C-4B02-86C2-EF181733BE3E}"
+           Version="1.0.0.0">
+
+    <Package Comments="This installer database contains the logic and data required to install miniOrange Secure Trust Agent."
+             Compressed="yes"
+             Description="miniOrange Secure Trust Agent"
+             InstallerVersion="500"
+             Languages="1033"
+             Manufacturer="miniOrange"
+             Platform="x86" />
+
+    <!-- Existing Custom Actions -->
+    <CustomAction Id="SetShellExecProperties" Property="WixShellExecTarget" Value="[SystemFolder]cmd.exe" />
+    <CustomAction Id="SetInstallFolderPermissions"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="cmd.exe /C &quot;icacls &quot;[INSTALLFOLDER]&quot; /grant &quot;NT AUTHORITY\SYSTEM&quot;:(OI)(CI)F /grant &quot;NT AUTHORITY\LOCAL SERVICE&quot;:(OI)(CI)F&quot;"
+                  Return="ignore"
+                  Execute="deferred"
+                  Impersonate="no" />
+
+    <CustomAction Id="WaitForCertGeneration"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="cmd.exe /C &quot;echo Checking configurations... &amp;&amp; echo Agent is being ready... &amp;&amp; timeout /t 5 /nobreak &gt;nul &amp;&amp; echo Configuration check complete&quot;"
+                  Return="ignore"
+                  Execute="deferred"
+                  Impersonate="no" />
+
+    <CustomAction Id="InstallRootCACertificate"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="cmd.exe /C &quot;if exist &quot;c:\windows\system32\certificateAuthority\mitmproxy-ca.crt&quot; (certutil -addstore root &quot;c:\windows\system32\certificateAuthority\mitmproxy-ca.crt&quot;) else (echo Certificate not found)&quot;"
+                  Execute="deferred"
+                  Impersonate="no" />
+
+    <CustomAction Id="LaunchTrayApp"
+              FileKey="WatchdogExe"
+              ExeCommand="&quot;[INSTALLFOLDER]watchdog.exe&quot;"
+              Return="asyncNoWait"
+              Impersonate="yes" />
+
+    <CustomAction Id="CloseMainExe"
+              Directory="INSTALLFOLDER"
+              ExeCommand="taskkill /IM watchdog.exe /F"
+              Execute="deferred"
+              Return="ignore" />
+
+    <CustomAction Id="ShowSuccessMessage" Script="vbscript">
+      MsgBox "Agent installed successfully!", vbInformation, "Installation Complete"
+    </CustomAction>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFilesFolder">
+        <Directory Id="INSTALLFOLDER" Name="miniorange-casb" ShortName="xf_ay2tx">
+
+
+          <!-- CASB Agent service -->
+          <Component Id="MitmProxyAgentServiceComponent" Guid="{CBBF4FA5-403C-5F2C-B40B-4B9D994B5E93}">
+            <File Id="MitmProxyAgentExecutable"
+                  Name="miniorange-casb-agent.exe"
+                  KeyPath="yes"
+                  DiskId="1"
+                  Source="../../agent-mitmproxy-go/miniorange-casb-agent.exe" />
+
+            <ServiceInstall Id="InstallMitmProxyAgentService"
+                            Name="miniorange-casb-agent"
+                            DisplayName="miniOrange CASB Agent"
+                            Description="miniOrange CASB MitmProxy agent"
+                            Start="auto"
+                            Type="ownProcess"
+                            ErrorControl="normal" />
+
+            <ServiceControl Id="ControlMitmProxyAgentService"
+                            Name="miniorange-casb-agent"
+                            Start="install"
+                            Stop="both"
+                            Remove="uninstall"
+                            Wait="yes" />
+          </Component>
+
+          <!-- Device Mac Agent service -->
+          <Component Id="DeviceMacAgentServiceComponent" Guid="{3C56FD8E-B6D4-558E-95F1-4FE7992FC810}">
+            <File Id="DeviceMacAgentExecutable"
+                  Name="windows-device-mac.exe"
+                  KeyPath="yes"
+                  DiskId="1"
+                  Source="../../auxillary-agents/device-mac-agent/windows-device-mac.exe" />
+
+            <ServiceInstall Id="InstallDeviceMacAgentService"
+                            Name="miniorange-device-mac-agent"
+                            DisplayName="miniOrange Device Mac Agent"
+                            Description="miniOrange Device Mac Agent service"
+                            Start="auto"
+                            Type="ownProcess"
+                            ErrorControl="normal" />
+
+            <ServiceControl Id="ControlDeviceMacAgentService"
+                            Name="miniorange-device-mac-agent"
+                            Start="install"
+                            Stop="both"
+                            Remove="uninstall"
+                            Wait="yes" />
+          </Component>
+
+          <!-- Install watchdog.exe to Program Files -->
+          <Component Id="WatchdogFileComponent" Guid="{A1B2C3D4-E5F6-4789-AB12-3456789CDEF0}">
+            <File Id="WatchdogExe"
+                  Name="watchdog.exe"
+                  Source="../../auxillary-agents/watchdog/watchdog.exe"
+                  KeyPath="yes" />
+          </Component>
+
+              
+
+                  <!-- Registry key to auto-start watchdog.exe -->
+        <Component Id="WatchdogAutoStartComponent" Guid="{B2C3D4E5-F6A1-4789-AB12-3456789CDEF1}">
+          <RegistryValue Root="HKLM"
+                        Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                        Name="miniOrangeWatchdog"
+                        Type="string"
+                        Value="&quot;[INSTALLFOLDER]watchdog.exe&quot;"
+                        KeyPath="yes" />
+        </Component>
+
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="ProductFeature" Level="1" Title="miniOrange Secure Trust Agent">
+      <ComponentRef Id="MitmProxyAgentServiceComponent" />
+      <ComponentRef Id="DeviceMacAgentServiceComponent" />
+      <ComponentRef Id="WatchdogFileComponent" />
+      <ComponentRef Id="WatchdogAutoStartComponent" />
+    </Feature>
+
+    <Media Id="1" Cabinet="media1.cab" EmbedCab="yes" />
+    <Property Id="ALLUSERS" Value="1" />
+
+    <InstallExecuteSequence>
+      <Custom Action="SetShellExecProperties" Before="SetInstallFolderPermissions">NOT Installed</Custom>
+      <Custom Action="SetInstallFolderPermissions" Before="WaitForCertGeneration">NOT Installed</Custom>
+      <Custom Action="WaitForCertGeneration" Before="InstallRootCACertificate">NOT Installed</Custom>
+      <Custom Action="InstallRootCACertificate" Before="InstallFinalize">NOT Installed</Custom>
+      <Custom Action="ShowSuccessMessage" After="InstallFinalize">NOT Installed</Custom>
+      <Custom Action="LaunchTrayApp" After="InstallFinalize">NOT REMOVE~="ALL"</Custom>
+      <Custom Action="CloseMainExe" Before="RemoveFiles">REMOVE="ALL"</Custom>
+    </InstallExecuteSequence>
+
+  </Product>
+</Wix>
