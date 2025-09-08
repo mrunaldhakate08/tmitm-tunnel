@@ -146,9 +146,9 @@ func parseCommandLineArgs() (string, string) {
 func getCompilationFileName(goos, goarch string) (string, string) {
 	switch goos {
 	case "windows":
-		return "miniorange-mitmproxy-go.exe", "windows-service.go"
+		return "miniorange-casb-agent.exe", "windows-service.go"
 	default:
-		return "miniorange-mitmproxy-go", "main.go"
+		return "miniorange-casb-agent", "main.go"
 	}
 }
 
