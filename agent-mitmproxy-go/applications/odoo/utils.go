@@ -7,7 +7,7 @@ import (
 )
 
 func loginCondition(flow *proxy.Flow) bool {
-	if strings.HasPrefix(flow.Request.URL.Path, "/miniorange-saml-sp/acs") {
+	if strings.HasPrefix(flow.Request.URL.Path, "/auth_oauth/signin") {
 		return true
 	}
 	return false
