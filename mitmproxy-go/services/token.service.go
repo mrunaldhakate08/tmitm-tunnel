@@ -180,7 +180,6 @@ func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.Pro
 	logger.Debug("Setting application configuration from GAT to JWTToken - AppConfig: %+v", parsedGAT.AppConfig)
 	jwtToken.AppConfig = parsedGAT.AppConfig
 
-	logger.Debug("Setting restriction policies from GAT to JWTToken - RestrictionPolicies: %+v", parsedGAT.RestrictionPolicies)
 	jwtToken.RestrictionPolicies = parsedGAT.RestrictionPolicies
 
 	logger.Debug("Setting auditing configuration from GAT to JWTToken - Auditing: %t", parsedGAT.Auditing)
