@@ -350,6 +350,7 @@ async function handleClearCasbSession(details) {
     });
   }
 
+
 async function initializeExtension() {
   chrome.runtime.setUninstallURL('https://' + app_constants.mo_proxy_domain + '/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
