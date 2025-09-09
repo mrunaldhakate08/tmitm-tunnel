@@ -41,7 +41,11 @@ chrome.webRequest.onBeforeRequest.addListener(
       } else if (url.hostname === ("accounts.shopify.com." + app_constants.mo_domain) && url.pathname.includes("/set-access-token")) {
           handleShopifySetAccessToken(details);
       } else if (url.pathname.includes("/miniorange-casb/clear-session")) {
+        if(url.pathname.includes("/valgenesis")) {
+          handleClearValgenesisSession(details);
+        } else {
           handleClearCasbSession(details);
+        }
       }
   },
   {
@@ -72,17 +76,21 @@ async function handleSetAccessToken(details) {
 
 
           if (application_type == "valgenesis"){
-            app_constants.valgenesis.app_domainlist= domain;
+            var custom_domain_list = ["*://"+domain+"*"]
+
+            if(app_constants[application_type].custom_rules && app_constants[application_type].custom_rules[domain]){
+              custom_domain_list.push(app_constants[application_type].custom_rules[domain])
+            }
+
+            headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,custom_domain_list);
             setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, domain, casbAppTokenCookieValue);  
+            await insertDomainToPacScript(domain);
+            await insertDomainToPacScript(app_constants[application_type].custom_rules[domain].replace("*://", ""));
           }else{
             setCustomCookie(storeTabId.id, app_constants[application_type].mo_proxy_token_name, app_constants[application_type].mo_proxy_cookie_domain, casbAppTokenCookieValue);
+            headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type);
           }
 
-          if (application_type == "valgenesis" ){
-              headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type,[domain, "vgavaldoc.valgenesis.com"]);
-          }else{
-             headerAssertionHandler(undefined, casbAppTokenCookieValue, conf.deviceMetadata, false, application_type);
-          }
 
           if(application_type !== 'valgenesis' || (application_type === 'valgenesis' && conf.moExtensionConfig.valgenesis.inline_casb.enable === false)){
             await enableScapProxy(application_type);
@@ -111,81 +119,7 @@ async function handleSetAccessToken(details) {
         }
       }
     });
-}
-
-async function handleClearCasbSession(details) {
-  let url = new URL(details.url);
-  const urlParams = url.searchParams;
-  const casbApp = urlParams.get('appName'); //appName param value should be same as key defined in app_constants
-  const currentTabId = details.tabId;
-  const cookieStores = await getAllCookieStores();
-  const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-
-  for (const app_cookie_details of app_constants[casbApp].app_session_cookies) {
-    await removeAllCookies(storeTabId.id,app_cookie_details.domain);
   }
-  await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants.mo_domain);
-  await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants[casbApp].mo_proxy_cookie_domain);
-  await disableScapProxy(casbApp);
-
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    if (tabs.length > 0) {
-      chrome.tabs.update(tabs[0].id, { url: app_constants[casbApp].post_logout_redirect_url });
-    }
-  });
-}
-
-function handleShopifySetAccessToken (details) {
-  const url = new URL(details.url);
-  const pathname = url.pathname;
-
-  // Get extension configuration
-  globalStorage.get(['moExtensionConfig'], async function (conf) {
-    if (conf.moExtensionConfig.state.is_extension_enabled === true && isAppEnabled(conf.moExtensionConfig)) {
-      const currentTab = await getCurrentTab();
-      const currentTabId = currentTab.id;
-      const cookieStores = await getAllCookieStores();
-      const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-
-      setCookieWithOriginalDomain(storeTabId.id, ".shopify.com." + app_constants.mo_domain);
-
-      if (pathname === "/set-access-token") {
-
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-          if (tabs.length > 0) {
-            setTimeout(() => {
-              chrome.tabs.update(tabs[0].id, { url: "https://admin.shopify.com" });
-            }, 200);
-          }
-        });
-
-      } else if (pathname === "/set-access-token-shopify-plus") {
-        let storePath = "";
-        if (
-          details.requestBody &&
-          details.requestBody.formData &&
-          details.requestBody.formData.storePath
-        ) {
-          storePath = details.requestBody.formData.storePath[0];
-        }
-
-        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-          if (tabs.length > 0) {
-            setTimeout(() => {
-              let newUrl = "https://admin.shopify.com";
-              if (storePath) {
-                newUrl += storePath;
-              }
-              chrome.tabs.update(tabs[0].id, { url: newUrl });
-            }, 200);
-          }
-        });
-
-        enableScapProxy("shopify");
-      }
-    }
-  });
-}
 
 chrome.webRequest.onBeforeSendHeaders.addListener(
   function (details) {
@@ -252,6 +186,57 @@ chrome.webRequest.onCompleted.addListener(
   ["responseHeaders"],
 );
 
+function handleShopifySetAccessToken (details) {
+    const url = new URL(details.url);
+    const pathname = url.pathname;
+
+    // Get extension configuration
+    globalStorage.get(['moExtensionConfig'], async function (conf) {
+      if (conf.moExtensionConfig.state.is_extension_enabled === true && isAppEnabled(conf.moExtensionConfig)) {
+        const currentTab = await getCurrentTab();
+        const currentTabId = currentTab.id;
+        const cookieStores = await getAllCookieStores();
+        const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+
+        setCookieWithOriginalDomain(storeTabId.id, ".shopify.com." + app_constants.mo_domain);
+
+        if (pathname === "/set-access-token") {
+
+          chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+            if (tabs.length > 0) {
+              setTimeout(() => {
+                chrome.tabs.update(tabs[0].id, { url: "https://admin.shopify.com" });
+              }, 200);
+            }
+          });
+
+        } else if (pathname === "/set-access-token-shopify-plus") {
+          let storePath = "";
+          if (
+            details.requestBody &&
+            details.requestBody.formData &&
+            details.requestBody.formData.storePath
+          ) {
+            storePath = details.requestBody.formData.storePath[0];
+          }
+
+          chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+            if (tabs.length > 0) {
+              setTimeout(() => {
+                let newUrl = "https://admin.shopify.com";
+                if (storePath) {
+                  newUrl += storePath;
+                }
+                chrome.tabs.update(tabs[0].id, { url: newUrl });
+              }, 200);
+            }
+          });
+
+          enableScapProxy("shopify");
+        }
+      }
+    });
+  }
 
 
 
@@ -320,7 +305,47 @@ chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
   ]
 }, ['asyncBlocking']);
 
+async function handleClearValgenesisSession(details) {
+    let url = new URL(details.url);
+    const urlParams = url.searchParams;
+    const postLogoutRedirectUrl = urlParams.get('postLogoutRedirectURL');
+    const currentTabId = details.tabId;
+    const cookieStores = await getAllCookieStores();
+    const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+    await extractDomainFromPacScript(url.hostname);
+    await extractDomainFromPacScript(app_constants["valgenesis"].custom_rules[url.hostname].replace("*://", ""));
 
+      await removeAllCookies(storeTabId.id,url.hostname);
+      await removeSpecificCookie(storeTabId.id, app_constants["valgenesis"].mo_proxy_token_name, app_constants.mo_domain);
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs.length > 0) {
+        chrome.tabs.update(tabs[0].id, { url: postLogoutRedirectUrl });
+      }
+    });  
+  }
+
+async function handleClearCasbSession(details) {
+    let url = new URL(details.url);
+    const urlParams = url.searchParams;
+    const casbApp = urlParams.get('appName'); //appName param value should be same as key defined in app_constants
+    const currentTabId = details.tabId;
+    const cookieStores = await getAllCookieStores();
+    const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
+
+    for (const app_cookie_details of app_constants[casbApp].app_session_cookies) {
+      await removeAllCookies(storeTabId.id,app_cookie_details.domain);
+    }
+    await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants.mo_domain);
+    await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants[casbApp].mo_proxy_cookie_domain);
+    await disableScapProxy(casbApp);
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs.length > 0) {
+        chrome.tabs.update(tabs[0].id, { url: app_constants[casbApp].post_logout_redirect_url });
+      }
+    });
+  }
 
 async function initializeExtension() {
   chrome.runtime.setUninstallURL('https://' + app_constants.mo_proxy_domain + '/casb-extension/feedback', async () => {
