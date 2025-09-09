@@ -40,12 +40,14 @@ chrome.webRequest.onBeforeRequest.addListener(
           handleSetAccessToken(details);
       } else if (url.hostname === ("accounts.shopify.com." + app_constants.mo_domain) && url.pathname.includes("/set-access-token")) {
           handleShopifySetAccessToken(details);
-      } else if (url.pathname.includes("/miniorange-casb/clear-session")) {
-        if(url.pathname.includes("/valgenesis")) {
+      } else if(url.pathname.includes("/miniorange-casb/clear-session")) {
+        if(url.pathname.includes("/valgenesis")){
           handleClearValgenesisSession(details);
         } else {
           handleClearCasbSession(details);
         }
+      } else {
+        return;
       }
   },
   {
@@ -53,6 +55,7 @@ chrome.webRequest.onBeforeRequest.addListener(
           "https://" + app_constants.mo_proxy_domain + "/set-access-token",
           "https://accounts.shopify.com." + app_constants.mo_domain + "/set-access-token*?IsRedirect=true",
           "*://*/miniorange-casb/clear-session?appName*",
+          "*://*/miniorange-casb/clear-session/valgenesis?postLogoutRedirectURL*",
       ]
   },
   ["requestBody"]
