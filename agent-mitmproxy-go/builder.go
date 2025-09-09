@@ -31,6 +31,7 @@ type BuildServerConfig struct {
 	BypassDatabaseSessionCheck bool   `json:"bypassDatabaseSessionCheck"`
 	ReverseProxyHost           string `json:"reverseProxyHost"`
 	BrandingImage              string `json:"brandingImage"`
+	Version                    string `json:"version"`
 }
 
 type BuildAuthConfig struct {
@@ -182,6 +183,7 @@ func generateBuildLdflags(config *BuildConfig) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.BypassDatabaseSessionCheck=%s'", strconv.FormatBool(config.Server.BypassDatabaseSessionCheck)))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ReverseProxyHost=%s'", config.Server.ReverseProxyHost))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.BrandingImage=%s'", config.Server.BrandingImage))
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.Version=%s'", config.Server.Version))
 
 	// Authentication Configuration
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.JwtSigningKey=%s'", config.Auth.JwtSigningKey))

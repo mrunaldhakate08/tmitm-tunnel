@@ -21,6 +21,7 @@ var (
 	BypassDatabaseSessionCheck = "false"
 	ReverseProxyHost           = ""
 	BrandingImage              = ""
+	Version                    = ""
 )
 
 type ServerConfig struct {
@@ -35,6 +36,7 @@ type ServerConfig struct {
 	BypassDatabaseSessionCheck bool   `mapstructure:"bypassDatabaseSessionCheck"`
 	ReverseProxyHost           string `mapstructure:"reverseProxyHost"`
 	BrandingImage              string `mapstructure:"brandingImage"`
+	Version                    string `mapstructure:"version"`
 }
 
 // RetrieveServerConfig returns the globally configured server configuration
@@ -94,5 +96,6 @@ func init() {
 		BypassDatabaseSessionCheck: stringToBool(BypassDatabaseSessionCheck),
 		ReverseProxyHost:           ReverseProxyHost,
 		BrandingImage:              BrandingImage,
+        Version:                    Version,
 	}
 }
