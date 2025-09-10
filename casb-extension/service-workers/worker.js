@@ -351,23 +351,24 @@ async function removeAllCookies(store_id,domain) {
     chrome.cookies.getAll({ domain: domain, storeId: store_id }, resolve);
   });
 
-  // Remove each cookie asynchronously
-  for (const cookie of cookies) {
-    // console.log("cookie --> ",cookie)
-    await new Promise((resolve) => {
+  // Remove all cookies concurrently
+  const removalPromises = cookies.map((cookie) => {
+    return new Promise((resolve) => {
       chrome.cookies.remove({
         url: `https://${cookie.domain}`,
         name: cookie.name,
         storeId: store_id
       }, function (details) {
-        console.log("details of deleted cookie : ",details)
+        console.log("details of deleted cookie : ", details)
         if (chrome.runtime.lastError) {
           console.log(chrome.runtime.lastError);
         }
         resolve();
       });
     });
-  }
+  });
+
+  await Promise.all(removalPromises);
 }
 
 function updateCookie(store_id, custom_cookie_name, custom_cookie_domain, custom_cookie_value) {
