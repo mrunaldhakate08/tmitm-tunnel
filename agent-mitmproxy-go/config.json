@@ -10,7 +10,8 @@
     "enableDebuggingMode": false,
     "bypassDatabaseSessionCheck": false,
     "reverseProxyHost": "https://proxy.miniorange.com",
-    "brandingImage": ""
+    "brandingImage": "",
+    "version": "1.0.0"
   },
   "auth": {
     "jwtSigningKey": "qwertyuiop",
