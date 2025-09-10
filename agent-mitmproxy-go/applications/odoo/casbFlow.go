@@ -67,6 +67,38 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 }
 
+func OauthRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
+	funcName := "func OauthRequestModifier(flow *proxy.Flow, uuid string, rcuid string)"
+
+	accessToken, exists := utility.GetQueryParam(flow.Request.URL.RawQuery, "access_token", uuid, rcuid)
+	if exists {
+		server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+			"originalAccessToken": accessToken,
+		}, "Original access token extracted from query parameters.")
+
+		modifiedAccessToken, err := cipher_suite.DecryptXOR(accessToken, envConfig.CookieEncryptionKey)
+		if err != nil {
+			server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"originalAccessToken": accessToken,
+			}, err.Error(), "Error occurred in decrypting access token.")
+			return
+		}
+
+		updatedQuery, updated := utility.UpdateQueryParam(flow.Request.URL.RawQuery, "access_token", modifiedAccessToken, uuid, rcuid)
+		if updated {
+			flow.Request.URL.RawQuery = updatedQuery
+			server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"modifiedAccessToken": modifiedAccessToken,
+			}, "Access token successfully modified in query parameters.")
+		} else {
+			server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+				"originalAccessToken": accessToken,
+				"modifiedAccessToken": modifiedAccessToken,
+			}, "Failed to update access token in query parameters", "Error modifying OAuth request.")
+		}
+	}
+}
+
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	funcName := "func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string)"
 

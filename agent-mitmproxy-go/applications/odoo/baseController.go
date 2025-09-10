@@ -83,7 +83,7 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid s
 		server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 			"cycle": "request",
 		}, "Odoo SAML Request Modifier flow initiated.")
-		SamlRequestModifier(flow, uuid, rcuid)
+		OauthRequestModifier(flow, uuid, rcuid)
 	}
 	server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/baseController.go", packageName, funcName, map[string]interface{}{
 		"cycle": "request",
