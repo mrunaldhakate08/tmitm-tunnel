@@ -7,9 +7,6 @@ import (
 	"agent-mitmproxy-go/applications/odoo"
 	"agent-mitmproxy-go/applications/valgenesis"
 	"agent-mitmproxy-go/applications/wrike"
-	jwtOperations "agent-mitmproxy-go/serverComponents/jwt_operations"
-	"agent-mitmproxy-go/services"
-	"strings"
 
 	"agent-mitmproxy-go/envConfig"
 	"agent-mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -37,12 +34,6 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 		}
 	default:
 		{
-			token := services.AuthToken{Flow: flow, SessionKey: flow.Request.Header.Get("mo-x-session-key")}
-			tokenValue := token.GetTokenValue(envConfig.AccessTokenKey+"-"+strings.ToUpper(envConfig.RetrieveStaticEnvConfig().OdooAppKey), envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
-			jwtToken, _ := jwtOperations.ParseJWTToken(tokenValue)
-			if jwtToken.CasbApplication == envConfig.RetrieveStaticEnvConfig().OdooAppKey {
-				odoo.RequestModifier(flow)
-			}
 			deafult_application.RequestModifier(flow)
 		}
 	}
@@ -71,13 +62,6 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 		}
 	default:
 		{
-			token := services.AuthToken{Flow: flow, SessionKey: flow.Request.Header.Get("mo-x-session-key")}
-			tokenValue := token.GetTokenValue(envConfig.AccessTokenKey+"-"+strings.ToUpper(envConfig.RetrieveStaticEnvConfig().OdooAppKey), envConfig.RetrieveAuthConfig().AuthTokenHeaderName)
-			jwtToken, _ := jwtOperations.ParseJWTToken(tokenValue)
-			if jwtToken.CasbApplication == envConfig.RetrieveStaticEnvConfig().OdooAppKey {
-				odoo.RequestModifier(flow)
-			}
-
 			deafult_application.ResponseModifier(flow)
 		}
 	}
