@@ -100,7 +100,7 @@ async function handleApplicationRequest(reqDetails,appname, conf){
             for (const cleanup_endpoint of app_constants[appname].custom_cleanup_endpoint) {
                 if (reqDetails.url.toLowerCase().includes(cleanup_endpoint.toLowerCase())) {
                     removeAllCookies(storeTabId.id, domain);
-                    removeAllCookies(storeTabId.id, "valgenesis.net");
+                    // removeAllCookies(storeTabId.id, "valgenesis.net");
                     return;
                 }
             }
@@ -115,7 +115,7 @@ async function handleApplicationRequest(reqDetails,appname, conf){
     if (typeof app_constants[appname].mo_proxy_cookie_domain == "object"){
         var cookieDomain = new URL(reqDetails.url).hostname;
         var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, cookieDomain, app_constants[appname].mo_proxy_token_name);
-        custom_domain_list = ["*://"+cookieDomain+""]
+        custom_domain_list = ["*://"+cookieDomain+"*", app_constants[appname].custom_rules[cookieDomain]+"*"]
 
         if(app_constants[appname].custom_rules && app_constants[appname].custom_rules[domain]){
                 custom_domain_list.push(app_constants[appname].custom_rules[domain])
