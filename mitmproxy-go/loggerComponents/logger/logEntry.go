@@ -25,7 +25,7 @@ const (
 
 type LogEntry struct {
 	RequestID    string    `json:"request_id"`
-	UserID       string    `json:"user_id"`
+	UserID       string    `json:"uuid"`
 	Timestamp    time.Time `json:"timestamp"`
 	Level        LogLevel  `json:"level"`
 	Message      string    `json:"message"`
