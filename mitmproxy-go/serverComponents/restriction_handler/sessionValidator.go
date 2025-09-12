@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.Logger) bool {
@@ -175,12 +174,10 @@ func validateAndUpdateSession(collectionName string, filter bson.M, parsedToken 
 
 	// Projection to return only the matching session
 	projection := bson.M{"users.sessions.$": 1}
-	returnDoc := options.Before
 
 	opts := &dbModels.MongoFindOneAndUpdateGenericOptions{
-		Projection:     projection,
-		ArrayFilters:   arrayFilters,
-		ReturnDocument: &returnDoc,
+		Projection:   projection,
+		ArrayFilters: arrayFilters,
 	}
 	logger.Info("Flow completed calling mongo to find and update and returning the result.")
 	return mongoDbQueries.MongoFindOneAndUpdateGenericWithOptions(collectionName, filter, update, opts, logger)

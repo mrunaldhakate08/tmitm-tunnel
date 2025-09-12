@@ -131,16 +131,15 @@ func MongoFindOneAndUpdateGenericWithOptions(collectionName string, filter bson.
 	}
 
 	// Use alternative update filter if provided, otherwise use the same filter
-	updateFilter := filter
 	if opts.UpdateFilter != nil {
-		updateFilter = *opts.UpdateFilter
-		logger.Debug("Using alternative update filter: %+v", updateFilter)
+		filter = *opts.UpdateFilter
+		logger.Debug("Using alternative update filter: %+v", filter)
 	}
 
 	logger.Debug("Executing atomic FindOneAndUpdate operation")
 
 	var result bson.M
-	err := collection.FindOneAndUpdate(context.Background(), updateFilter, update, mongoOpts).Decode(&result)
+	err := collection.FindOneAndUpdate(context.Background(), filter, update, mongoOpts).Decode(&result)
 	if err != nil {
 		logger.Error("MongoDB Generic FindOneAndUpdate operation failed - Error: %s", err)
 		return result, err
