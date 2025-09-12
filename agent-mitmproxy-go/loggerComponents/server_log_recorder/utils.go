@@ -24,17 +24,26 @@ func ParseCookieString(cookieString string) map[string]string {
 	cookieMap := make(map[string]string)
 	cookies := strings.Split(cookieString, "; ")
 
-	if len(cookies) <= 1 {
+	if len(cookies) < 1 {
 		return nil
 	}
 
 	for _, cookiePair := range cookies {
 		cookieParts := strings.SplitN(cookiePair, "=", 2)
 		key := cookieParts[0]
-		value, err := url.QueryUnescape(cookieParts[1])
-		if err != nil {
-			panic(err) // Handle errors appropriately
+
+		// FIX: Check if value exists before accessing
+		var value string
+		if len(cookieParts) > 1 {
+			var err error
+			value, err = url.QueryUnescape(cookieParts[1])
+			if err != nil {
+				value = cookieParts[1] // Use raw value if unescape fails
+			}
+		} else {
+			value = "" // No value part, set empty string
 		}
+
 		cookieMap[key] = value
 	}
 

@@ -27,6 +27,7 @@
     "agentApiKey": "fvasdqrijnxuvtdjkyasf"
   },
   "staticEnv": {
+    "Office365AppKey": "office365",
     "googleAppKey": "google",
     "valgenesisAppKey": "valgenesis",
     "wrikeAppKey": "wrike",
