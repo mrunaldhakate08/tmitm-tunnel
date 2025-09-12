@@ -22,7 +22,7 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 
 	// First, check Redis cache for the session
 	redisKey := fmt.Sprintf("%s:%s:%s:%s:%s", parsedToken.TenantId, parsedToken.CasbApplication, parsedToken.GroupId,
-		parsedToken.Email, parsedToken.SessionKey)
+		parsedToken.UserKey, parsedToken.SessionKey)
 
 	logger.Debug("Session not found in Redis cache, proceeding to MongoDB validation")
 

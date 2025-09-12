@@ -28,7 +28,7 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 	if !isDebugSession {
 		logger.Debug("Validating CASB session")
 		isSessionActive, gatToken := getGATTokenAndSessionDetails(parsedJwtToken.CasbApplication, parsedJwtToken.GroupId, parsedJwtToken.TenantId,
-			parsedJwtToken.SessionKey, parsedJwtToken.Email, logger)
+			parsedJwtToken.SessionKey, parsedJwtToken.UserKey, logger)
 		logger.Debug("Data found from Redis; isSessionActive :%t, gatToken: %s", isSessionActive, gatToken)
 		sessionValidity := true
 		if !isSessionActive {
@@ -79,10 +79,10 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 	return getApplicationRestrictionAccess(flow, parsedJwtToken, appName, flowType, casbApp, uuid, rcuid)
 }
 
-func getGATTokenAndSessionDetails(casbApp, groupId, tenantId, sessionKey, email string, logger *logger.Logger) (bool, string) {
+func getGATTokenAndSessionDetails(casbApp, groupId, tenantId, sessionKey, userKey string, logger *logger.Logger) (bool, string) {
 	logger.Info("Initiated flow to fetch gat and session data from Redis")
 	gatTokenKey := fmt.Sprintf("%s:%s:%s", tenantId, casbApp, groupId)
-	sessionValidityKey := fmt.Sprintf("%s:%s:%s:%s:%s", tenantId, casbApp, groupId, email, sessionKey)
+	sessionValidityKey := fmt.Sprintf("%s:%s:%s:%s:%s", tenantId, casbApp, groupId, userKey, sessionKey)
 	logger.Debug("GAT token key: %s; session validation key : %s", gatTokenKey, sessionValidityKey)
 	redisKeysValue := redisoperations.GetMultipleKeyValues([]string{sessionValidityKey, gatTokenKey}, logger)
 	sessionAvailable := redisKeysValue[0] != nil
