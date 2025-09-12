@@ -58,7 +58,7 @@ func (authToken *AuthToken) GetTokenValue(cookieName string, authTokenHeaderName
 }
 
 // GetGATToken retrieves the GAT token from the redis cache or db storage if not found in the cache.
-func (authToken *AuthToken) GetGATToken(uuid, rcuid string, logger *logger.Logger) error {
+func (authToken *AuthToken) GetGATToken(logger *logger.Logger, gatToken string) error {
 	logger.Info("Starting GAT token retrieval")
 	logger.Debug("GAT token retrieval details - AuthToken GroupId: %s", authToken.ParsedToken.GroupId)
 
@@ -72,26 +72,23 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string, logger *logger.Logge
 	gatRedisKey := fmt.Sprintf("%s:%s:%s", authToken.ParsedToken.TenantId, authToken.ParsedToken.CasbApplication, authToken.ParsedToken.GroupId)
 	logger.Debug("Generated Redis key for GAT token - RedisKey: %s", gatRedisKey)
 
-	gatToken := redisoperations.RetriveValueForTheKey(gatRedisKey, logger)
-	logger.Debug("Retrieved GAT token from Redis - RedisKey: %s, gatToken Contains: %t", gatRedisKey, gatToken != "")
-
 	if gatToken == "" { // fallback to database if GAT token is not found in the cache.
 		logger.Debug("GAT token not found in Redis cache, falling back to database")
 		// Log the error if GAT token is not found in the cache.
 		// If GAT token is not found in the cache, retrieve it from the database.
-		gatToken, err = getGATFromDB(authToken.ParsedToken, uuid, rcuid, logger)
+		gatToken, err = getGATFromDB(authToken.ParsedToken, logger)
 		if err != nil {
 			logger.Error("Failed to retrieve GAT token from database - ParsedToken GroupId: %s - Error: %s", authToken.ParsedToken.GroupId, err)
 			return err
 		}
 		logger.Debug("GAT token retrieved from database successfully - ParsedToken GroupId: %s, gatToken Contains: %t", authToken.ParsedToken.GroupId, gatToken != "")
+	}
 
-		// Set the GAT token in the redis cache for future use.
-		logger.Debug("Setting GAT token in Redis cache - RedisKey: %s", gatRedisKey)
-		if _, err := redisoperations.SetValueForTheKey(gatRedisKey, gatToken, logger); err != nil {
-			logger.Error("Failed to set GAT token in Redis cache - RedisKey: %s, gatToken: %s - Error: %s", gatRedisKey, gatToken, err)
-			return err
-		}
+	// Set the GAT token in the redis cache for future use.
+	logger.Debug("Setting GAT token in Redis cache - RedisKey: %s", gatRedisKey)
+	if _, err := redisoperations.SetValueForTheKey(gatRedisKey, gatToken, logger); err != nil {
+		logger.Error("Failed to set GAT token in Redis cache - RedisKey: %s, gatToken: %s - Error: %s", gatRedisKey, gatToken, err)
+	} else{
 		logger.Debug("GAT token set in Redis cache successfully - RedisKey: %s, gatToken Contains: %t", gatRedisKey, gatToken != "")
 
 	}
@@ -109,7 +106,7 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string, logger *logger.Logge
 	return nil
 }
 
-func getGATFromDB(jwtToken *jwtOperations.ProxyToken, uuid, rcuid string, logger *logger.Logger) (string, error) {
+func getGATFromDB(jwtToken *jwtOperations.ProxyToken, logger *logger.Logger) (string, error) {
 	logger.Info("Starting GAT retrieval from database")
 	logger.Debug("GAT retrieval details - JWTToken Contains: %t", jwtToken != nil)
 

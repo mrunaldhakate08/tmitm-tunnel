@@ -5,46 +5,24 @@ import (
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
+	"mitmproxy-go/storage/mongoDb/dbModels"
 	"mitmproxy-go/storage/mongoDb/mongoDbQueries"
 	redisoperations "mitmproxy-go/storage/redis/redisOperations"
 	"mitmproxy-go/utility"
+	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-// Helper function to build Redis key for session caching
-func buildSessionRedisKey(parsedToken *jwtOperations.ProxyToken) string {
-	return fmt.Sprintf("%s:%s:%s:%s:%s",
-		parsedToken.TenantId,
-		parsedToken.CasbApplication,
-		parsedToken.GroupId,
-		parsedToken.Email,
-		parsedToken.SessionKey)
-}
-
-func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.Logger) (bool, bool) {
+func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.Logger) bool {
 	logger.Info("Starting CASB session validation")
 	logger.Debug("Session validation details - CasbApp: %s, GroupId: %s",
 		parsedToken.CasbApplication, parsedToken.GroupId)
 
-	// Session By-Pass key for development purpouse
-	if parsedToken.AuthKey == "4c73c8be28f92ac42e4f0af4ac69fcf383484b57" || envConfig.RetrieveServerConfig().BypassDatabaseSessionCheck {
-		logger.Info("Session validation bypassed")
-		return true, true
-	}
-
 	// First, check Redis cache for the session
-	redisKey := buildSessionRedisKey(parsedToken)
-	logger.Debug("Checking Redis cache for session with key: %s", redisKey)
-
-	if redisoperations.CheckKeyExistsInRedisDb(redisKey) {
-		cachedValue := redisoperations.RetriveValueForTheKey(redisKey, logger)
-		if cachedValue != "" {
-			logger.Info("Session found in Redis cache - valid")
-			logger.Debug("Redis cache hit for session validation")
-			return true, false
-		}
-	}
+	redisKey := fmt.Sprintf("%s:%s:%s:%s:%s", parsedToken.TenantId, parsedToken.CasbApplication, parsedToken.GroupId,
+		parsedToken.Email, parsedToken.SessionKey)
 
 	logger.Debug("Session not found in Redis cache, proceeding to MongoDB validation")
 
@@ -66,8 +44,10 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 	}
 
 	logger.Debug("Processing session validation for CASB application: %s , Filter: %v", parsedToken.CasbApplication, filter)
-	switch parsedToken.CasbApplication {
 
+	var data bson.M
+	var err error
+	switch parsedToken.CasbApplication {
 	case "shopify":
 		{
 			var shopifyColletionName string
@@ -83,78 +63,125 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 				}
 
 			}
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection(shopifyColletionName, filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession(shopifyColletionName, filter, parsedToken, logger)
 			logger.Debug("Shopify session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "shopify_plus":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("shopifyplussessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("shopifyplussessions", filter, parsedToken, logger)
 			logger.Debug("Shopify Plus session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "office365":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("office365sessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("office365sessions", filter, parsedToken, logger)
 			logger.Debug("Office365 session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "google":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("googlesessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("googlesessions", filter, parsedToken, logger)
 			logger.Debug("Google session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "atlassian":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("atlassiansessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("atlassiansessions", filter, parsedToken, logger)
 			logger.Debug("Atlassian session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "slack":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("slacksessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("slacksessions", filter, parsedToken, logger)
 			logger.Debug("Slack session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "github":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("githubsessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("githubsessions", filter, parsedToken, logger)
 			logger.Debug("GitHub session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "asana":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("asanasessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("asanasessions", filter, parsedToken, logger)
 			logger.Debug("Asana session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "dropbox":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("dropboxsessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("dropboxsessions", filter, parsedToken, logger)
 			logger.Debug("Dropbox session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "figma":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("figmasessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("figmasessions", filter, parsedToken, logger)
 			logger.Debug("Figma session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "valgenesis":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("valgenesissessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("valgenesissessions", filter, parsedToken, logger)
 			logger.Debug("Valgenesis session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "zoho":
 		{
-			data, _ := mongoDbQueries.MongoFindAndUpdateWithProjection("zohosessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = validateAndUpdateSession("zohosessions", filter, parsedToken, logger)
 			logger.Debug("Zoho session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	default:
 		logger.Debug("Unknown CASB application - Session validation failed")
-		return false, false
 	}
+
+	if err != nil {
+		logger.Error("Failed to find and update last validated key; err : %s", err.Error())
+		return false
+	} else if data == nil {
+		logger.Info("Session not found in MongoDB")
+		logger.Debug("Session not found in MongoDB")
+		return false
+	}
+
+	logger.Debug("Session data fetched successfully from MongoDB. Setting the data in Redis.")
+	_, err = redisoperations.SetValueForTheKey(redisKey, "true", logger)
+	if err != nil {
+		logger.Error("Failed to set value for the key in Redis - Error: %s", err)
+	}
+	logger.Info("Session Validation flow completed")
+	logger.Debug("Session Data is validated cached in redis successfully.")
+	return true
+}
+
+func isByPassSessionCase(authKey string) bool {
+	logger.Info("Checking for the debug mode.")
+	logger.Debug("Checking for the debug mode with AuthKey :%s and By pass check: %t", authKey, envConfig.RetrieveServerConfig().BypassDatabaseSessionCheck)
+	if authKey == "4c73c8be28f92ac42e4f0af4ac69fcf383484b57" || envConfig.RetrieveServerConfig().BypassDatabaseSessionCheck {
+		logger.Info("Flow is in debug mode")
+		return true
+	}
+	logger.Info("Flow not in debug mode.")
+	return false
+}
+
+// validateAndUpdateSession : Helper function to validate session and update last_validated timestamp using generic MongoDB operation
+func validateAndUpdateSession(collectionName string, filter bson.M, parsedToken *jwtOperations.ProxyToken, logger *logger.Logger) (bson.M, error) {
+	logger.Info("Helper function flow initiated for session validation from mongo")
+	logger.Debug("Starting session validation and update for collection: %s", collectionName)
+
+	// Create update operation for last_validated field
+	update := bson.M{
+		"$set": bson.M{
+			"users.$[user].sessions.$[session].last_validated": time.Now().Unix(),
+		},
+	}
+
+	// Create array filters for nested array updates
+	arrayFilters := []interface{}{
+		bson.M{"user.uuid_key": parsedToken.UserKey},
+		bson.M{"session.session_key": parsedToken.SessionKey},
+	}
+
+	// Projection to return only the matching session
+	projection := bson.M{"users.sessions.$": 1}
+	returnDoc := options.Before
+
+	opts := &dbModels.MongoFindOneAndUpdateGenericOptions{
+		Projection:     projection,
+		ArrayFilters:   arrayFilters,
+		ReturnDocument: &returnDoc,
+	}
+	logger.Info("Flow completed calling mongo to find and update and returning the result.")
+	return mongoDbQueries.MongoFindOneAndUpdateGenericWithOptions(collectionName, filter, update, opts, logger)
 }

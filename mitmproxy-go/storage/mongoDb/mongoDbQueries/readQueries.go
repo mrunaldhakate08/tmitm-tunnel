@@ -5,7 +5,7 @@ import (
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/storage/mongoDb/connection"
-	"time"
+	"mitmproxy-go/storage/mongoDb/dbModels"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -94,64 +94,58 @@ func MongoFindOneWithProjection(collectionName string, filter bson.M, projection
 	return result, nil
 }
 
-// MongoFindAndUpdateWithProjection : THis function find a document and update last_validated field if found
-func MongoFindAndUpdateWithProjection(collectionName string, filter bson.M, projection bson.M, logger *logger.Logger) (bson.M, error) {
-	logger.Info("Starting MongoDB FindAndUpdateWithProjection operation")
-	logger.Debug("MongoDB FindAndUpdateWithProjection operation details - Collection: %s, Filter: %+v, Projection: %+v", collectionName, filter, projection)
+// MongoFindOneAndUpdateGenericWithOptions : Most flexible generic function for atomic find and update operations
+func MongoFindOneAndUpdateGenericWithOptions(collectionName string, filter bson.M, update interface{}, opts *dbModels.MongoFindOneAndUpdateGenericOptions, logger *logger.Logger) (bson.M, error) {
+	logger.Info("Starting MongoDB Generic FindOneAndUpdate operation")
+	logger.Debug("MongoDB Generic FindOneAndUpdate operation details - Db Name: %s, Collection: %s, Filter: %+v, Update: %+v", envConfig.RetrieveMongoDbConfig().MongoDbName, collectionName, filter, update)
 
 	// Access the collection
 	collection := connection.Client.Database(envConfig.RetrieveMongoDbConfig().MongoDbName).Collection(collectionName)
-	logger.Debug("Database connection established - Database: %s", envConfig.RetrieveMongoDbConfig().MongoDbName)
 
-	// First, try to find the document with projection to check if it exists
+	// Configure FindOneAndUpdate options
+	mongoOpts := options.FindOneAndUpdate()
+
+	// Set projection if provided
+	if opts.Projection != nil {
+		mongoOpts.SetProjection(opts.Projection)
+		logger.Debug("Projection applied: %+v", opts.Projection)
+	}
+
+	// Set array filters if provided
+	if opts.ArrayFilters != nil && len(opts.ArrayFilters) > 0 {
+		mongoOpts.SetArrayFilters(options.ArrayFilters{Filters: opts.ArrayFilters})
+		logger.Debug("Array filters applied: %+v", opts.ArrayFilters)
+	}
+
+	// Set return document option (default to Before for backward compatibility)
+	returnDoc := options.Before
+	if opts.ReturnDocument != nil {
+		returnDoc = *opts.ReturnDocument
+	}
+	mongoOpts.SetReturnDocument(returnDoc)
+
+	// Set upsert option if provided
+	if opts.Upsert != nil {
+		mongoOpts.SetUpsert(*opts.Upsert)
+		logger.Debug("Upsert option set to: %v", *opts.Upsert)
+	}
+
+	// Use alternative update filter if provided, otherwise use the same filter
+	updateFilter := filter
+	if opts.UpdateFilter != nil {
+		updateFilter = *opts.UpdateFilter
+		logger.Debug("Using alternative update filter: %+v", updateFilter)
+	}
+
+	logger.Debug("Executing atomic FindOneAndUpdate operation")
+
 	var result bson.M
-	opts := options.FindOne().SetProjection(projection)
-	logger.Debug("FindOne options prepared with projection. Executing the findOne query with projection")
-
-	err := collection.FindOne(context.Background(), filter, opts).Decode(&result)
+	err := collection.FindOneAndUpdate(context.Background(), updateFilter, update, mongoOpts).Decode(&result)
 	if err != nil {
-		logger.Error("MongoDB FindAndUpdateWithProjection - Find operation failed - Error: %s", err)
+		logger.Error("MongoDB Generic FindOneAndUpdate operation failed - Error: %s", err)
 		return result, err
 	}
 
-	logger.Info("Document found, proceeding to update last_validated field")
-
-	// Extract user and session keys from the filter for array filters
-	userKey := filter["users"].(bson.M)["$elemMatch"].(bson.M)["uuid_key"]
-	sessionKey := filter["users"].(bson.M)["$elemMatch"].(bson.M)["sessions"].(bson.M)["$elemMatch"].(bson.M)["session_key"]
-
-	// Create update filter without the nested array matching
-	updateFilter := bson.M{
-		"group_id": filter["group_id"],
-		"key":      filter["key"],
-	}
-
-	// Update the last_validated field using array filters (Unix timestamp format)
-	update := bson.M{
-		"$set": bson.M{
-			"users.$[user].sessions.$[session].last_validated": time.Now().Unix(),
-		},
-	}
-
-	arrayFilters := options.ArrayFilters{
-		Filters: []interface{}{
-			bson.M{"user.uuid_key": userKey},
-			bson.M{"session.session_key": sessionKey},
-		},
-	}
-
-	updateOpts := options.Update().SetArrayFilters(arrayFilters)
-	logger.Debug("Updating last_validated timestamp with array filters")
-
-	_, updateErr := collection.UpdateOne(context.Background(), updateFilter, update, updateOpts)
-	if updateErr != nil {
-		logger.Error("MongoDB FindAndUpdateWithProjection - Update operation failed - Error: %s", updateErr)
-		// Don't return error here, as we found the document successfully
-		logger.Info("Session found but last_validated update failed - returning found document")
-	} else {
-		logger.Debug("Successfully updated last_validated timestamp")
-	}
-
-	logger.Info("MongoDB FindAndUpdateWithProjection operation completed successfully")
+	logger.Info("MongoDB Generic FindOneAndUpdate operation completed successfully")
 	return result, nil
 }

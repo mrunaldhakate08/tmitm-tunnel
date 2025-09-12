@@ -82,3 +82,14 @@ func DeleteKeyFromRedisDb(key string) bool {
 		return true
 	}
 }
+
+func GetMultipleKeyValues(keys []string, logger *logger.Logger) (values []interface{}) {
+	logger.Info("Fetching multiple keys at once from Redis")
+	values, err := redisConnection.Client.MGet(context.Background(), keys...).Result()
+	if err != nil {
+		logger.Error("Failed to fetch keys values")
+		return values
+	}
+	logger.Info("Multiple values fetch successfully.")
+	return values
+}
