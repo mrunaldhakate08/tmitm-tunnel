@@ -1,6 +1,7 @@
 package server_log_recorder
 
 import (
+	"agent-mitmproxy-go/storage/localStorage"
 	"encoding/json"
 	"log"
 	"os"
@@ -33,6 +34,7 @@ type LogMessage struct {
 	Application string      `json:"application,omitempty"`
 	Uuid        string      `json:"uuid,omitempty"`
 	Rcuid       string      `json:"rcuid,omitempty"`
+	IP          string      `json:"ip,omitempty"`
 	FilePath    string      `json:"file-path,omitempty"`
 	PackageName string      `json:"package-name,omitempty"`
 	FuncName    string      `json:"function-name,omitempty"`
@@ -143,6 +145,7 @@ func WriteDebugLog(application, uuid, rcuid, filepath, packageName, functionName
 		Application: application,
 		Uuid:        uuid,
 		Rcuid:       rcuid,
+		IP:          localStorage.DeviceIp(),
 		PackageName: packageName,
 		FuncName:    functionName,
 		Parameters:  parameters,

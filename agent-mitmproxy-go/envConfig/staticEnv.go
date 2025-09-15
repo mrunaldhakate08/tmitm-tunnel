@@ -4,8 +4,11 @@ var staticEnv *StaticEnv
 
 var (
 	GoogleAppKey                         = ""
+	ValgenesisAppKey                     = ""
+	WrikeAppKey                          = ""
+	OdooAppKey                           = ""
 	FeatureNameKeyCasb                   = ""
-	GoogleAccessTokenKey                 = ""
+	AccessTokenKey                       = ""
 	ServerOperationsId                   = ""
 	ServerOperationName                  = ""
 	InvalidTokenUuid                     = ""
@@ -16,8 +19,11 @@ var (
 
 type StaticEnv struct {
 	GoogleAppKey                         string `mapstructure:"googleAppKey"`
+	ValgenesisAppKey                     string `mapstructure:"valgenesisAppKey"`
+	WrikeAppKey                          string `mapstructure:"wrikeAppKey"`
+	OdooAppKey                           string `mapstructure:"odooAppKey"`
 	FeatureNameKeyCasb                   string `mapstructure:"featureNameKeyCasb"`
-	GoogleAccessTokenKey                 string `mapstructure:"googleAccessTokenKey"`
+	AccessTokenKey                       string `mapstructure:"accessTokenKey"`
 	ServerOperationsId                   string `mapstructure:"serverOperationsId"`
 	ServerOperationName                  string `mapstructure:"serverOperationName"`
 	InvalidTokenUuid                     string `mapstructure:"invalidTokenUuid"`
@@ -35,8 +41,11 @@ func init() {
 	// Initialize the global staticEnv with ldflags values
 	staticEnv = &StaticEnv{
 		GoogleAppKey:                         GoogleAppKey,
+		ValgenesisAppKey:                     ValgenesisAppKey,
+		WrikeAppKey:                          WrikeAppKey,
+		OdooAppKey:                           OdooAppKey,
 		FeatureNameKeyCasb:                   FeatureNameKeyCasb,
-		GoogleAccessTokenKey:                 GoogleAccessTokenKey,
+		AccessTokenKey:                       AccessTokenKey,
 		ServerOperationsId:                   ServerOperationsId,
 		ServerOperationName:                  ServerOperationName,
 		InvalidTokenUuid:                     InvalidTokenUuid,
