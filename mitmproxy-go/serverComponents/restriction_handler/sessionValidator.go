@@ -155,7 +155,6 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 	if err != nil {
 		logger.Error("Failed to set value for the key in Redis - Error: %s", err)
 	}
-	logger.Debug("Session Data is validated cached in redis successfully.")
 	logger.Info("Session Validation flow completed")
 	return true
 }
