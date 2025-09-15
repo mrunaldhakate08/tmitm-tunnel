@@ -1,7 +1,7 @@
 package restrictionHandler
 
 import (
-	"fmt"
+	"mitmproxy-go/dto/restrictionHandler"
 	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -27,11 +27,17 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 
 	if !isDebugSession {
 		logger.Debug("Validating CASB session")
-		isSessionActive, gatToken := getGATTokenAndSessionDetails(parsedJwtToken.CasbApplication, parsedJwtToken.GroupId, parsedJwtToken.TenantId,
-			parsedJwtToken.SessionKey, parsedJwtToken.UserKey, logger)
-		logger.Debug("Data found from Redis; isSessionActive :%t, gatToken: %s", isSessionActive, gatToken)
+		gatAndSessionHelper := restrictionHandlerDto.GetGATTokenAndSessionDetailsParams{
+			CasbApp:    parsedJwtToken.CasbApplication,
+			GroupId:    parsedJwtToken.GroupId,
+			TenantId:   parsedJwtToken.TenantId,
+			SessionKey: parsedJwtToken.SessionKey,
+			UserKey:    parsedJwtToken.UserKey,
+		}
+		sessionData := getGATTokenAndSessionDetails(gatAndSessionHelper, logger)
+		logger.Debug("Data found from Redis; isSessionActive :%t, gatToken: %s", sessionData.SessionAvailable, sessionData.GatToken)
 		sessionValidity := true
-		if !isSessionActive {
+		if !sessionData.SessionAvailable {
 			logger.Debug("Session not found in Redis, getting it from MongoDb")
 			sessionValidity = validateCasbSession(parsedJwtToken, logger)
 		}
@@ -59,7 +65,7 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 			return false, &restrictionStructures.RestrictionTemplate{RestrictionTemplateFile: restrictionStructures.UnAuthorizedRestrictionCasbTemplate, RestrictionContext: errContextMap}
 		}
 		logger.Debug("Getting GAT token for non-debug session")
-		err := token.GetGATToken(logger, gatToken)
+		err := token.GetGATToken(logger, sessionData.GatToken)
 		logger.Debug("Checking CASB Access for App: %s and CASB App: %s", appName, casbApp)
 		if err != nil {
 			logger.Error("Failed to get GAT token - Error: %s", err)
@@ -79,18 +85,22 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 	return getApplicationRestrictionAccess(flow, parsedJwtToken, appName, flowType, casbApp, uuid, rcuid)
 }
 
-func getGATTokenAndSessionDetails(casbApp, groupId, tenantId, sessionKey, userKey string, logger *logger.Logger) (bool, string) {
+func getGATTokenAndSessionDetails(gatAndSessionHelper restrictionHandlerDto.GetGATTokenAndSessionDetailsParams, logger *logger.Logger) (sessionData restrictionHandlerDto.SessionData) {
 	logger.Info("Initiated flow to fetch gat and session data from Redis")
-	gatTokenKey := fmt.Sprintf("%s:%s:%s", tenantId, casbApp, groupId)
-	sessionValidityKey := fmt.Sprintf("%s:%s:%s:%s:%s", tenantId, casbApp, groupId, userKey, sessionKey)
+	gatTokenKey := strings.Join([]string{gatAndSessionHelper.TenantId, gatAndSessionHelper.CasbApp, gatAndSessionHelper.GroupId}, ":")
+	sessionValidityKey := strings.Join([]string{gatAndSessionHelper.TenantId, gatAndSessionHelper.CasbApp, gatAndSessionHelper.GroupId,
+		gatAndSessionHelper.UserKey, gatAndSessionHelper.SessionKey}, ":")
 	logger.Debug("GAT token key: %s; session validation key : %s", gatTokenKey, sessionValidityKey)
 	redisKeysValue := redisoperations.GetMultipleKeyValues([]string{sessionValidityKey, gatTokenKey}, logger)
-	sessionAvailable := redisKeysValue[0] != nil
-	gatToken := ""
-	if redisKeysValue[1] != nil {
-		gatToken = redisKeysValue[1].(string)
+	if len(redisKeysValue) > 0 && redisKeysValue[0] != nil {
+		sessionData.SessionAvailable = redisKeysValue[0] != nil
+	}
+	if len(redisKeysValue) > 1 {
+		if token, ok := redisKeysValue[1].(string); ok {
+			sessionData.GatToken = token
+		}
 	}
 	logger.Debug("Values Received from redis : %v", redisKeysValue)
 	logger.Info("Flow completed for fetching data from redis")
-	return sessionAvailable, gatToken
+	return sessionData
 }

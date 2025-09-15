@@ -54,7 +54,7 @@ func RetriveValueForTheKey(key string, logger *logger.Logger) string {
 	return value
 }
 
-func SetValueForTheKey(key string, value string, logger *logger.Logger) (bool, error) {
+func SetValueForTheKey(key string, value interface{}, logger *logger.Logger) (bool, error) {
 	logger.Info("Setting value for the key")
 	logger.Debug("Key: %s, Value: %s", key, value)
 	err := redisConnection.Client.Set(context.Background(), key, value, slidingTTL).Err()
