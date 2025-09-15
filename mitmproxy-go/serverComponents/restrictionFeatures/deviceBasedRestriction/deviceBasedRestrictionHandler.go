@@ -17,7 +17,7 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 
 	// if Ip Whitelisting is enabled, check if the client IP is whitelisted
 	// and MAC address is not required for verification
-	if deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow)) {
+	if deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow), logger) {
 		return true, nil
 	}
 

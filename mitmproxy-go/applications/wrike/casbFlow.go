@@ -69,8 +69,8 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	funcName := "func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string)"
-
-	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
+	logger := flow.Log
+	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid, logger)
 	if exists {
 		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
 		if err != nil {
@@ -89,7 +89,7 @@ func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 
 		}
 
-		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
+		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid, logger)
 		if update {
 			flow.Request.Body = []byte(updatedValue)
 		} else {
