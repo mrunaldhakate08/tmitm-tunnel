@@ -6,10 +6,26 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
-var DeviceIp string
+var (
+	deviceIpValue atomic.Value
+)
+
+// DeviceIp is a getter for the atomic device IP value
+func DeviceIp() string {
+	if ip := deviceIpValue.Load(); ip != nil {
+		return ip.(string)
+	}
+	return ""
+}
+
+// setDeviceIp atomically updates the device IP
+func setDeviceIp(ip string) {
+	deviceIpValue.Store(ip)
+}
 
 // GetPublicIP returns the public IP address by querying an external service
 func GetPublicIP() (string, error) {
@@ -20,9 +36,7 @@ func GetPublicIP() (string, error) {
 
 	// Try multiple services in case one is down
 	services := []string{
-		"https://api.ipify.org",
-		"https://ifconfig.me/ip",
-		"https://icanhazip.com",
+		"https://proxy.miniorange.com/agent/get-clientip",
 	}
 
 	for _, service := range services {
@@ -81,13 +95,14 @@ func detectNetworkChange() {
 
 	ticker := time.NewTicker(5 * time.Second)
 	go func() {
+		defer ticker.Stop()
 		for range ticker.C {
 			currentInterface := getCurrentInterface()
 			if currentInterface != lastInterface {
 				// Network changed, update IP
 				newIP, err := GetPublicIP()
 				if err == nil {
-					DeviceIp = newIP
+					setDeviceIp(newIP)
 				} else {
 					fmt.Println("Failed to update IP:", err)
 				}
@@ -99,12 +114,13 @@ func detectNetworkChange() {
 
 // Fallback function for periodic IP updates (much less frequent)
 func startPeriodicIPUpdate() {
-	ticker := time.NewTicker(10 * time.Minute) // Only every 10 minutes as fallback
+	ticker := time.NewTicker(5 * time.Minute) // Only every 5 minutes as fallback
 	go func() {
+		defer ticker.Stop()
 		for range ticker.C {
 			newIP, err := GetPublicIP()
-			if err == nil && newIP != DeviceIp {
-				DeviceIp = newIP
+			if err == nil && newIP != DeviceIp() {
+				setDeviceIp(newIP)
 			}
 		}
 	}()

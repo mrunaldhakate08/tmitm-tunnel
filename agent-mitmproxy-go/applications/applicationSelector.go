@@ -4,6 +4,9 @@ import (
 	"agent-mitmproxy-go/applications/commonApplicationUtiltiy/applicationDomainSelectorUtility"
 	deafult_application "agent-mitmproxy-go/applications/default_application"
 	"agent-mitmproxy-go/applications/google"
+	"agent-mitmproxy-go/applications/odoo"
+	"agent-mitmproxy-go/applications/valgenesis"
+	"agent-mitmproxy-go/applications/wrike"
 
 	"agent-mitmproxy-go/envConfig"
 	"agent-mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
@@ -16,6 +19,18 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey:
+		{
+			valgenesis.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().WrikeAppKey:
+		{
+			wrike.RequestModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().OdooAppKey:
+		{
+			odoo.RequestModifier(flow)
 		}
 	default:
 		{
@@ -32,6 +47,18 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().ValgenesisAppKey:
+		{
+			valgenesis.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().WrikeAppKey:
+		{
+			wrike.ResponseModifier(flow)
+		}
+	case envConfig.RetrieveStaticEnvConfig().OdooAppKey:
+		{
+			odoo.ResponseModifier(flow)
 		}
 	default:
 		{

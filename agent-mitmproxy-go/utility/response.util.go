@@ -5,7 +5,6 @@ import (
 	"agent-mitmproxy-go/serviceModels"
 	"bytes"
 	"compress/gzip"
-	"fmt"
 	"io"
 	"strconv"
 	"strings"
@@ -108,7 +107,6 @@ func GetApplicationNonce(flow *proxy.Flow, casbApp string, uuid string, rcuid st
 				strings.HasPrefix(url.Path, "/:w:/") ||
 				strings.HasPrefix(url.Path, "/:x:/")) {
 			nonce = flow.Response.Header.Get("Request-Id")
-			fmt.Println("nonce", nonce)
 		} else if inOffice365HostsExtractionList(url.Host) {
 			nonce = extractNonceFromCSP(flow, uuid, rcuid)
 		}

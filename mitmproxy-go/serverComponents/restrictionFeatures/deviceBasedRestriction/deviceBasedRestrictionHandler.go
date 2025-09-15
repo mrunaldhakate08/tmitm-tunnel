@@ -15,13 +15,19 @@ func DeviceVerificationHandler(flow *proxy.Flow, parsedJwtToken *jwtOperations.P
 
 	deviceRestrictionData := parsedJwtToken.DeviceRestrictionData
 
+	// if Ip Whitelisting is enabled, check if the client IP is whitelisted
+	// and MAC address is not required for verification
+	if deviceRestrictionData.NetworkWhitelisting && outOfNetworkMacValidation(deviceRestrictionData, utility.GetClientIp(flow)) {
+		return true, nil
+	}
+
 	macAddressEncrypted := flow.Request.Header.Get("Macaddress")
 	logger.Debug("Encrypted MAC address in request header - EncryptedMAC: %s", macAddressEncrypted)
 	macAddress, err := cipher_suite.DecryptXOR(macAddressEncrypted, envConfig.RetrieveAuthConfig().DeviceRestrictionEncryptionKey, logger)
 	if err != nil {
 		logger.Error("Failed to decrypt MAC address - EncryptedMAC: %s, Error: %v", macAddressEncrypted, err)
 		return false, &restrictionStructures.RestrictionTemplate{
-			RestrictionTemplateFile: restrictionStructures.DeviceRestrictionUnverifiedDeviceCasbTemplate,
+			RestrictionTemplateFile: restrictionStructures.DeviceRestrictionAgentNotFoundCasbTemplate,
 			RestrictionContext:      nil,
 			BodyInjection:           nil,
 			IsBodyInjection:         false,

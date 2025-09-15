@@ -66,6 +66,7 @@ var applicationSelectionDomainBasedKeys = map[string]string{
 	"powerpoint.cloud.microsoft":               "powerpoint",
 	"onenote.cloud.microsoft":                  "onenote",
 	"teams.cloud.microsoft":                    "teams",
+	"outlook.live.com": 						"outlook",
 }
 
 var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regexp2.Regexp]string{
