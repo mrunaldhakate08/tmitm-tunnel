@@ -129,7 +129,6 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 		return false
 	} else if data == nil {
 		logger.Info("Session not found in MongoDB")
-		logger.Debug("Session not found in MongoDB")
 		return false
 	}
 

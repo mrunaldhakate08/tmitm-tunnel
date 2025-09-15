@@ -8,11 +8,8 @@ import (
 	"mitmproxy-go/storage/mongoDb/dbModels"
 
 	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
-
-var CustomerCollection mongo.Collection
 
 // MongoFindOne : This is a general function in which you can pass the collection name and filter value(the fields on which you want to check) and make mongo find one query. It will return data in bson.M format so you have to typecast the returned data.
 func MongoFindOne(collection string, filter bson.M, logger *logger.Logger) bson.M {

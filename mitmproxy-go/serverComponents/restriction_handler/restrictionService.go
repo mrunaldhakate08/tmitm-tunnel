@@ -47,10 +47,10 @@ func RestrictionServiceCASB(flow *proxy.Flow, parsedJwtToken *jwtOperations.Prox
 				logger.Debug("Preparing audit for unauthorized session - AppName: %s", appName)
 				go grpcService.PrepareAudit(parsedJwtToken, &grpcService.AuditingContext{
 					Status:      restrictionStructures.GetAuditingStatus("SESSION"),
-					Details:     "",
+					Details:     "Invalid Session found",
 					IP:          utility.GetClientIp(flow),
 					Path:        flow.Request.URL.Path,
-					PolicyId:    "",
+					PolicyId:    parsedJwtToken.PolicyId,
 					AppAccessed: appName,
 					CasbApp:     casbApp,
 				}, logger)
