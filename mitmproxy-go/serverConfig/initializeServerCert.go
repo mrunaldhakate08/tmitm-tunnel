@@ -1,30 +1,29 @@
 package serverConfig
 
 import (
-	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/cert"
 	"os"
 )
 
 func LoadCertificateConfig(config *Config) *cert.CertStore {
-	funcName := "func LoadCertificateConfig(config *Config) *cert.CA"
+	logger.Info("Starting certificate configuration loading")
+	logger.Debug("Certificate config loading details - CertPathConfigured: %t", config.CertPath != "")
+
 	l, err := cert.NewPathLoader(config.CertPath)
 	if err != nil {
-		server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/initializeServerCert.go", packageName, funcName, map[string]interface{}{
-			"CertPath": config.CertPath,
-		}, err.Error(), "Error occurred in loading the path of given certificate authority.")
+		logger.Error("Failed to create certificate path loader - Error: %s", err)
 		os.Exit(1)
 	}
+	logger.Debug("Certificate path loader created successfully. Creating new certificate store")
+
 	ca, err := cert.NewCertStore(l)
 	if err != nil {
-		server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/initializeServerCert.go", packageName, funcName, map[string]interface{}{
-			"CertPath": config.CertPath,
-		}, err.Error(), "Error occurred in parsing the certificate authority.")
+		logger.Error("Failed to create certificate store - Error: %s", err)
 		os.Exit(1)
 	}
 
-	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/initializeServerCert.go", packageName, funcName, map[string]interface{}{}, "Certificate Authority loaded on mitm server successfuly.")
+	logger.Info("Certificate Authority loaded successfully on MITM server")
 
 	return ca
 }

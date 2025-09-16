@@ -1,6 +1,9 @@
 package restrictionStructures
 
-import "mitmproxy-go/utility"
+import (
+	"mitmproxy-go/loggerComponents/logger"
+	"mitmproxy-go/utility"
+)
 
 type RestrictionTemplate struct {
 	RestrictionTemplateFile string
@@ -40,6 +43,7 @@ var DeviceRestrictionUnverifiedDeviceCasbTemplate = utility.GetWorkingDirectory(
 var DeviceRestrictionAgentNotFoundCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/device-verification-agent-not-found-template.html"
 
 func GetAuditingStatus(key string) string {
+	logger.Debug("Getting auditing status for key: %s", key)
 	switch key {
 	case "IP":
 		return IPBasedAccessRestriction

@@ -2,12 +2,15 @@ package customizedCasbRestriction
 
 import (
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
-	"mitmproxy-go/serverComponents/jwt_operations"
+	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
 	"mitmproxy-go/serverComponents/restrictionFeatures/office365CustomFeature"
 	"mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 )
 
 func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jwtOperations.ProxyToken, appName string, uuid string, rcuid string) (*restrictionStructures.CasbAppAccess, *restrictionStructures.RestrictionAuditContext) {
+	logger := flow.Log
+	logger.Info("Starting Office365 request restriction controller, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Office365 request restriction controller details - AppName: %s", appName)
 	resultRestriction := &restrictionStructures.CasbAppAccess{Access: true, AppFound: false}
 	var auditData *restrictionStructures.RestrictionAuditContext
 
@@ -62,6 +65,8 @@ func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jw
 			}
 		}
 	}
+	logger.Info("Customized Office365 request restriction controller completed, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Customized Office365 request restriction controller details - AppName: %s, Access: %t, AuditData: %+v", appName, resultRestriction.Access, auditData)
 	return resultRestriction, auditData
 }
 

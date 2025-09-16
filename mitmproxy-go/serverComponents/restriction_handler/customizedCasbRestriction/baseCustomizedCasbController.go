@@ -10,6 +10,9 @@ import (
 )
 
 func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.ProxyToken, appName string, flowType string, casbApp string, uuid string, rcuid string) *restrictionStructures.CasbAppAccess {
+	logger := flow.Log
+	logger.Info("Starting Casb restriction controller, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Casb restriction controller details - AppName: %s, FlowType: %s, CasbApp: %s", appName, flowType, casbApp)
 	var auditContext *restrictionStructures.RestrictionAuditContext
 	var casbAccess *restrictionStructures.CasbAppAccess
 	switch casbApp {
@@ -45,6 +48,7 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 
 	if casbAccess != nil && !casbAccess.Access && parsedToken.Auditing {
 		if parsedToken.Auditing && auditContext != nil && appName != "public" && !strings.Contains(flow.Request.URL.Path, "favicon.ico") {
+			logger.Debug("Preparing audit for customized Casb restriction")
 			go grpcService.PrepareAudit(parsedToken, &grpcService.AuditingContext{
 				Status:      auditContext.RestrictionType,
 				Details:     auditContext.Details,
@@ -54,8 +58,10 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 				CasbApp:     casbApp,
 				PolicyId:    "",
 				Policy:      nil,
-			})
+			}, logger)
 		}
 	}
+	logger.Info("Customized Casb restriction controller completed, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Customized Casb restriction controller details - CasbApp: %s, Access: %+v", casbApp, casbAccess)
 	return casbAccess
 }

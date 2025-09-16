@@ -16,12 +16,14 @@ import (
 	"mitmproxy-go/applications/wrike"
 	"mitmproxy-go/applications/zoho"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 )
 
 func ApplicationSelectorRequest(flow *proxy.Flow) {
-
+	logger.Info("Starting application selector for request processing, URL: %s", flow.Request.URL.String())
 	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
+	logger.Debug("Host: %s, Application type - %s", flow.Request.URL.Host, applicationType)
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
 		{
@@ -73,7 +75,9 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 		}
 	default:
 		{
+			logger.Debug("No application selected, checking for access auth header")
 			if flow.Request.Header.Get("mo-access-auth") == "" {
+				logger.Debug("No access auth header found, closing connection")
 				flow.ConnContext.ClientConn.Conn.Close()
 				flow.ConnContext.ServerConn.Conn.Close()
 			}
@@ -84,9 +88,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 }
 
 func ApplicationSelectorResponse(flow *proxy.Flow) {
+	logger.Info("Starting application selector for response processing, URL: %s", flow.Request.URL.String())
 
 	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
-
+	logger.Debug("Host: %s, Application type - %s", flow.Request.URL.Host, applicationType)
 	switch applicationType {
 	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
 		{
@@ -138,7 +143,9 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 		}
 	default:
 		{
+			logger.Debug("No application selected, checking for access auth header")
 			if flow.Request.Header.Get("mo-access-auth") == "" {
+				logger.Debug("No access auth header found, closing connection")
 				flow.ConnContext.ClientConn.Conn.Close()
 				flow.ConnContext.ServerConn.Conn.Close()
 			}
