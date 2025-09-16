@@ -141,7 +141,6 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 	default:
 		logger.Debug("Unknown CASB application - Session validation failed")
 	}
-	fmt.Println("data", data, "            err", err)
 	if err != nil {
 		logger.Error("Failed to find and update last validated key; err : %s", err.Error())
 		return false
