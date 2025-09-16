@@ -120,7 +120,13 @@ async function handleApplicationRequest(reqDetails,appname, conf){
         if(app_constants[appname].custom_rules && app_constants[appname].custom_rules[domain]){
                 custom_domain_list.push(app_constants[appname].custom_rules[domain])
         }
-    }else{
+    }else if(appname == "odoo"){
+        var cookieDomain = new URL(reqDetails.url).hostname;
+        var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, cookieDomain, app_constants[appname].mo_proxy_token_name);
+        custom_domain_list = ["*://"+cookieDomain+"*"]
+        await headerAssertionHandler(undefined, moProxyTokenCookieValue, deviceMetadata, false, appname,custom_domain_list);
+    }
+    else{
         var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, app_constants[appname].mo_proxy_cookie_domain, app_constants[appname].mo_proxy_token_name);
     }
 

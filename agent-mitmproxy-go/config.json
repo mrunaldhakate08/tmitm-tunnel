@@ -9,13 +9,15 @@
     "serverLoggerConstant": "server-log",
     "enableDebuggingMode": false,
     "bypassDatabaseSessionCheck": false,
-    "reverseProxyHost": "https://proxy.miniorange.com"
+    "reverseProxyHost": "https://proxy.miniorange.com",
+    "brandingImage": "",
+    "version": "1.0.0"
   },
   "auth": {
     "jwtSigningKey": "qwertyuiop",
     "internalApiKey": "ZTEyb0kyMjgyekI3ZHNnMTIzNGWWNzYXVh",
     "ipProApiKey": "WXvCZ0r4l",
-    "ipProApiQueryKey": "1204249",
+    "ipProApiQueryKey": "WXvHWC",
     "cookieEncryptionKey": "tvJ4ipFJqGfoDoCT",
     "deviceRestrictionEncryptionKey": "tvJ4ipFJqGfoDoCT",
     "aesEncryptionKey": "oD4qGoCTtvJFipJf",
@@ -26,8 +28,11 @@
   },
   "staticEnv": {
     "googleAppKey": "google",
+    "valgenesisAppKey": "valgenesis",
+    "wrikeAppKey": "wrike",
+    "odooAppKey": "odoo",
     "featureNameKeyCasb": "casb",
-    "googleAccessTokenKey": "MOPROXYTOKEN-GOOGLE",
+    "accessTokenKey": "MOPROXYTOKEN",
     "serverOperationsId": "server-operation",
     "serverOperationName": "mitm-server",
     "invalidTokenUuid": "invalid-token",

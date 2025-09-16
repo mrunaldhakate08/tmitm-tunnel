@@ -8,8 +8,6 @@ import (
 
 // ParseJWTToken parses a JWT token string and returns the claims.
 func ParseJWTToken(tokenString string) (*ProxyToken, error) {
-	fmt.Println("T: ", tokenString)
-	fmt.Println("AccessKeyJWT: ", AccessKeyJWT)
 	if tokenString == "" {
 		return nil, fmt.Errorf("invalid token")
 	}
@@ -20,7 +18,6 @@ func ParseJWTToken(tokenString string) (*ProxyToken, error) {
 	}
 
 	parsedToken := &ProxyToken{}
-
 	err = token.Claims([]byte(AccessKeyJWT), parsedToken)
 	if err != nil {
 		return nil, err

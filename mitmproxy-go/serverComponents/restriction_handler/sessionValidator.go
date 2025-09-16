@@ -120,6 +120,12 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 			logger.Debug("Valgenesis session validation completed - Valid: %t", data != nil)
 			return data != nil, false
 		}
+	case "wrike":
+		{
+			data, _ := mongoDbQueries.MongoFindOneWithProjection("wrikesessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			logger.Debug("Wrike session validation completed - Valid: %t", data != nil)
+			return data != nil, false
+		}
 	case "zoho":
 		{
 			data, _ := mongoDbQueries.MongoFindOneWithProjection("zohosessions", filter, bson.M{"users.sessions.$": 1}, logger)

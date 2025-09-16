@@ -1,0 +1,75 @@
+package utility
+
+import (
+	"bytes"
+	"compress/gzip"
+	"github.com/google/brotli/go/cbrotli"
+	"io"
+	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
+	"mitmproxy-go/serviceModels"
+	"strconv"
+)
+
+func DecodeResponseBody(flow *proxy.Flow, headerInfo *serviceModels.HeaderInfo) ([]byte, error) {
+	contentEncoding := headerInfo.ContentEncoding
+
+	//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "DecodeResponseBody(response *http.Response, headerInfo *model.HeaderInfo) ([]byte, error)", "Decoding and Decompressing response body to body bytes.", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), "No Error found!!!")
+
+	switch contentEncoding {
+	case "br":
+		reader := cbrotli.NewReader(bytes.NewReader(flow.Response.Body))
+		defer reader.Close()
+		responseBytes, err := io.ReadAll(reader)
+		if err != nil {
+			//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "DecodeResponseBody(response *http.Response, headerInfo *model.HeaderInfo) ([]byte, error)", "Error Occurred in brotli decompression.", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), err)
+			return nil, err
+		}
+		return responseBytes, nil
+	case "gzip", "deflate":
+		reader, err := gzip.NewReader(bytes.NewReader(flow.Response.Body))
+		if err != nil {
+			//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "DecodeResponseBody(response *http.Response, headerInfo *model.HeaderInfo) ([]byte, error)", "Error Occurred in gzip or deflate decompression.", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), err)
+			return nil, err
+		}
+		defer reader.Close()
+		responseBytes, err := io.ReadAll(reader)
+		if err != nil {
+			//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "DecodeResponseBody(response *http.Response, headerInfo *model.HeaderInfo) ([]byte, error)", "Unknown decompression type discovered.", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), err)
+		}
+		return responseBytes, nil
+	default:
+		return io.ReadAll(bytes.NewReader(flow.Response.Body))
+	}
+}
+
+func ReEncodeResponseBody(flow *proxy.Flow, responseBytes []byte, headerInfo *serviceModels.HeaderInfo) {
+	contentEncoding := headerInfo.ContentEncoding
+
+	//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "ReEncodeResponseBody(response *http.Response, responseBytes []byte, headerInfo *model.HeaderInfo)", "Encoding response body.", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), "No Error found!!!")
+
+	switch contentEncoding {
+	case "br", "gzip", "deflate":
+		encodedBytes, err := cbrotli.Encode(responseBytes, cbrotli.WriterOptions{})
+		if err != nil {
+			//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "ReEncodeResponseBody(response *http.Response, responseBytes []byte, headerInfo *model.HeaderInfo)", "Error occurred while Encoding response body", fmt.Sprintf(" Encoding Type: "+StringConvertor(contentEncoding)), err)
+			return
+		}
+		flow.Response.Header.Set("Content-Encoding", "br")
+		UpdateResponseBody(flow, encodedBytes, headerInfo.ContentLength)
+	default:
+		UpdateResponseBody(flow, responseBytes, headerInfo.ContentLength)
+	}
+}
+
+func UpdateResponseBody(flow *proxy.Flow, encodedBytes []byte, contentLength *int64) {
+	//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "UpdateResponseBody(response *http.Response, encodedBytes []byte, contentLength *int64)", "Updated response body.", "No Parameters passed!!", "No Error found!!!")
+	flow.Response.Body = encodedBytes
+	*contentLength = int64(len(encodedBytes))
+}
+
+func UpdateContentLength(flow *proxy.Flow, contentLength *int64) {
+	if *contentLength > 0 {
+		flow.Response.Header.Set("content-length", strconv.FormatInt(*contentLength, 10))
+		//LogsOutput(flow.Response.Request, "util/flow.Response.util.go", "UpdateContentLength(response *http.Response, contentLength *int64)", "Updated Content Length.", fmt.Sprintf("ContentLength : "+StringConvertor(strconv.FormatInt(*contentLength, 10))), "No Error found!!!")
+	}
+}
