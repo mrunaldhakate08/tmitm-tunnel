@@ -5,14 +5,10 @@ import (
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/storage/mongoDb/connection"
-	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
-
-var CustomerCollection mongo.Collection
 
 // MongoFindOne : This is a general function in which you can pass the collection name and filter value(the fields on which you want to check) and make mongo find one query. It will return data in bson.M format so you have to typecast the returned data.
 func MongoFindOne(collection string, filter bson.M, logger *logger.Logger) bson.M {
@@ -94,64 +90,17 @@ func MongoFindOneWithProjection(collectionName string, filter bson.M, projection
 	return result, nil
 }
 
-// MongoFindAndUpdateWithProjection : THis function find a document and update last_validated field if found
-func MongoFindAndUpdateWithProjection(collectionName string, filter bson.M, projection bson.M, logger *logger.Logger) (bson.M, error) {
-	logger.Info("Starting MongoDB FindAndUpdateWithProjection operation")
-	logger.Debug("MongoDB FindAndUpdateWithProjection operation details - Collection: %s, Filter: %+v, Projection: %+v", collectionName, filter, projection)
+// MongoFindOneAndUpdateGenericWithOptions : Most flexible generic function for atomic find and update operations
+func MongoFindOneAndUpdateGenericWithOptions(collectionName string, filter bson.M, update interface{}, opts *options.FindOneAndUpdateOptions, logger *logger.Logger) (bson.M, error) {
+	logger.Info("Starting MongoDB Generic FindOneAndUpdate operation")
+	logger.Debug("MongoDB Generic FindOneAndUpdate operation details - Db Name: %s, Collection: %s, Filter: %+v, Update: %+v", envConfig.RetrieveMongoDbConfig().MongoDbName, collectionName, filter, update)
 
 	// Access the collection
 	collection := connection.Client.Database(envConfig.RetrieveMongoDbConfig().MongoDbName).Collection(collectionName)
-	logger.Debug("Database connection established - Database: %s", envConfig.RetrieveMongoDbConfig().MongoDbName)
 
-	// First, try to find the document with projection to check if it exists
 	var result bson.M
-	opts := options.FindOne().SetProjection(projection)
-	logger.Debug("FindOne options prepared with projection. Executing the findOne query with projection")
+	err := collection.FindOneAndUpdate(context.Background(), filter, update, opts).Decode(&result)
 
-	err := collection.FindOne(context.Background(), filter, opts).Decode(&result)
-	if err != nil {
-		logger.Error("MongoDB FindAndUpdateWithProjection - Find operation failed - Error: %s", err)
-		return result, err
-	}
-
-	logger.Info("Document found, proceeding to update last_validated field")
-
-	// Extract user and session keys from the filter for array filters
-	userKey := filter["users"].(bson.M)["$elemMatch"].(bson.M)["uuid_key"]
-	sessionKey := filter["users"].(bson.M)["$elemMatch"].(bson.M)["sessions"].(bson.M)["$elemMatch"].(bson.M)["session_key"]
-
-	// Create update filter without the nested array matching
-	updateFilter := bson.M{
-		"group_id": filter["group_id"],
-		"key":      filter["key"],
-	}
-
-	// Update the last_validated field using array filters (Unix timestamp format)
-	update := bson.M{
-		"$set": bson.M{
-			"users.$[user].sessions.$[session].last_validated": time.Now().Unix(),
-		},
-	}
-
-	arrayFilters := options.ArrayFilters{
-		Filters: []interface{}{
-			bson.M{"user.uuid_key": userKey},
-			bson.M{"session.session_key": sessionKey},
-		},
-	}
-
-	updateOpts := options.Update().SetArrayFilters(arrayFilters)
-	logger.Debug("Updating last_validated timestamp with array filters")
-
-	_, updateErr := collection.UpdateOne(context.Background(), updateFilter, update, updateOpts)
-	if updateErr != nil {
-		logger.Error("MongoDB FindAndUpdateWithProjection - Update operation failed - Error: %s", updateErr)
-		// Don't return error here, as we found the document successfully
-		logger.Info("Session found but last_validated update failed - returning found document")
-	} else {
-		logger.Debug("Successfully updated last_validated timestamp")
-	}
-
-	logger.Info("MongoDB FindAndUpdateWithProjection operation completed successfully")
-	return result, nil
+	logger.Info("MongoDB Generic FindOneAndUpdate operation completed successfully")
+	return result, err
 }
