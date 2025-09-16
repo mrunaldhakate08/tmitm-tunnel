@@ -1,3 +1,5 @@
+ let pacScript = null;
+
 //enable scap proxy
 function enableScapProxy(app_name = null) {
   return new Promise((resolve) => {
@@ -38,8 +40,10 @@ function disableScapProxy(app_name) {
 
 async function getAppBasedPacScript(appname) {
   return new Promise((resolve) => {
-    var pacScript = FindProxyForURL.toString();
+    if(!pacScript){
+    pacScript = FindProxyForURL.toString();
     pacScript = pacScript.replace("CASB_PROXY_ENDPOINT", "scap."+app_constants.mo_domain);
+    }
 
     var wildcardDomains = "";
 
