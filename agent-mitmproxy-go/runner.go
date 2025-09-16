@@ -31,7 +31,7 @@ type ServerConfig struct {
 	BypassDatabaseSessionCheck bool   `json:"bypassDatabaseSessionCheck"`
 	ReverseProxyHost           string `json:"reverseProxyHost"`
 	BrandingImage              string `json:"brandingImage"`
-	Version                    string `json:"version"`                   
+	Version                    string `json:"version"`
 }
 
 type AuthConfig struct {
@@ -49,6 +49,7 @@ type AuthConfig struct {
 }
 
 type StaticEnv struct {
+	Office365AppKey                      string `json:"office365AppKey"`
 	GoogleAppKey                         string `json:"googleAppKey"`
 	ValgenesisAppKey                     string `json:"valgenesisAppKey"`
 	WrikeAppKey                          string `json:"wrikeAppKey"`
@@ -191,7 +192,6 @@ func generateLdflags(config *Config) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.BrandingImage=%s'", config.Server.BrandingImage))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.Version=%s'", config.Server.Version))
 
-
 	// Authentication Configuration
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.JwtSigningKey=%s'", config.Auth.JwtSigningKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.InternalApiKey=%s'", config.Auth.InternalApiKey))
@@ -209,6 +209,7 @@ func generateLdflags(config *Config) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.CertificateAuthorityPath=%s'", config.Cert.CaFolderPath))
 
 	// Static Environment Configuration
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.Office365AppKey=%s'", config.StaticEnv.Office365AppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.GoogleAppKey=%s'", config.StaticEnv.GoogleAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ValgenesisAppKey=%s'", config.StaticEnv.ValgenesisAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.WrikeAppKey=%s'", config.StaticEnv.WrikeAppKey))

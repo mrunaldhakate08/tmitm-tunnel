@@ -49,6 +49,7 @@ type BuildAuthConfig struct {
 }
 
 type BuildStaticEnv struct {
+	Office365AppKey                      string `json:"office365AppKey"`
 	GoogleAppKey                         string `json:"googleAppKey"`
 	ValgenesisAppKey                     string `json:"valgenesisAppKey"`
 	WrikeAppKey                          string `json:"wrikeAppKey"`
@@ -202,6 +203,7 @@ func generateBuildLdflags(config *BuildConfig) string {
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.CertificateAuthorityPath=%s'", config.Cert.CaFolderPath))
 
 	// Static Environment Configuration
+	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.Office365AppKey=%s'", config.StaticEnv.Office365AppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.GoogleAppKey=%s'", config.StaticEnv.GoogleAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.ValgenesisAppKey=%s'", config.StaticEnv.ValgenesisAppKey))
 	flags = append(flags, fmt.Sprintf("-X 'agent-mitmproxy-go/envConfig.WrikeAppKey=%s'", config.StaticEnv.WrikeAppKey))
