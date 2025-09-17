@@ -1,7 +1,6 @@
 package restrictionHandler
 
 import (
-	"fmt"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -135,9 +134,8 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 		}
 	case "wrike":
 		{
-			data, _ := mongoDbQueries.MongoFindOneWithProjection("wrikesessions", filter, bson.M{"users.sessions.$": 1}, logger)
+			data, err = mongoDbQueries.MongoFindOneAndUpdateGenericWithOptions("wrikesessions",  filter, update, opts, logger)
 			logger.Debug("Wrike session validation completed - Valid: %t", data != nil)
-			return data != nil, false
 		}
 	case "zoho":
 		{
