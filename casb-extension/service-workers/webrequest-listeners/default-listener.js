@@ -120,7 +120,13 @@ async function handleApplicationRequest(reqDetails,appname, conf){
         if(app_constants[appname].custom_rules && app_constants[appname].custom_rules[domain]){
                 custom_domain_list.push(app_constants[appname].custom_rules[domain])
         }
-    }else{
+    }else if(appname == "odoo"){
+        var cookieDomain = new URL(reqDetails.url).hostname;
+        var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, cookieDomain, app_constants[appname].mo_proxy_token_name);
+        custom_domain_list = ["*://"+cookieDomain+"*"]
+        await headerAssertionHandler(undefined, moProxyTokenCookieValue, deviceMetadata, false, appname,custom_domain_list);
+    }
+    else{
         var moProxyTokenCookieValue = await getMoProxyCookieValue(storeTabId?.id, app_constants[appname].mo_proxy_cookie_domain, app_constants[appname].mo_proxy_token_name);
     }
 
@@ -145,7 +151,7 @@ async function handleApplicationRequest(reqDetails,appname, conf){
         return;
     }
 
-    if (appSessionCookieStatus == false && reqDetails?.url?.includes(app_constants[appname].app_login_endpoint) && reqDetails?.initiator?.includes('.miniorange.com')) {
+    if (appSessionCookieStatus == false && reqDetails?.url?.includes(app_constants[appname].app_login_endpoint) && reqDetails?.initiator?.includes('.' + app_constants.mo_domain)) {
         await enableScapProxy(appname);
         return;
     }
@@ -155,7 +161,7 @@ async function handleApplicationRequest(reqDetails,appname, conf){
         for (const app_cookie_details of app_constants[appname].app_session_cookies) {
             await removeAllCookies(storeTabId.id,app_cookie_details.domain);
         }
-        await removeSpecificCookie(storeTabId.id, app_constants[appname].mo_proxy_token_name, "miniorange.com");
+        await removeSpecificCookie(storeTabId.id, app_constants[appname].mo_proxy_token_name, app_constants.mo_domain);
         await removeSpecificCookie(storeTabId.id, app_constants[appname].mo_proxy_token_name, app_constants[appname].mo_proxy_cookie_domain);
         return;
     }
@@ -174,6 +180,6 @@ async function handleApplicationRequest(reqDetails,appname, conf){
             return;
         }
     }
-    
+
     await enableScapProxy(appname);
 }

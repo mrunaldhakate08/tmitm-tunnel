@@ -32,7 +32,7 @@ type AuthToken struct {
 
 func (authToken *AuthToken) GetTokenValue(cookieName string, authTokenHeaderName string) string {
 	var tokenValue string
-	cookieMap := utility.ParseCookieString(authToken.Flow.Request.Header.Get("Cookie"))
+	cookieMap := utility.ParseCookieString(authToken.Flow.Request.Header.Get("cookie"))
 
 	if tokenString, exists := cookieMap[cookieName]; exists {
 		tokenValue = tokenString
@@ -54,10 +54,10 @@ func (authToken *AuthToken) GetGATToken(uuid, rcuid string) error {
 	var err error
 	var gatToken string
 
-	if GetSession(authToken.SessionKey) != nil {
-		gatToken = GetSession(authToken.SessionKey).Data.Gat
+	if GetSession(authToken.ParsedToken.GroupId) != nil {
+		gatToken = GetSession(authToken.ParsedToken.GroupId).Data.Gat
 	} else {
-		gatToken, err = getGATFromDB(authToken.ParsedToken, authToken.SessionKey)
+		gatToken, err = getGATFromDB(authToken.ParsedToken, authToken.ParsedToken.GroupId)
 		if err != nil {
 			go server_log_recorder.WriteErrorLog(authToken.ParsedToken.CasbApplication,
 				uuid, rcuid,
@@ -102,7 +102,7 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, sessionKey string) (string
 		return "", errors.Errorf("GAT token not found for group: %s", jwtToken.GroupId)
 	}
 
-	SetSession(sessionKey, UserSessionData{
+	SetSession(jwtToken.GroupId, UserSessionData{
 		Gat:       accessDetails.Gat,
 		IsSession: accessDetails.Status,
 	})
