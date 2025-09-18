@@ -25,7 +25,7 @@ var (
 
 // InitSessionManager starts the session cleanup and update routine
 func InitSessionManager() {
-	ticker := time.NewTicker(1 * time.Second)
+	ticker := time.NewTicker(15 * time.Second)
 	go func() {
 		for range ticker.C {
 			updateSessions()
@@ -35,34 +35,79 @@ func InitSessionManager() {
 
 // updateSessions updates session data and removes expired sessions
 func updateSessions() {
-	sessionMutex.Lock()
-	defer sessionMutex.Unlock()
+	// First collect the sessions to process outside the lock
+	var sessionsToUpdate []struct {
+		key     string
+		details *TokenRetrievalObject
+	}
+	var keysToDelete []string
 
+	// Critical section - only for collecting data, minimize lock time
+	sessionMutex.RLock()
 	currentTime := time.Now()
 	for key, session := range sessionStore {
-		// Remove sessions that haven't been accessed in the last hour
 		if currentTime.Sub(session.LastAccessed) > time.Hour {
-			delete(sessionStore, key)
+			keysToDelete = append(keysToDelete, key)
+		} else if session.Data.FetchDetails != nil {
+			sessionsToUpdate = append(sessionsToUpdate, struct {
+				key     string
+				details *TokenRetrievalObject
+			}{key, session.Data.FetchDetails})
 		} else {
-			if session.Data.FetchDetails != nil {
-				data := RetriveGatTokenFromCentralizedStore(session.Data.FetchDetails)
-				SetSession(key, UserSessionData{
-					Gat:       data.Gat,
-					IsSession: data.Status,
-				})
-			} else {
-				delete(sessionStore, key)
+			keysToDelete = append(keysToDelete, key)
+		}
+	}
+	sessionMutex.RUnlock()
+
+	// Process updates outside lock
+	updatedSessions := make(map[string]UserSessionData)
+	for _, item := range sessionsToUpdate {
+		data := RetriveGatTokenFromCentralizedStore(item.details)
+		if data != nil {
+			updatedSessions[item.key] = UserSessionData{
+				Gat:       data.Gat,
+				IsSession: data.Status,
+			}
+		} else {
+			keysToDelete = append(keysToDelete, item.key)
+		}
+	}
+
+	// Apply updates with lock
+	if len(updatedSessions) > 0 || len(keysToDelete) > 0 {
+		sessionMutex.Lock()
+		// Apply updates
+		for key, data := range updatedSessions {
+			if _, exists := sessionStore[key]; exists {
+				sessionStore[key].Data = data
+				sessionStore[key].LastAccessed = time.Now()
 			}
 		}
+		// Apply deletions
+		for _, key := range keysToDelete {
+			delete(sessionStore, key)
+		}
+		sessionMutex.Unlock()
 	}
 }
 
 // GetSession retrieves a session by ID
 func GetSession(id string) *Session {
+	// First try with read lock
 	sessionMutex.RLock()
-	defer sessionMutex.RUnlock()
+	session, exists := sessionStore[id]
+	sessionMutex.RUnlock()
 
-	if session, exists := sessionStore[id]; exists {
+	if !exists {
+		return nil
+	}
+
+	// Session exists, update access time with write lock
+	sessionMutex.Lock()
+	defer sessionMutex.Unlock()
+
+	// Check again after acquiring write lock (may have been deleted)
+	if session, exists = sessionStore[id]; exists {
 		session.LastAccessed = time.Now()
 		return session
 	}

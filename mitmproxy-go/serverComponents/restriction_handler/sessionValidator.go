@@ -1,7 +1,6 @@
 package restrictionHandler
 
 import (
-	"fmt"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/logger"
 	jwtOperations "mitmproxy-go/serverComponents/jwt_operations"
@@ -132,6 +131,11 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 		{
 			data, err = mongoDbQueries.MongoFindOneAndUpdateGenericWithOptions("valgenesissessions", filter, update, opts, logger)
 			logger.Debug("Valgenesis session validation completed - Valid: %t", data != nil)
+		}
+	case "wrike":
+		{
+			data, err = mongoDbQueries.MongoFindOneAndUpdateGenericWithOptions("wrikesessions",  filter, update, opts, logger)
+			logger.Debug("Wrike session validation completed - Valid: %t", data != nil)
 		}
 	case "zoho":
 		{

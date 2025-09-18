@@ -52,7 +52,7 @@ func ParseCookieString(cookieString string) map[string]string {
 	cookieMap := make(map[string]string)
 	cookies := strings.Split(cookieString, "; ")
 
-	if len(cookies) <= 1 {
+	if len(cookies) < 1 {
 		return nil
 	}
 
