@@ -32,12 +32,15 @@ type AuthToken struct {
 
 func (authToken *AuthToken) GetTokenValue(cookieName string, authTokenHeaderName string) string {
 	var tokenValue string
-	cookieMap := utility.ParseCookieString(authToken.Flow.Request.Header.Get("cookie"))
 
+	if authToken.Flow.Request.Header.Get(authTokenHeaderName) != "default" && authToken.Flow.Request.Header.Get(authTokenHeaderName) != "" {
+		tokenValue = authToken.Flow.Request.Header.Get(authTokenHeaderName)
+		return tokenValue
+	}
+
+	cookieMap := utility.ParseCookieString(authToken.Flow.Request.Header.Get("cookie"))
 	if tokenString, exists := cookieMap[cookieName]; exists {
 		tokenValue = tokenString
-	} else if authToken.Flow.Request.Header.Get(authTokenHeaderName) != "default" && authToken.Flow.Request.Header.Get(authTokenHeaderName) != "" {
-		tokenValue = authToken.Flow.Request.Header.Get(authTokenHeaderName)
 	} else {
 		tokenValue = ""
 	}
