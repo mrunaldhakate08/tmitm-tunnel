@@ -10,11 +10,9 @@ function setAccessToken(requestFormData, tabid,storeId){
     
     // SAML flow
     const accessToken = requestFormData.at[0];
-    const RelayState = requestFormData.rs[0];
     const methodType = requestFormData.mt[0];
     const applicationType = requestFormData.ta[0];
     const actionUrl = requestFormData.au[0];
-    const SAMLResponseArr = requestFormData.sr[0];
     const moEmail = requestFormData.eid ? requestFormData.eid[0] : 'demouser1@clementinesecurity.com';
 
 
@@ -25,11 +23,20 @@ function setAccessToken(requestFormData, tabid,storeId){
     }
 
     if(methodType.toLowerCase() == "get"){
-      setTimeout(function() {
+
+      if (applicationType.includes("odoo")){  
+        var appdomain = new URL(actionUrl).hostname;
+        app_constants.odoo.mo_proxy_cookie_domain =appdomain
+        app_constants.odoo.app_session_cookie_domain = appdomain
+        app_constants.odoo.app_session_cookies[0].domain = appdomain
+      }
+        setTimeout(function() {
         chrome.tabs.update(tabid, { url: actionUrl });
       }, 3000);
     }
     if(methodType.toLowerCase() == "post"){
+      const RelayState = requestFormData.rs[0];
+      const SAMLResponseArr = requestFormData.sr[0];
       setTimeout(function() {
 
         if (applicationType.includes("shopify")) {

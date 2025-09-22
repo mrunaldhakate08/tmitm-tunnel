@@ -40,6 +40,7 @@ var UnAuthorizedRestrictionCasbTemplate = utility.GetWorkingDirectory() + "/serv
 var DeviceRestrictionDeniedCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/device-verification-denied-template.html"
 var DeviceRestrictionPendingCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/device-verification-pending-template.html"
 var DeviceRestrictionUnverifiedDeviceCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/device-verification-unverified-template.html"
+var DeviceRestrictionAgentNotFoundCasbTemplate = utility.GetWorkingDirectory() + "/serverComponents/resources/templates/device-verification-agent-not-found-template.html"
 
 func GetAuditingStatus(key string) string {
 	logger.Debug("Getting auditing status for key: %s", key)

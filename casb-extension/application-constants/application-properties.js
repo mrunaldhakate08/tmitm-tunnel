@@ -444,6 +444,34 @@ var app_constants = {
             }
         ]
     },
+    odoo:{
+        app_name:"Odoo",
+        mo_proxy_token_name :"MOPROXYTOKEN-ODOO",
+        mo_proxy_cookie_domain:"",
+        app_session_cookies:[
+            {
+                domain:"",
+                cookies:["session_id"]
+            },
+        ],
+        app_session_cookie_domain:"",
+        mo_uuid_cookie_name:"MOUUID-ODOO",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/web/login",
+        app_logout_endpoint:"/web/session/logout",
+        post_logout_redirect_url:"https://www.odoo.com/login",
+        app_domainlist:"*odoo.com|*odoo.sh",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"odoo",
+                label:"Odoo",
+                type:"toggle",
+                image_file_name:"odoo-logo.png"
+            }
+        ]
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth",
     mo_login_meta_cookies:["_meta_saml", "_meta_login"],
     mo_proxy_base_domain_regex:"*://proxy.miniorange.com/*",
