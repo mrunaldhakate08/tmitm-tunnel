@@ -3,7 +3,6 @@ package office365
 import (
 	"agent-mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"agent-mitmproxy-go/utility"
-	// "regexp"
 	"strings"
 
 	"github.com/dlclark/regexp2"

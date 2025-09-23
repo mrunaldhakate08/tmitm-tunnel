@@ -1,10 +1,11 @@
 package server_log_recorder
 
 import (
-	"agent-mitmproxy-go/utility"
 	"encoding/base64"
 	"fmt"
+	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,9 +20,29 @@ func GetWorkingDirectory() string {
 	return fmt.Sprintf(cwd)
 }
 
+func ParseCookieString(cookieString string) map[string]string {
+	cookieMap := make(map[string]string)
+	cookies := strings.Split(cookieString, "; ")
+
+	if len(cookies) < 1 {
+		return nil
+	}
+
+	for _, cookiePair := range cookies {
+		cookieParts := strings.SplitN(cookiePair, "=", 2)
+		key := cookieParts[0]
+		value, err := url.QueryUnescape(cookieParts[1])
+		if err != nil {
+			panic(err) // Handle errors appropriately
+		}
+		cookieMap[key] = value
+	}
+
+	return cookieMap
+}
 
 func GetUuidValue(cookieString string, userId string) (string, bool) {
-	cookieMap := utility.ParseCookieString(cookieString)
+	cookieMap := ParseCookieString(cookieString)
 
 	if cookieValue, exists := cookieMap["MOUUID"]; exists {
 		return cookieValue, false
