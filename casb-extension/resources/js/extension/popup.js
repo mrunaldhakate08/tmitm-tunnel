@@ -31,7 +31,7 @@ initializeStorageCache().catch(error => {
 
 function setDefaultActiveTab() {
     const firstValidTab = Array.from(document.querySelectorAll('.menu li a')).find(a =>
-        a.id !== 'mode-toggle' && !a.href.includes('faq.miniorange.com')
+        a.id !== 'mode-toggle' && !a.href.includes('faq.' + app_constants.mo_domain)
     );
 
     if (firstValidTab) {
@@ -54,6 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Elements
     const modeToggle = document.getElementById('mode-toggle');
     const modeIcon = document.getElementById('mode-icon');
+    const faqLink = document.getElementById('faq-link');
     const screen3 = document.getElementById('screen-3');
     const screen4 = document.getElementById('screen-4');
     const screen5 = document.getElementById('screen-5');
@@ -81,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const anchor = this.querySelector('a');
             if (!anchor) return;
     
-            if (anchor.id === 'mode-toggle' || anchor.href.includes('faq.miniorange.com')) return;
+            if (anchor.id === 'mode-toggle' || anchor.href.includes('faq.' + app_constants.mo_domain)) return;
     
             document.querySelectorAll('.menu li').forEach(li => li.classList.remove('active-tab'));
             this.classList.add('active-tab');
@@ -94,6 +95,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     
     let isLightMode = true;
+
+    if (faqLink) {
+        faqLink.href = 'https://faq.' + app_constants.mo_domain + '/kb/reverse-proxy/';
+    }
 
     // Load saved preference
     const darkModePref = localStorage.getItem('darkMode');
@@ -331,7 +336,7 @@ document.addEventListener('DOMContentLoaded', function () {
         
 
         document.querySelector(".contact").addEventListener("click", function () {
-            window.open("https://proxy.miniorange.com/casb-extension/feedback", "_blank");
+            window.open("https://" + app_constants.mo_proxy_domain + "/casb-extension/feedback", "_blank");
           });
 
         //shows application configuration screen and load saved policies from chrome extension storage 
@@ -497,11 +502,13 @@ document.addEventListener('DOMContentLoaded', function () {
         // handle toggle changes
         document.querySelectorAll('.custom-toggle[type="checkbox"]').forEach(function(toggle){
             toggle.addEventListener('change', function() {
-                chrome.runtime.sendMessage({ action: 'resetMOAccessToken' });
-                chrome.runtime.sendMessage({action:'disableProxy'})
+                const attr = toggle.getAttribute('id');
+                const attrs = attr.split('.');
+                const appname = attrs[0];
+                chrome.runtime.sendMessage({ action: 'resetMOAccessToken', appname: appname });
+                chrome.runtime.sendMessage({action:'disableProxy', appname: appname})
                 updateSaveButtonState();
                 var child_drop_down = (((this.parentElement).parentElement).parentElement.querySelector('.suboptions'));
-                var attr = toggle.getAttribute('id');
                 if(toggle.checked == true && child_drop_down ){
                     if(window.getComputedStyle(child_drop_down).display == "none"){
                         child_drop_down.style.display = "none";
@@ -728,7 +735,7 @@ function showWarning(){
 
 //get Current IP address dynamically
 function getIpAddr(){
-    fetch('https://proxy.miniorange.com/agent/get-clientip')
+    fetch('https://' + app_constants.mo_proxy_domain + '/agent/get-clientip')
     .then(response => response.text())
     .then(data => {
       const ipAddress = data || 'Not available';

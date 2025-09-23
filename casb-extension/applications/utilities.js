@@ -14,7 +14,7 @@ function saveFormPostData(samlResponse, relayState, actionUrl, userName) {
 
 
 function deleteFormPostData() {
-    globalStorage.set('formPostData', undefined, function(){
+    globalStorage.remove('formPostData', function(){
       console.log("Form post data deleted successfully.");
     });
 }
