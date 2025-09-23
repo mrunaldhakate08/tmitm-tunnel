@@ -2,47 +2,132 @@ package applicationCustomResponseHandler
 
 import (
 	"io/ioutil"
-	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	"mitmproxy-go/utility"
 	"net/http"
+	"strconv"
+	"strings"
 )
 
-var (
-	packageName = "applicationCustomResponseHandler"
-	filePath    = utility.GetWorkingDirectory() + "/applications/applicationCustomResponseHandler"
-)
+type ContentTypeMapping struct {
+	AcceptPattern string
+	ContentType   string
+	StatusCode    int
+	IsJSON        bool
+}
 
-func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string, uuid string, rcuid string) {
-	funcName := "func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string)"
+var contentTypeMappings = []ContentTypeMapping{
+	{
+		AcceptPattern: "application/json",
+		ContentType:   "application/json; charset=UTF-8",
+		StatusCode:    403,
+		IsJSON:        true,
+	},
+	{
+		AcceptPattern: "text/plain",
+		ContentType:   "text/plain; charset=UTF-8",
+		StatusCode:    403,
+		IsJSON:        false,
+	},
+	{
+		AcceptPattern: "text/html",
+		ContentType:   "text/html; charset=UTF-8",
+		StatusCode:    403,
+		IsJSON:        false,
+	},
+	{
+		AcceptPattern: "application/xml",
+		ContentType:   "application/xml; charset=UTF-8",
+		StatusCode:    403,
+		IsJSON:        false,
+	},
+}
 
-	// Read the file into a byte slice
-	data, err := ioutil.ReadFile(templatePath)
-	if err != nil {
-		go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath+"/applicationRestrictedResponseHandler.go", packageName, funcName, map[string]interface{}{
-			"templatePath": templatePath,
-		}, err.Error(), "Error occurred while loading the error template path.")
-
+// getContentTypeMapping finds the appropriate mapping based on Accept header
+func getContentTypeMapping(acceptHeader string, isXHR bool, logger *logger.Logger) ContentTypeMapping {
+	logger.Info("Getting content type mapping")
+	logger.Debug("Accept header: %s, IsXHR: %t", acceptHeader, isXHR)
+	if isXHR || strings.Contains(acceptHeader, "application/json") {
+		logger.Debug("XHR request or JSON accept header detected - Using JSON mapping - %+v", contentTypeMappings[0])
+		return contentTypeMappings[0] // JSON mapping
 	}
 
-	// Convert byte slice to string, if you need the HTML as a string
-	bodyContent := string(data)
+	// Check for specific content type patterns
+	for _, mapping := range contentTypeMappings {
+		if strings.Contains(acceptHeader, mapping.AcceptPattern) {
+			logger.Debug("Content type mapping found - Pattern: %s, Content-Type: %s", mapping.AcceptPattern, mapping.ContentType)
+			return mapping
+		}
+	}
 
-	//Replace the values in error template
-	bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap, uuid, rcuid)
+	// Default to HTML mapping
+	logger.Info("No specific content type pattern found - Using default HTML mapping")
+	logger.Debug("Default HTML mapping - %+v", contentTypeMappings[3])
+	return contentTypeMappings[3]
+}
 
-	// Create a new response
+func ApplicationRestrictedResponseHandler(flow *proxy.Flow, errcontextMap map[string]string, templatePath string, uuid string, rcuid string) {
+	logger := flow.Log
+	logger.Info("Starting application restricted response handler, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	logger.Debug("Request details - Method: %s, URL: %s, Accept: %s", 
+		flow.Request.Method, 
+		flow.Request.URL.String(), 
+		flow.Request.Header.Get("Accept"))
+
+	// Get the Accept header and check for XHR
+	acceptHeader := flow.Request.Header.Get("Accept")
+	isXHR := strings.Contains(flow.Request.Header.Get("X-Requested-With"), "XMLHttpRequest")
+
+	logger.Debug("Request analysis - Accept header: %s, IsXHR: %t", acceptHeader, isXHR)
+
+	// Get the appropriate content type mapping
+	mapping := getContentTypeMapping(acceptHeader, isXHR, logger)
+	logger.Debug("Selected content type mapping - Content-Type: %s, StatusCode: %d, IsJSON: %t", 
+		mapping.ContentType, mapping.StatusCode, mapping.IsJSON)
+
+	var bodyContent string
+
+	if mapping.IsJSON {
+		// For JSON requests, return structured error response
+		bodyContent = `{"error": "you are not allowed to perform this operation. Contact your system administrator","message": "Operation blocked by miniOrange CASB"}`
+		logger.Debug("Using JSON error response template")
+	} else {
+		// For other content types, use the template
+		logger.Debug("Loading template from path: %s", templatePath)
+		data, err := ioutil.ReadFile(templatePath)
+		if err != nil {
+			logger.Error("Failed to load error template from path - Error: %v", err)
+			return
+		}
+
+		bodyContent = string(data)
+		bodyContent = utility.ReplaceErrorContextValuesInTemplate(bodyContent, errcontextMap, logger)
+		logger.Info("Template context values replaced successfully, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
+	}
+
+	statusCode := mapping.StatusCode
+
+	if statusCodeStr, exists := errcontextMap["{ErrorCode}"]; exists {
+		logger.Debug("Custom error code found in context: %s", statusCodeStr)
+		if parsedStatusCode, err := strconv.Atoi(statusCodeStr); err == nil {
+			statusCode = parsedStatusCode
+			logger.Debug("Using custom status code: %d", statusCode)
+		} else {
+			logger.Error("Error occurred while parsing custom status code: %s - Error: %v", statusCodeStr, err)
+		}
+	}
+	
 	response := proxy.Response{
-		StatusCode: 200, // OK status
+		StatusCode: statusCode,
 		Header:     http.Header{},
 		Body:       []byte(bodyContent),
 	}
 
-	// Set some sample headers
-	response.Header.Set("Content-Type", "text/html; charset=UTF-8")
+	response.Header.Set("Content-Type", mapping.ContentType)
+	logger.Debug("Response headers set - Content-Type: %s", mapping.ContentType)
 
 	flow.Response = &response
 
-	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Error response sent successfully.")
+	logger.Info("Application restricted response sent successfully, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
 }

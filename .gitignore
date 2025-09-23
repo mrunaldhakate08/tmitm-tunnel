@@ -1,8 +1,11 @@
+# IDE File
+.idea/**
+
 # Log files
 *.log
 
 #ignore 
-mitmproxy-go/go.sum
+**/go.sum
 mitmproxy-go/resourced/js/mo-cmr.js
 mitmproxy-go/resourced/js/mo-ctr.js
 mitmproxy-go/resourced/js/mo-cr.js

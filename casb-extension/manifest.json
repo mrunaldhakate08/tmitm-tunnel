@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "miniOrange CASB",
-  "version": "2.12",
+  "version": "4.3",
   "description": "Real-time security for cloud-based SaaS applications, ensuring robust protection and swift response to threats and vulnerabilities.",
   "icons": {
     "128": "/resources/images/mo-icon.png"
@@ -33,8 +33,12 @@
       "matches": ["https://accounts.shopify.com/login?*"]
     },
     {
-      "js": ["applications/common/form-post-data.js"],
+      "js": ["applications/common/casbAppDataHandler.js"],
       "matches": ["https://proxy.miniorange.com/set-access-token?isAuthorized=true"]
+    },
+    {
+      "js": ["applications/common/sessionClearHandler.js"],
+      "matches": ["*://*/miniorange-casb/clear-session/valgenesis?postLogoutRedirectURL*"]
     }
   ],
   "host_permissions": [

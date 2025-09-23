@@ -1,8 +1,15 @@
 package fileTypeBasedRestriction
 
-import "strings"
+import (
+	"mitmproxy-go/loggerComponents/logger"
+	"strings"
+)
 
-func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string, uuid string, rcuid string) (bool, string) {
+func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string, contentDispositionHeader string, uuid string, rcuid string, logger *logger.Logger) (bool, string) {
+	logger.Info("Starting file type-based restriction handler")
+	logger.Debug("File type restriction details - FileTypes: %v, AccessControl: %s, ContentDisposition: %s",
+		fileType, accessControl, contentDispositionHeader)
+
 	control := map[string]bool{
 		"allow": true,
 		"deny":  false,
@@ -10,8 +17,11 @@ func DownloadFileTypeRestrictionHandler(fileType []string, accessControl string,
 
 	for i := 0; i < len(fileType); i++ {
 		if strings.Contains(contentDispositionHeader, fileType[i]) {
+			logger.Info("File type restriction matched - restriction applied")
 			return control[accessControl], fileType[i]
 		}
 	}
+
+	logger.Info("File type restriction no match - default restriction applied")
 	return !control[accessControl], ""
 }

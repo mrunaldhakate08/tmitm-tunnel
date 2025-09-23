@@ -5,14 +5,14 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/logger"
+	"os"
+
 	log "github.com/sirupsen/logrus"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.mongodb.org/mongo-driver/mongo/readpref"
-	"mitmproxy-go/envConfig"
-	"mitmproxy-go/loggerComponents/server_log_recorder"
-	"mitmproxy-go/utility"
-	"os"
 )
 
 var Client *mongo.Client
@@ -30,82 +30,79 @@ var (
 	dbConnectionString   = "%s%s:%s@%s/%s?%s"
 	timeOutConnection    = "/?timeoutMS=" + envConfig.RetrieveMongoDbConfig().MongoTimeOutConnection
 	queryStringTls       = "&tls=true&replicaSet=rs0&readpreference=secondaryPreferred&retryWrites=false"
-
-	// Variables for logs
-	packageName = "connection"
-	filePath    = utility.GetWorkingDirectory() + "/storage/mongoDb/connection/connection.go"
 )
 
 func EstablishConnection() {
-	funcName := "func EstablishConnection()"
+	logger.Info("Initiating MongoDB Server Connection")
+	logger.Debug("MongoDB connection details - Protocol: %s, Database: %s, Endpoint: %s, TLS: %t, TimeOut: %s",
+		dbConnectionProtocol, dbName, clusterEndpoint, envConfig.RetrieveMongoDbConfig().MongoDbTlsMethod, timeOutConnection)
+
 	var clientSetup *mongo.Client
 	connectionURI := fmt.Sprintf(dbConnectionString, dbConnectionProtocol, username, password, clusterEndpoint, dbName, timeOutConnection)
+
 	if envConfig.RetrieveMongoDbConfig().MongoDbTlsMethod == true {
+		logger.Info("Establishing MongoDB connection with TLS")
 		connectionURI += queryStringTls
+		logger.Debug("TLS connection URI configured - TLS file path: %s", tlsFilePath)
+
 		var err error
 		tlsConfig := getCustomTLSConfig(tlsFilePath)
+		logger.Debug("Custom TLS config prepared, attempting connection")
 		clientSetup, err = mongo.Connect(context.TODO(), options.Client().ApplyURI(connectionURI).SetTLSConfig(tlsConfig))
 		if err != nil {
-			server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, err.Error(), "Error occurred while connecting to mongodb TLS cluster")
+			logger.Error("MongoDB TLS connection failed - Error: %s", err)
 			os.Exit(1)
 		} else {
-			go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Connection established with  mongodb TLS cluster")
+			logger.Info("MongoDB TLS connection established successfully")
 		}
 	} else {
+		logger.Info("Establishing MongoDB connection without TLS")
 		var err error
+		logger.Debug("Attempting non-TLS connection")
 		clientSetup, err = mongo.Connect(context.TODO(), options.Client().ApplyURI(connectionURI))
 		if err != nil {
-			server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, err.Error(), "Error occurred while connecting to mongodb TLS cluster")
+			logger.Error("MongoDB connection failed - Error: %s", err)
 			os.Exit(1)
 		} else {
-			go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Connection established with  mongodb cluster")
+			logger.Info("MongoDB connection established successfully")
 		}
 	}
 
+	logger.Info("Starting MongoDB connection ping test")
 	if err := clientSetup.Ping(context.TODO(), readpref.Primary()); err != nil {
-		server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{
-			"username":             username,
-			"password":             "************",
-			"dbName":               dbName,
-			"dbConnectionProtocol": dbConnectionProtocol,
-			"clusterEndpoint":      clusterEndpoint,
-			"tlsFilePath":          tlsFilePath,
-			"timeOutConnection":    timeOutConnection,
-			"queryStringTls":       queryStringTls,
-			"dbConnectionString":   fmt.Sprintf(dbConnectionString, dbConnectionProtocol, username, "************", clusterEndpoint, dbName),
-		}, err.Error(), "Ping test on mongoDb cluster is failed, connection terminated.")
-		log.Println("MongoDb Connection Failed")
+		logger.Error("MongoDB ping test failed - Error: %s", err)
 		os.Exit(1)
 
 	} else {
+		logger.Info("MongoDB ping test successful - Connection verified")
 		log.Println("Database Connected Successfully.")
-		go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Ping test on mongoDb cluster successful.")
 	}
 	Client = clientSetup
-	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "MongoDb connection successfully established.")
+	logger.Info("MongoDB connection setup completed successfully")
 }
 
 func getCustomTLSConfig(caFile string) *tls.Config {
-	funcName := "func getCustomTLSConfig(caFile string) *tls.Config "
+	logger.Info("Preparing custom TLS configuration for MongoDB")
+	logger.Debug("TLS configuration details - CA file path: %s", caFile)
+
 	tlsConfig := new(tls.Config)
+	logger.Debug("Reading TLS CA certificate file")
 	certs, err := os.ReadFile(caFile)
 	if err != nil {
-		go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{
-			"caFile": caFile,
-		}, err.Error(), "Error occurred while reading the CA file for mongoDb TLS connection cluster")
+		logger.Error("Failed to read TLS CA certificate file - CA file: %s - Error: %s", caFile, err)
 		return tlsConfig
 	}
+	logger.Debug("TLS CA certificate file read successfully")
 
 	tlsConfig.RootCAs = x509.NewCertPool()
+	logger.Debug("Parsing TLS certificates from PEM data")
 	ok := tlsConfig.RootCAs.AppendCertsFromPEM(certs)
 
 	if !ok {
-		go server_log_recorder.WriteErrorLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{
-			"caFile": caFile,
-		}, err.Error(), "Error occurred while parsing CA pem file for mongoDb TLS connection cluster")
+		logger.Error("Failed to parse TLS certificates from PEM data - CA file: %s", caFile)
 		return tlsConfig
 	}
-	go server_log_recorder.WriteDebugLog(envConfig.RetrieveStaticEnvConfig().ServerOperationName, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, envConfig.RetrieveStaticEnvConfig().ServerOperationsId, filePath, packageName, funcName, map[string]interface{}{}, "Successfully parsed TLS pem file for mongoDb TLS connection cluster.")
+	logger.Info("Custom TLS configuration prepared successfully")
 
 	return tlsConfig
 }

@@ -1,57 +1,80 @@
 package timeBasedRestriction
 
 import (
-	"log"
+	"mitmproxy-go/loggerComponents/logger"
 	"strings"
 	"time"
 )
 
-func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string, uuid string, rcuid string) (bool, string) {
+func TimeBasedRestrictionHandler(startTime string, endTime string, timeZoneLocation string, accessControl string, uuid string, rcuid string, logger *logger.Logger) (bool, string) {
+	logger.Info("Starting time-based restriction handler")
+	logger.Debug("Time restriction details - StartTime: %s, EndTime: %s, TimeZone: %s, AccessControl: %s",
+		startTime, endTime, timeZoneLocation, accessControl)
+
 	targetTimeZone, err := time.LoadLocation(timeZoneLocation)
 	if err != nil {
-		log.Println("Error occurred retrieving timezone. ", err)
+		logger.Error("Failed to load timezone location - Error: %v", err)
 	}
+	logger.Debug("Timezone loaded successfully - TimeZone: %s", targetTimeZone.String())
+
 	currentTime := time.Now().In(targetTimeZone)
-	today := TruncateToStartOfDay(currentTime)
+	today := TruncateToStartOfDay(currentTime, logger)
+	logger.Debug("Current time details - CurrentTime: %v, TodayStart: %v", currentTime, today)
+
 	lowerBound, err := time.Parse("15:04", startTime)
 	if err != nil {
-		log.Println("Invalid time format encountered in Lower Bound Time.", err)
+		logger.Error("Invalid start time format - StartTime: %s, Error: %v", startTime, err)
 		return false, currentTime.Format("2006-01-02 15:04:05")
 	}
+	logger.Debug("Start time parsed successfully - LowerBound: %v", lowerBound)
+
 	upperBound, err := time.Parse("15:04", endTime)
 	if err != nil {
-		log.Println("Invalid time format encountered in Upper Bound Time.", err)
+		logger.Error("Invalid end time format - EndTime: %s, Error: %v", endTime, err)
 		return false, currentTime.Format("2006-01-02 15:04:05")
 	}
+	logger.Debug("End time parsed successfully - UpperBound: %v", upperBound)
 
 	// If upperbound lower bound than upper bound is of next day.
 	if upperBound.Equal(lowerBound) || upperBound.Before(lowerBound) {
 		upperBound = upperBound.Add(24 * time.Hour)
+		logger.Debug("Upper bound adjusted - NewUpperBound: %v", upperBound)
 	}
 
-	lowerBound = today.Add(toDuration(lowerBound))
-	upperBound = today.Add(toDuration(upperBound))
+	lowerBound = today.Add(toDuration(lowerBound, logger))
+	upperBound = today.Add(toDuration(upperBound, logger))
+	logger.Debug("Absolute time bounds - LowerBound: %v, UpperBound: %v", lowerBound, upperBound)
 
 	withinLimits := (currentTime.Equal(lowerBound) || currentTime.After(lowerBound)) && (currentTime.Equal(upperBound) || currentTime.Before(upperBound))
+	logger.Debug("Time boundary check - CurrentTime: %v, WithinLimits: %t", currentTime, withinLimits)
 
 	if strings.TrimSpace(accessControl) == "" {
+		logger.Debug("Empty access control, defaulting to 'allow'")
 		accessControl = "allow"
 	}
 
 	if accessControl == "allow" && withinLimits {
+		logger.Info("Time-based restriction passed - access allowed within time window")
 		return true, currentTime.Format("2006-01-02 15:04:05")
 	} else if accessControl == "deny" && !withinLimits {
+		logger.Info("Time-based restriction passed - access allowed outside denied time window")
 		return true, currentTime.Format("2006-01-02 15:04:05")
 	}
+
+	logger.Info("Time-based restriction failed - access denied")
 	return false, currentTime.Format("2006-01-02 15:04:05")
 }
 
-func TruncateToStartOfDay(t time.Time) time.Time {
-	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+func TruncateToStartOfDay(t time.Time, logger *logger.Logger) time.Time {
+	result := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+	logger.Debug("Truncation completed - InputTime: %v - StartOfDay: %v", t, result)
+	return result
 }
 
-func toDuration(date time.Time) time.Duration {
-	return time.Hour*time.Duration(date.Hour()) +
+func toDuration(date time.Time, logger *logger.Logger) time.Duration {
+	duration := time.Hour*time.Duration(date.Hour()) +
 		time.Minute*time.Duration(date.Minute()) +
 		time.Second*time.Duration(date.Second())
+	logger.Debug("Duration conversion completed for Time: %v - Duration: %v", date, duration)
+	return duration
 }

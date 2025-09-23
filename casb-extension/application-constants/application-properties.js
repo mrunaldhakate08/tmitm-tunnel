@@ -1,4 +1,4 @@
-const app_constants = {
+var app_constants = {
     atlassian:{
         app_name:"Atlassian",
         mo_proxy_token_name :"MOPROXYTOKEN-ATLASSIAN",
@@ -52,18 +52,18 @@ const app_constants = {
         app_configurations_settings:[
             {
                 id:"shopify_non_plus",
-                label:"Shopify Non Plus",
+                label:"Shopify Non-Plus",
                 type:"toggle",
                 image_file_name:"shopify.png",
                 additional_app_configurations:[
                     {
                         id:"casb",
-                        label:"CASB",
+                        label:"CASB Solution",
                         type:"toggle"
                     },
                     {
                         id:"sso_url",
-                        label:"SSO URL",
+                        label:"",
                         type:"textbox"
                     }
                 ]
@@ -102,6 +102,18 @@ const app_constants = {
             {
                 domain:"office.com",
                 cookies:["OpenIdConnect.token.v1"]
+            },
+            {
+                domain:"login.microsoftonline.com",
+                cookies:["SignInStateCookie"]
+            },
+            {
+                domain:"m365.cloud.microsoft",
+                cookies:["msal.cache.encryption"]
+            },
+            {
+                domain:"login.microsoftonline.com",
+                cookies:["ESTSAUTHLIGHT"]
             }
         ],
         app_session_cookie_domain:"microsoft.com",
@@ -109,7 +121,7 @@ const app_constants = {
         app_login_endpoint:"/login.srf",
         app_logout_endpoint:"/logout",
         post_logout_redirect_url:"https://www.office.com",
-        app_domainlist:"*outlookmobile.com|*acompli.net|*virtualearth.net|*microsoft.com|*msocdn.com|*onmicrosoft.com|*sharepointonline.com|*office365.com|*aadrm.com|*azurerms.com|*informationprotection.azure.com|*portal.cloudappsecurity.com|*aria.microsoft.com|*events.data.microsoft.com|*o365weve.com|*protection.office.com|*security.microsoft.com|*hip.live.com|*microsoftonline-p.com|*microsoftonline.com|*msauth.net|*msauthimages.net|*msecnd.net|*msftauth.net|*msftauthimages.net|*phonefactor.net|*auth.microsoft.com|*msftidentity.com|*msidentity.com|*svc.ms|*officeapps.live.com|*online.office.com|*office.net|*onenote.com|*microsoft.com|*cdn.onenote.net|*sharepointonline.com|*search.production.apac.trafficmanager.net|*search.production.emea.trafficmanager.net|*search.production.us.trafficmanager.net|*wns.windows.com|*sharepoint.com|*users.storage.live.com|*keydelivery.mediaservices.windows.net|*streaming.mediaservices.windows.net|*outlook.com|*protection.outlook.com|*mail.protection.outlook.com|*mx.microsoft|*lync.com|*teams.cloud.microsoft|*teams.microsoft.com|*appex-rf.msn.com|*appex.bing.com|*yammer.com|*yammerusercontent.com|*assets-yammer.com|*entrust.net|*geotrust.com|*omniroot.com|*public-trust.com|*symcb.com|*symcd.com|*verisign.com|*verisign.net|*skype.com|*office.com|*microsoftusercontent.com|*azure-apim.net|*flow.microsoft.com|*powerapps.com|*powerautomate.com|*activity.windows.com|*cortana.ai|*cloud.microsoft|*static.microsoft|*usercontent.microsoft|*live.comautodiscover.|*onmicrosoft.comaka.ms|*windows.comjoin.secure.skypeassets.com|*azureedge.net|*onedrive.com|*sfx.ms|*akamaihd.net|*aspnetcdn.com|*live.net|*activedirectory.windowsazure.com|*accesscontrol.windows.net|*microsoftazuread-sso.com|*login.microsoftonline.com|*microsoftonline-p.net|*windows.net|*microsoftonline-p.com|*oaspapps.com|*firstpartyapps.oaspapps.com.akadns.net|*firstpartyapps.oaspapps.com|*azure.net|*onestore.ms|*gfx.ms|*support.microsoft.com|*msocdn.com|*hosting.portal.azure.net|*services.visualstudio.comstaffhub.ms|*officeredir.microsoft.com|*office.microsoft.com|*sls.microsoft.com|*microsoft.com.edgesuite.net|*bing.net|*msedge.net|*mm.bing.net|*bing.com|*windows-ppe.net|*acompli.com|*docs.live.net|*getmicrosoftkey.com|*outlook.com|*microsoft365.com|*sway-cdn.com|*sway-extensions.com|sway.com|*sway.com|*identrust.com|*digicert.com|*globalsign.com|*msocsp.com|*globalsign.net|*microsoft.net|*azure.com|*windowsazure.com|*activedirectory.windowsazure.com|*trouter.teams.microsoft.com|1drv.ms|*powerplatform.com|*microsoftcloud.com|*kaiza.la|*onenote.net",
+        app_domainlist:"*live.com|*microsoftonline.com|*outlookmobile.com|*acompli.net|*virtualearth.net|*microsoft.com|*msocdn.com|*onmicrosoft.com|*sharepointonline.com|*office365.com|*aadrm.com|*azurerms.com|*informationprotection.azure.com|*portal.cloudappsecurity.com|*aria.microsoft.com|*events.data.microsoft.com|*o365weve.com|*protection.office.com|*security.microsoft.com|*hip.live.com|*microsoftonline-p.com|*microsoftonline.com|*msauth.net|*msauthimages.net|*msecnd.net|*msftauth.net|*msftauthimages.net|*phonefactor.net|*auth.microsoft.com|*msftidentity.com|*msidentity.com|*svc.ms|*officeapps.live.com|*online.office.com|*office.net|*onenote.com|*microsoft.com|*cdn.onenote.net|*sharepointonline.com|*search.production.apac.trafficmanager.net|*search.production.emea.trafficmanager.net|*search.production.us.trafficmanager.net|*wns.windows.com|*sharepoint.com|*users.storage.live.com|*keydelivery.mediaservices.windows.net|*streaming.mediaservices.windows.net|*outlook.com|*protection.outlook.com|*mail.protection.outlook.com|*mx.microsoft|*lync.com|*teams.cloud.microsoft|*teams.microsoft.com|*appex-rf.msn.com|*appex.bing.com|*yammer.com|*yammerusercontent.com|*assets-yammer.com|*entrust.net|*geotrust.com|*omniroot.com|*public-trust.com|*symcb.com|*symcd.com|*verisign.com|*verisign.net|*skype.com|*office.com|*microsoftusercontent.com|*azure-apim.net|*flow.microsoft.com|*powerapps.com|*powerautomate.com|*activity.windows.com|*cortana.ai|*cloud.microsoft|*static.microsoft|*usercontent.microsoft|*live.comautodiscover.|*onmicrosoft.comaka.ms|*windows.comjoin.secure.skypeassets.com|*azureedge.net|*onedrive.com|*sfx.ms|*akamaihd.net|*aspnetcdn.com|*live.net|*activedirectory.windowsazure.com|*accesscontrol.windows.net|*microsoftazuread-sso.com|*login.microsoftonline.com|*microsoftonline-p.net|*windows.net|*microsoftonline-p.com|*oaspapps.com|*firstpartyapps.oaspapps.com.akadns.net|*firstpartyapps.oaspapps.com|*azure.net|*onestore.ms|*gfx.ms|*support.microsoft.com|*msocdn.com|*hosting.portal.azure.net|*services.visualstudio.comstaffhub.ms|*officeredir.microsoft.com|*office.microsoft.com|*sls.microsoft.com|*microsoft.com.edgesuite.net|*bing.net|*msedge.net|*mm.bing.net|*bing.com|*windows-ppe.net|*acompli.com|*docs.live.net|*getmicrosoftkey.com|*outlook.com|*microsoft365.com|*sway-cdn.com|*sway-extensions.com|sway.com|*sway.com|*identrust.com|*digicert.com|*globalsign.com|*msocsp.com|*globalsign.net|*microsoft.net|*azure.com|*windowsazure.com|*activedirectory.windowsazure.com|*trouter.teams.microsoft.com|1drv.ms|*powerplatform.com|*microsoftcloud.com|*kaiza.la|*onenote.net",
         app_subdomains: [
             "teams.microsoft.com",
             "project.microsoft.com",
@@ -157,9 +169,9 @@ const app_constants = {
         app_configurations_settings:[
             {
                 id:"office365",
-                label:"Office 365",
+                label:"MS Office365",
                 type:"toggle",
-                image_file_name:"office365-logo.svg"
+                image_file_name:"office365-logo.png"
             }
         ]
     },
@@ -331,7 +343,136 @@ const app_constants = {
             }
         ]
     },
+    dropbox:{
+        app_name:"Dropbox",
+        mo_proxy_token_name :"MOPROXYTOKEN-DROPBOX",
+        mo_proxy_cookie_domain:"dropbox.com",
+        app_session_cookies:[
+            {
+            domain:"dropbox.com",
+            cookies:["lid", "jar"]
+        }
+        ],
+        app_session_cookie_domain:"dropbox.com",
+        mo_uuid_cookie_name:"MOUUID-DROPBOX",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/saml_login",
+        app_logout_endpoint:"/logout",
+        post_logout_redirect_url:"https://dropbox.com",
+        app_domainlist:"*dropbox.com|*dropboxstatic.com|*dropboxexperiment.com|*dropboxapi.com|*dropboxusercontent.com|docsend.com|*docsend.com",
+        app_subdomains:[
+            "replay.dropbox.com",
+            "docsend.com"
+        ],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"dropbox",
+                label:"Dropbox",
+                type:"toggle",
+                image_file_name:"dropbox-logo.svg"
+            }
+        ]
+    },
+    valgenesis:{
+        app_name:"Valgenesis",
+        mo_proxy_token_name :"MOPROXYTOKEN-VALGENESIS",
+        mo_proxy_cookie_domain:[],	
+        app_session_cookies:[
+            {
+                domain:".valgenesis.net",
+                cookies:["Login"]
+            }
+        ],
+        app_session_cookie_domain:".valgenesis.net",
+        mo_uuid_cookie_name:"MOUUID-valgenesis",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/SSO/SSOService.aspx",
+        app_logout_endpoint:"/Login/Logout.aspx",
+        post_logout_redirect_url:"https://panaceabiotec.xecurify.com/",
+        app_domainlist:"",
+        custom_rules: {
+            "vgapval.valgenesis.net":"*://vgapvaldoc.valgenesis.net",
+            "vgapdev.valgenesis.net":"*://vgapdevdoc.valgenesis.net",
+            "vgapprd.valgenesis.net":"*://vgapprddoc.valgenesis.net",
+        },
+        custom_cleanup_endpoint:["/PANACEA-VAL/Login/login.aspx?ReturnUrl","/PANACEA-DEV/Login/Login.aspx?ReturnUrl", "/PANACEA-PRD/Login/Login.aspx?ReturnUrl","/Login/Logout.aspx?SignOutStatus"],
+        app_subdomains:["*.valgenesis.net"],
+        inline_domains:"",
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"valgenesis",
+                label:"Valgenesis",
+                type:"toggle",
+                image_file_name:"valgenesis-logo.png",
+                additional_app_configurations:[
+                    {
+                        id:"inline_casb",
+                        label:"Inline CASB",
+                        type:"toggle"
+                    }
+                ]
+            }
+        ]
+    },
+    wrike:{
+        app_name:"Wrike",
+        mo_proxy_token_name :"MOPROXYTOKEN-WRIKE",
+        mo_proxy_cookie_domain:"www.wrike.com",
+        app_session_cookies:[
+            {
+                domain:"www.wrike.com",
+                cookies:["ai"]
+            },
+        ],
+        app_session_cookie_domain:"www.wrike.com",
+        mo_uuid_cookie_name:"MOUUID-WRIKE",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/saml/SSO",
+        app_logout_endpoint:"/saml/logout",
+        post_logout_redirect_url:"https://www.wrike.com/login",
+        app_domainlist:"*wrike.com|*www.wrike.com|www.wrike.com|*wrike.net",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"wrike",
+                label:"Wrike",
+                type:"toggle",
+                image_file_name:"wrike-logo.png"
+            }
+        ]
+    },
+    odoo:{
+        app_name:"Odoo",
+        mo_proxy_token_name :"MOPROXYTOKEN-ODOO",
+        mo_proxy_cookie_domain:"",
+        app_session_cookies:[
+            {
+                domain:"",
+                cookies:["session_id"]
+            },
+        ],
+        app_session_cookie_domain:"",
+        mo_uuid_cookie_name:"MOUUID-ODOO",
+        mo_uuid_header_name:"mo-user-uuid",
+        app_login_endpoint:"/web/login",
+        app_logout_endpoint:"/web/session/logout",
+        post_logout_redirect_url:"https://www.odoo.com/login",
+        app_domainlist:"*odoo.com|*odoo.sh",
+        app_subdomains:[],
+        default_listener:true,
+        app_configurations_settings:[
+            {
+                id:"odoo",
+                label:"Odoo",
+                type:"toggle",
+                image_file_name:"odoo-logo.png"
+            }
+        ]
+    },
     mo_custom_auth_header_name:"Mo-Access-Auth",
     mo_login_meta_cookies:["_meta_saml", "_meta_login"],
     mo_proxy_base_domain_regex:"*://proxy.miniorange.com/*",
-}
+};

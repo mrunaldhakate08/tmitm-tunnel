@@ -1,0 +1,9 @@
+server:
+  tcpPort: :4696
+  staticContentPort: 2529
+  websocketPort: :9082
+  serverHost: scap.miniorange.com
+  sessionStoreSecret: mastPlanHaiReBaba
+  serverLoggerConstant: server-log
+  enableDebuggingMode: false
+  bypassDatabaseSessionCheck: false

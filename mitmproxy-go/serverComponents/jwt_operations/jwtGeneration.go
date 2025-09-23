@@ -1,31 +1,45 @@
 package jwtOperations
 
 import (
-	"github.com/go-jose/go-jose/v3/json"
 	"mitmproxy-go/envConfig"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/utility/httpUtility"
+
+	"github.com/go-jose/go-jose/v3/json"
 )
 
 func GenerateAccessJWT(tenantId string, applicationName string, googleGroupName string) string {
+	logger.Info("Starting JWT access token generation")
+	logger.Debug("JWT generation details - TenantId: %s, ApplicationName: %s, GoogleGroupName: %s",
+		tenantId, applicationName, googleGroupName)
+
 	authorization := envConfig.RetrieveAuthConfig().InternalApiKey
+
 	var apiResponseJson apiResponseJsonAccessJWT
 	apiHeaders := make(map[interface{}]interface{})
 
 	// Set Payload for API request
 	payload := []byte(`{"tid": "` + tenantId + `","application_name": "` + applicationName + `", "group_name" : "` + googleGroupName + `"}`)
+	logger.Debug("API payload prepared - Payload: %s", string(payload))
 
 	// Set Headers for API request
 	apiHeaders["Content-Type"] = "application/json"
 	apiHeaders["Authorization"] = authorization
 
 	// Get Response Bytes of API Request
+	logger.Debug("Sending API request for JWT generation")
 	apiRespBody := httpUtility.PostRequest("https://"+envConfig.RetrieveMoApiConfig().HostNameRP+"/internal/api/generate-access-jwt", payload, apiHeaders)
+	logger.Debug("API response received - Response Exists: %t", string(apiRespBody) != "")
 
 	// Decoding API response body
 	err := json.Unmarshal(apiRespBody, &apiResponseJson)
 	if err != nil {
+		logger.Error("Failed to unmarshal JWT generation API response, Error: %v", err)
 		return ""
 	}
+
+	logger.Info("JWT access token generated successfully")
+	logger.Debug("JWT generation completed - JWT Token Exists: %t", apiResponseJson.Data.JwtToken != "")
 
 	return apiResponseJson.Data.JwtToken
 }

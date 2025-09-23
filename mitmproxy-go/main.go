@@ -4,16 +4,21 @@ import (
 	"mitmproxy-go/apiHandlers"
 	_ "mitmproxy-go/envConfig"
 	"mitmproxy-go/loggerComponents/access_log_stream"
+	"mitmproxy-go/loggerComponents/logger"
 	"mitmproxy-go/loggerComponents/server_log_recorder"
 	"mitmproxy-go/serverComponents/serverHealthCheckHandlers"
 	"mitmproxy-go/serverConfig"
 	"mitmproxy-go/services/grpcService"
 	"mitmproxy-go/storage/mongoDb/connection"
+	"mitmproxy-go/storage/redis/redisConnection"
 )
 
 func main() {
 	// Initializing the Server Debug and Error Logs Streams
 	server_log_recorder.InitializeServerLogStream()
+
+	// Initializing the structured logger
+	logger.InitializeStructuredLogger()
 
 	// Initializing server configurations onto the system
 	config := serverConfig.LoadServerConfig()
@@ -23,6 +28,9 @@ func main() {
 
 	// Initializing the database connection
 	connection.EstablishConnection()
+
+	//Connection to Redis Server
+	redisConnection.EstablishConnection()
 
 	// Initialize GRPC connection for Auditing
 	grpcService.EstablishGrpcConnection()
