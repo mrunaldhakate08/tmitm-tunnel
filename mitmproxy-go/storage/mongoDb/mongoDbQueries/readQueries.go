@@ -7,11 +7,8 @@ import (
 	"mitmproxy-go/storage/mongoDb/connection"
 
 	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
-
-var CustomerCollection mongo.Collection
 
 // MongoFindOne : This is a general function in which you can pass the collection name and filter value(the fields on which you want to check) and make mongo find one query. It will return data in bson.M format so you have to typecast the returned data.
 func MongoFindOne(collection string, filter bson.M, logger *logger.Logger) bson.M {
@@ -91,4 +88,19 @@ func MongoFindOneWithProjection(collectionName string, filter bson.M, projection
 	logger.Info("MongoDB FindOneWithProjection operation completed successfully")
 
 	return result, nil
+}
+
+// MongoFindOneAndUpdateGenericWithOptions : Most flexible generic function for atomic find and update operations
+func MongoFindOneAndUpdateGenericWithOptions(collectionName string, filter bson.M, update interface{}, opts *options.FindOneAndUpdateOptions, logger *logger.Logger) (bson.M, error) {
+	logger.Info("Starting MongoDB Generic FindOneAndUpdate operation")
+	logger.Debug("MongoDB Generic FindOneAndUpdate operation details - Db Name: %s, Collection: %s, Filter: %+v, Update: %+v", envConfig.RetrieveMongoDbConfig().MongoDbName, collectionName, filter, update)
+
+	// Access the collection
+	collection := connection.Client.Database(envConfig.RetrieveMongoDbConfig().MongoDbName).Collection(collectionName)
+
+	var result bson.M
+	err := collection.FindOneAndUpdate(context.Background(), filter, update, opts).Decode(&result)
+
+	logger.Info("MongoDB Generic FindOneAndUpdate operation completed successfully")
+	return result, err
 }
