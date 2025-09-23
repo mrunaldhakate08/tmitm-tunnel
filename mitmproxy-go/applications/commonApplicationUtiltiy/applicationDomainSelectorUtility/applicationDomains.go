@@ -15,7 +15,7 @@ var (
 	AsanaDomainpattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.asana\.com$|asana\.com$`)
 	DropboxDomainPattern   = regexp.MustCompile(`[a-zA-Z0-9-]+\.dropbox\.com$|^[a-zA-Z0-9-]+\.dropboxstatic\.com$|^[a-zA-Z0-9-]+\.dropboxexperiment\.com$|^[a-zA-Z0-9-]+\.dropboxapi\.com$|^[a-zA-Z0-9-]+\.dropboxusercontent\.com$|^(?:[a-zA-Z0-9-]+\.)?docsend\.com$`)
 	FigmaDomainpattern     = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?figma\.com$`)
-	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.zohosalesiq\.com|\.zohopublic\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in)$`)
+	ZohoDomainPattern      = regexp.MustCompile(`^(?:[a-zA-Z0-9-]+\.)?(?:zoho\.[a-z]{2,}|one\.zoho\.[a-z]{2,}|accounts\.zoho\.[a-z]{2,}|zmdownloadfree-accl\.zoho\.[a-z]{2,}|mailwsfree\.zoho\.[a-z]{2,}|\.zohosalesiq\.com|\.zohopublic\.com|\.zohostratus\.in|\.nimbuspop\.com|zohostorecontent\.in|accounts\.zoho\.[a-z]{2,}\.[a-z]{2,}|catalyst\.zoho\.[a-z]{2,})$`)
 	ValgenesisPattern      = regexp.MustCompile(`^[a-zA-Z0-9-]+\.valgenesis\.net$`)
 	WrikeDomainPattern     = regexp.MustCompile(`^[a-zA-Z0-9-]+\.wrike\.com$|^[a-zA-Z0-9-]+www\.wrike\.com$`)
 )
