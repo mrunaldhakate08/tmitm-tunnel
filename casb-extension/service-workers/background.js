@@ -33,7 +33,35 @@ globalStorage.init()
 /*
 */
 chrome.webRequest.onBeforeRequest.addListener(
-  function (details) {
+  (details) => {
+      const url = new URL(details.url);
+
+      if (url.hostname === app_constants.mo_proxy_domain && url.pathname.includes("/set-access-token")) {
+          handleSetAccessToken(details);
+      } else if (url.hostname === ("accounts.shopify.com." + app_constants.mo_domain) && url.pathname.includes("/set-access-token")) {
+          handleShopifySetAccessToken(details);
+      } else if(url.pathname.includes("/miniorange-casb/clear-session")) {
+        if(url.pathname.includes("/valgenesis")){
+          handleClearValgenesisSession(details);
+        } else {
+          handleClearCasbSession(details);
+        }
+      } else {
+        return;
+      }
+  },
+  {
+      urls: [
+          "https://" + app_constants.mo_proxy_domain + "/set-access-token",
+          "https://accounts.shopify.com." + app_constants.mo_domain + "/set-access-token*?IsRedirect=true",
+          "*://*/miniorange-casb/clear-session?appName*",
+          "*://*/miniorange-casb/clear-session/valgenesis?postLogoutRedirectURL*",
+      ]
+  },
+  ["requestBody"]
+);
+
+async function handleSetAccessToken(details) {
     globalStorage.get(['moExtensionConfig', 'deviceMetadata'], async function (conf) {
       if (conf.moExtensionConfig.state.is_extension_enabled == true && isAppEnabled(conf.moExtensionConfig)) {
         var application_type = details.requestBody && details.requestBody.formData.ta[0];
@@ -94,14 +122,7 @@ chrome.webRequest.onBeforeRequest.addListener(
         }
       }
     });
-  },
-  {
-    urls: [
-      "https://proxy.miniorange.com/set-access-token",
-    ]
-  },
-  ["requestBody"],
-);
+  }
 
 chrome.webRequest.onBeforeSendHeaders.addListener(
   function (details) {
@@ -135,10 +156,10 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
   },
   {
     urls: [
-      "https://proxy.miniorange.com/saml/*/login*",
-      "https://proxy.miniorange.com/backend/*/samllogin*",
-      "https://proxy.miniorange.com/backend/*/acs",
-      "https://proxy.miniorange.com/casb/device-verification"
+      "https://" + app_constants.mo_proxy_domain + "/saml/*/login*",
+      "https://" + app_constants.mo_proxy_domain + "/backend/*/samllogin*",
+      "https://" + app_constants.mo_proxy_domain + "/backend/*/acs",
+      "https://" + app_constants.mo_proxy_domain + "/casb/device-verification"
     ]
   },
   ["requestHeaders"]
@@ -153,23 +174,22 @@ chrome.webRequest.onCompleted.addListener(
         var cookieStores = await getAllCookieStores();
         var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
         for(const mo_login_cookies of app_constants.mo_login_meta_cookies){
-          await removeSpecificCookie(storeTabId.id, mo_login_cookies, "proxy.miniorange.com");
+          await removeSpecificCookie(storeTabId.id, mo_login_cookies, app_constants.mo_proxy_domain);
         }
       }
     })
   },
   {
     urls: [
-      "https://proxy.miniorange.com/set-access-token?isAuthorized=true",
-      "https://proxy.miniorange.com/casb/device-verification-pending",
-      "https://proxy.miniorange.com/casb/device-verification-denied"
+      "https://" + app_constants.mo_proxy_domain + "/set-access-token?isAuthorized=true",
+      "https://" + app_constants.mo_proxy_domain + "/casb/device-verification-pending",
+      "https://" + app_constants.mo_proxy_domain + "/casb/device-verification-denied"
     ]
   },
   ["responseHeaders"],
 );
 
-chrome.webRequest.onBeforeRequest.addListener(
-  function (details) {
+function handleShopifySetAccessToken (details) {
     const url = new URL(details.url);
     const pathname = url.pathname;
 
@@ -181,7 +201,7 @@ chrome.webRequest.onBeforeRequest.addListener(
         const cookieStores = await getAllCookieStores();
         const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
 
-        setCookieWithOriginalDomain(storeTabId.id, ".shopify.com.miniorange.com");
+        setCookieWithOriginalDomain(storeTabId.id, ".shopify.com." + app_constants.mo_domain);
 
         if (pathname === "/set-access-token") {
 
@@ -219,14 +239,7 @@ chrome.webRequest.onBeforeRequest.addListener(
         }
       }
     });
-  },
-  {
-    urls: [
-      "https://accounts.shopify.com.miniorange.com/set-access-token*?IsRedirect=true"
-    ]
-  },
-  ["requestBody"]
-);
+  }
 
 
 
@@ -295,9 +308,7 @@ chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
   ]
 }, ['asyncBlocking']);
 
-
-chrome.webRequest.onBeforeRequest.addListener(
-  async function (details) {
+async function handleClearValgenesisSession(details) {
     let url = new URL(details.url);
     const urlParams = url.searchParams;
     const postLogoutRedirectUrl = urlParams.get('postLogoutRedirectURL');
@@ -308,24 +319,16 @@ chrome.webRequest.onBeforeRequest.addListener(
     await extractDomainFromPacScript(app_constants["valgenesis"].custom_rules[url.hostname].replace("*://", ""));
 
       await removeAllCookies(storeTabId.id,url.hostname);
-      await removeSpecificCookie(storeTabId.id, app_constants["valgenesis"].mo_proxy_token_name, "miniorange.com");
+      await removeSpecificCookie(storeTabId.id, app_constants["valgenesis"].mo_proxy_token_name, app_constants.mo_domain);
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs.length > 0) {
         chrome.tabs.update(tabs[0].id, { url: postLogoutRedirectUrl });
       }
     });  
-  },
-  {
-    urls: [
-      "*://*/miniorange-casb/clear-session/valgenesis?postLogoutRedirectURL*",
-    ]
-  },
-  ["requestBody"]
-);
+  }
 
-chrome.webRequest.onBeforeRequest.addListener(
-  async function (details) {
+async function handleClearCasbSession(details) {
     let url = new URL(details.url);
     const urlParams = url.searchParams;
     const casbApp = urlParams.get('appName'); //appName param value should be same as key defined in app_constants
@@ -336,7 +339,7 @@ chrome.webRequest.onBeforeRequest.addListener(
     for (const app_cookie_details of app_constants[casbApp].app_session_cookies) {
       await removeAllCookies(storeTabId.id,app_cookie_details.domain);
     }
-    await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, "miniorange.com");
+    await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants.mo_domain);
     await removeSpecificCookie(storeTabId.id, app_constants[casbApp].mo_proxy_token_name, app_constants[casbApp].mo_proxy_cookie_domain);
     await disableScapProxy(casbApp);
 
@@ -345,18 +348,11 @@ chrome.webRequest.onBeforeRequest.addListener(
         chrome.tabs.update(tabs[0].id, { url: app_constants[casbApp].post_logout_redirect_url });
       }
     });
-  },
-  {
-    urls: [
-      "*://*/miniorange-casb/clear-session?appName*",
-    ]
-  },
-  ["requestBody"]
-);
+  }
 
 
 async function initializeExtension() {
-  chrome.runtime.setUninstallURL('https://proxy.miniorange.com/casb-extension/feedback', async () => {
+  chrome.runtime.setUninstallURL('https://' + app_constants.mo_proxy_domain + '/casb-extension/feedback', async () => {
     var currentTab = await getCurrentTab();
     var currentTabId = currentTab.id;
     var cookieStores = await getAllCookieStores();
