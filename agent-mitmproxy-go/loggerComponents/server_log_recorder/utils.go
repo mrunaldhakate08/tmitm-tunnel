@@ -3,12 +3,12 @@ package server_log_recorder
 import (
 	"encoding/base64"
 	"fmt"
+	"github.com/google/uuid"
 	"net/url"
 	"os"
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 )
 
 func GetWorkingDirectory() string {
@@ -24,7 +24,7 @@ func ParseCookieString(cookieString string) map[string]string {
 	cookieMap := make(map[string]string)
 	cookies := strings.Split(cookieString, "; ")
 
-	if len(cookies) < 1 {
+	if len(cookies) <= 1 {
 		return nil
 	}
 
@@ -43,7 +43,6 @@ func ParseCookieString(cookieString string) map[string]string {
 
 func GetUuidValue(cookieString string, userId string) (string, bool) {
 	cookieMap := ParseCookieString(cookieString)
-
 	if cookieValue, exists := cookieMap["MOUUID"]; exists {
 		return cookieValue, false
 	} else {

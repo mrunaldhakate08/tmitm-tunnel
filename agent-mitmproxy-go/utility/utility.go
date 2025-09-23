@@ -49,27 +49,24 @@ func GetClientIp(flow *proxy.Flow) string {
 }
 
 func ParseCookieString(cookieString string) map[string]string {
-    cookieMap := make(map[string]string)
-    cookies := strings.Split(cookieString, "; ")
+	cookieMap := make(map[string]string)
+	cookies := strings.Split(cookieString, "; ")
 
+	if len(cookies) < 1 {
+		return nil
+	}
 
-    if len(cookies) < 1 {
-        return nil
-    }
+	for _, cookiePair := range cookies {
+		cookieParts := strings.SplitN(cookiePair, "=", 2)
+		key := cookieParts[0]
+		value, err := url.QueryUnescape(cookieParts[1])
+		if err != nil {
+			panic(err) // Handle errors appropriately
+		}
+		cookieMap[key] = value
+	}
 
-
-    for _, cookiePair := range cookies {
-        cookieParts := strings.SplitN(cookiePair, "=", 2)
-        key := cookieParts[0]
-        value, err := url.QueryUnescape(cookieParts[1])
-        if err != nil {
-            panic(err) // Handle errors appropriately
-        }
-        cookieMap[key] = value
-    }
-
-
-    return cookieMap
+	return cookieMap
 }
 
 func BuildCookieString(cookieMap map[string]string) string {
