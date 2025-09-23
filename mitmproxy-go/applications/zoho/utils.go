@@ -61,6 +61,9 @@ var applicationKeys = map[*regexp.Regexp]string{
 	regexp.MustCompile(`^sites\.zoho\.[a-z]{2,}$`):                                          "sites",
 	regexp.MustCompile(`^campaigns\.zoho\.[a-z]{2,}$`):                                      "campaigns",
 	regexp.MustCompile(`^workdrive\.zoho\.[a-z]{2,}$|^workdrivecallback\.zoho\.[a-z]{2,}$`): "workdrive",
+	regexp.MustCompile(`^console\.catalyst\.zoho\.[a-z]{2,}$`):                              "catalyst",
+	regexp.MustCompile(`^workerly\.zoho\.[a-z]{2,}$`):                                       "workerly",
+	regexp.MustCompile(`^rpa\.zoho\.[a-z]{2,}$`):                                            "rpa",
 	regexp.MustCompile(`^static\.zohocdn\.[a-z]{2,}$|^zmdownloadfree-accl\.zoho\.[a-z]{2,}$|^download-accl\.zoho\.[a-z]{2,}$|^download\.zoho\.[a-z]{2,}$`): "refererDomain",
 }
 
