@@ -37,23 +37,21 @@ func HandleCASBRequest(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uui
 			return
 		}
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, uuid, rcuid)
+		return
 	}
-	if access {
-		server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-			"host":  flow.Request.URL.Host,
-			"cycle": "request",
-		}, "Request cookie update flow initiated.")
-		cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt, uuid, rcuid)
-	}
+
+	server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+		"host":  flow.Request.URL.Host,
+		"cycle": "request",
+	}, "Request cookie update flow initiated.")
+	cookieManager.UpdateCASBRequestCookies(flow, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt, uuid, rcuid)
+
 }
 
 func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string) {
 	funcName := "func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uuid string, rcuid string)"
 	hostSelector := Office365ApplicationSelector{}
 	appName := hostSelector.SelectApplication(flow.Request.URL.Host, flow.Request.URL.RequestURI())
-
-	nonce := utility.GetApplicationNonce(flow, "office365", uuid, rcuid)
-	flow.Response.CustomParameters = map[string]interface{}{"nonce": nonce}
 
 	access, RestrictionTemplate := restrictionHandler.RestrictionServiceCASB(flow, jwtToken, appName, "response", envConfig.RetrieveStaticEnvConfig().Office365AppKey, uuid, rcuid)
 	if !access {
@@ -64,48 +62,54 @@ func HandleCASBResponse(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, uu
 			"cycle":    "response",
 		}, "Access is restricted for the application.")
 		applicationCustomResponseHandler.ApplicationRestrictedResponseHandler(flow, RestrictionTemplate.RestrictionContext, uuid, rcuid)
+		return
 	}
 
-	if access {
-		server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-			"host":  flow.Request.URL.Host,
-			"cycle": "response",
-		}, "Response cookie update flow initiated.")
-		cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt, jwtToken.Expiry, uuid, rcuid)
-	}
+	server_log_recorder.WriteDebugLogForFlow(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+		"host":  flow.Request.URL.Host,
+		"cycle": "response",
+	}, "Response cookie update flow initiated.")
+	cookieManager.UpdateCASBResponseCookies(flow, envConfig.RetrieveStaticEnvConfig().Office365AppKey, envConfig.RetrieveStaticEnvConfig().EncryptionMechanismDynamicRotEncrypt, jwtToken.Expiry, uuid, rcuid)
+
 }
 
 func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string) {
 	funcName := "func SamlRequestModifier(flow *proxy.Flow, uuid string, rcuid string)"
 
 	samlResponse, exists := utility.GetQueryParam(string(flow.Request.Body), "SAMLResponse", uuid, rcuid)
-	if exists {
-		samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
-		if err != nil {
-			server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"samlResponse": samlResponse,
-			}, err.Error(), "Error occurred in partitioning SAML.")
-		}
-		samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4, uuid, rcuid)
-		if err != nil {
-			server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"samlResponse":      samlResponse,
-				"samlResponseParts": samlResponseParts,
-				"shiftAmount":       4,
-			}, err.Error(), "Error occurred in rotating SAML.")
-		}
-
-		updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
-		if update {
-			flow.Request.Body = []byte(updatedValue)
-		} else {
-			server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
-				"oldSamlResponse":     samlResponse,
-				"samlResponseRotated": strings.Join(samlResponseRotated, ""),
-				"updatedValueOfQuery": updatedValue,
-				"updateSaml":          update,
-				"shiftAmount":         4,
-			}, err.Error(), "Error occurred in updating the SAML response in the body.")
-		}
+	if !exists {
+		return
 	}
+
+	samlResponseParts, err := cipher_suite.SplitSamlXmlIntoParts(samlResponse, len(samlResponse)/10, uuid, rcuid)
+	if err != nil {
+		server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+			"samlResponse": samlResponse,
+		}, err.Error(), "Error occurred in partitioning SAML.")
+		return
+	}
+	samlResponseRotated, err := cipher_suite.ShiftSamlResponsePartsBackward(samlResponseParts, 4, uuid, rcuid)
+	if err != nil {
+		server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+			"samlResponse":      samlResponse,
+			"samlResponseParts": samlResponseParts,
+			"shiftAmount":       4,
+		}, err.Error(), "Error occurred in rotating SAML.")
+		return
+	}
+
+	updatedValue, update := utility.UpdateQueryParam(string(flow.Request.Body), "SAMLResponse", strings.Join(samlResponseRotated, ""), uuid, rcuid)
+	if !update {
+		server_log_recorder.WriteErrorLog(casbAppName, uuid, rcuid, filePath+"/casbFlow.go", packageName, funcName, map[string]interface{}{
+			"oldSamlResponse":     samlResponse,
+			"samlResponseRotated": strings.Join(samlResponseRotated, ""),
+			"updatedValueOfQuery": updatedValue,
+			"updateSaml":          update,
+			"shiftAmount":         4,
+		}, err.Error(), "Error occurred in updating the SAML response in the body.")
+		return
+
+	}
+	flow.Request.Body = []byte(updatedValue)
+
 }

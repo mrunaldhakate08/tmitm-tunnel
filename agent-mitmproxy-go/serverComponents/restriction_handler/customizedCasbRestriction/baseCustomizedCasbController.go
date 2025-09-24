@@ -13,7 +13,7 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 		{
 			if flowType == "request" {
 				casbAccess = customizedOffice365RequestRestrictionController(flow, parsedToken, appName, uuid, rcuid)
-			} else if flowType == "response" {
+			} else {
 				casbAccess = customizedOffice365ResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			}
 		}

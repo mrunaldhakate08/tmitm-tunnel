@@ -47,9 +47,26 @@ func customizedOffice365RequestRestrictionController(flow *proxy.Flow, token *jw
 		case restriction.DisableCopy && !restriction.CopyFunc(flow):
 			resultRestriction.AppFound = true
 			resultRestriction.Access = false
+			resultRestriction.Template = &restrictionStructures.RestrictionTemplate{
+				RestrictionContext: map[string]string{
+					"{ErrorCode}": "403",
+					"{h1}":        "Access Denied",
+					"{p1}":        "This request has been blocked by the application security policy.",
+					"{p2}":        "Operation blocked by MiniOrange CASB restriction Policy",
+				},
+			}
 
 		case restriction.DisableDelete && !restriction.DeleteFunc(flow):
 			resultRestriction.AppFound = true
+			resultRestriction.Access = false
+			resultRestriction.Template = &restrictionStructures.RestrictionTemplate{
+				RestrictionContext: map[string]string{
+					"{ErrorCode}": "403",
+					"{h1}":        "Access Denied",
+					"{p1}":        "This request has been blocked by the application security policy.",
+					"{p2}":        "Operation blocked by MiniOrange CASB restriction Policy",
+				},
+			}
 		}
 	}
 	return resultRestriction

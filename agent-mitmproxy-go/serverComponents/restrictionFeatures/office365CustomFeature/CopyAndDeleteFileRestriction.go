@@ -29,7 +29,7 @@ func SharepointAppsFileCopyRestriction(flow *proxy.Flow) bool {
 }
 
 func SharepointAppsFileDeleteRestriction(flow *proxy.Flow) bool {
-	if strings.Contains(string(flow.Request.Body), "recycle") {
+	if strings.Contains(string(flow.Request.Body), "recycle") || strings.Contains(string(flow.Request.URL.RawQuery), "DeleteFile") {
 		return false
 	}
 	return true
