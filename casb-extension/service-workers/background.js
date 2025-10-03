@@ -310,22 +310,16 @@ chrome.webRequest.onAuthRequired.addListener(function (details, callbackFn) {
 
 async function handleClearValgenesisSession(details) {
     let url = new URL(details.url);
-    const urlParams = url.searchParams;
-    const postLogoutRedirectUrl = urlParams.get('postLogoutRedirectURL');
+    
     const currentTabId = details.tabId;
     const cookieStores = await getAllCookieStores();
     const storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-    await extractDomainFromPacScript(url.hostname);
-    await extractDomainFromPacScript(app_constants["valgenesis"].custom_rules[url.hostname].replace("*://", ""));
+    extractDomainFromPacScript(url.hostname);
+    extractDomainFromPacScript(app_constants["valgenesis"].custom_rules[url.hostname].replace("*://", ""));
 
-      await removeAllCookies(storeTabId.id,url.hostname);
-      await removeSpecificCookie(storeTabId.id, app_constants["valgenesis"].mo_proxy_token_name, app_constants.mo_domain);
+    removeAllCookies(storeTabId.id,url.hostname);
+    removeSpecificCookie(storeTabId.id, app_constants["valgenesis"].mo_proxy_token_name, app_constants.mo_domain);
 
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs.length > 0) {
-        chrome.tabs.update(tabs[0].id, { url: postLogoutRedirectUrl });
-      }
-    });  
   }
 
 async function handleClearCasbSession(details) {

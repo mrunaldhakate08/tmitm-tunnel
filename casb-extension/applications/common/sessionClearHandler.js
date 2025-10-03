@@ -67,7 +67,8 @@
     if (loader) {
       loader.remove();
     }
-    
+
+
     // Optionally restore original content
     const body = document.body;
     if (body && body.hasAttribute('data-original-content')) {
@@ -89,9 +90,19 @@
     sendResponse({ success: true });
   });
   
-  // Auto-hide loader after a delay (fallback)
+
+  //redirect to the postLogoutRedirectURL after 2 seconds
   setTimeout(() => {
-    hideLoader();
-  }, 5000); // 5 seconds timeout
+    const url = new URL(window.location.href);
+    const urlParams = url.searchParams;
+    const postLogoutRedirectUrl = urlParams.get('postLogoutRedirectURL');
+    window.location.href = postLogoutRedirectUrl;
+  }, 2000);
+
+
+  // Auto-hide loader after a delay (fallback)
+  // setTimeout(() => {
+  //   hideLoader();
+  // }, 5000); // 5 seconds timeout
   
 })();
