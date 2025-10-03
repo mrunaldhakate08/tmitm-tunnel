@@ -46,7 +46,7 @@ func validateCasbSession(parsedToken *jwtOperations.ProxyToken, logger *logger.L
 	// update operation for last_validated field
 	update := bson.M{
 		"$set": bson.M{
-			"users.$[user].sessions.$[session].last_validated": time.Now().Unix(),
+			"users.$[user].sessions.$[session].last_validated": int32(time.Now().Unix()),
 		},
 	}
 
