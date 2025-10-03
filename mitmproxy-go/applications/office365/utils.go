@@ -112,13 +112,14 @@ var applicationSelectionDomainsAndPathBasedKeys = map[*regexp2.Regexp]map[*regex
 		regexp2.MustCompile(`^/personal/(.*?!/download.aspx|.docx&|.vsdx&|.pptx&).xlsx.*`, 0):  "word",
 		regexp2.MustCompile(`^/personal/.*/_api(?:/site/CreateCopyJobs|/\$batch)`, 0):			"onedrive",
 		regexp2.MustCompile(`^\/personal\/+.*\/download.aspx`, 0):								"word",
-		regexp2.MustCompile(`^/personal/.*/_api/(?!/site/CreateCopyJobs|\$batch).*`, 0):		"powerpoint",
+		regexp2.MustCompile(`^/personal/.*/_api/(?!sp\.RecentFileCollection\.DeltaSync|SP\.List\.GetListDataAsStream|contextinfo|/site/CreateCopyJobs|\$batch).*`, 0):	"powerpoint",
 		regexp2.MustCompile(`^/:o:/r/`, 0):                                                     "onenote",
 		regexp2.MustCompile(`^/:u:/r/`, 0):                                                     "visio",
 		regexp2.MustCompile(`(.*/lists.aspx)|(.*/Lists/.*)|(.*/Lists.aspx?)`, 0):               "lists",
 		regexp2.MustCompile(`.*/stream.aspx.*`, 0):                                             "stream",
 		regexp2.MustCompile(`^/_forms/default\.aspx.*`, 0):                                     "public", //endpoint for authentication or redirection
 		regexp2.MustCompile(`^(?!/:w:/r/|/:x:/r/|/:p:/r/|/:o:/r/|/:u:/r/|^/personal/(?!.*/download.aspx$).*$|^\/personal\/+.*\/download.aspx$).*`, 0): "onedrive",
+		regexp2.MustCompile(`^\/personal\/+.*\/onedrive.aspx`, 0):                              "onedrive",
 	},
 	regexp2.MustCompile(`^(?!.*-my\.sharepoint\.com$).*\.sharepoint\.com`, 0): {
 		regexp2.MustCompile(`(.*/vivahome.aspx|.*vivahomefeed.aspx)`, 0): "connections",
