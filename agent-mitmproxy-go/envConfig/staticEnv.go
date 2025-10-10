@@ -3,6 +3,7 @@ package envConfig
 var staticEnv *StaticEnv
 
 var (
+	Office365AppKey                      = ""
 	GoogleAppKey                         = ""
 	ValgenesisAppKey                     = ""
 	WrikeAppKey                          = ""
@@ -18,6 +19,7 @@ var (
 )
 
 type StaticEnv struct {
+	Office365AppKey                      string `mapstructure:"office365AppKey"`
 	GoogleAppKey                         string `mapstructure:"googleAppKey"`
 	ValgenesisAppKey                     string `mapstructure:"valgenesisAppKey"`
 	WrikeAppKey                          string `mapstructure:"wrikeAppKey"`
@@ -40,6 +42,7 @@ func RetrieveStaticEnvConfig() *StaticEnv {
 func init() {
 	// Initialize the global staticEnv with ldflags values
 	staticEnv = &StaticEnv{
+		Office365AppKey:                      Office365AppKey,
 		GoogleAppKey:                         GoogleAppKey,
 		ValgenesisAppKey:                     ValgenesisAppKey,
 		WrikeAppKey:                          WrikeAppKey,

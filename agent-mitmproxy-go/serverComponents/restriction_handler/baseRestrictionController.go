@@ -3,6 +3,7 @@ package restrictionHandler
 import (
 	"agent-mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 	jwtOperations "agent-mitmproxy-go/serverComponents/jwt_operations"
+	"agent-mitmproxy-go/serverComponents/restriction_handler/customizedCasbRestriction"
 	"agent-mitmproxy-go/serverComponents/restrictionFeatures/countryBasedRestriction"
 	"agent-mitmproxy-go/serverComponents/restrictionFeatures/deviceBasedRestriction"
 	"agent-mitmproxy-go/serverComponents/restrictionFeatures/fileTypeBasedRestriction"
@@ -197,6 +198,10 @@ func getApplicationRestrictionAccess(flow *proxy.Flow, parsedJwtToken *jwtOperat
 		if completeAppRestrictionRestriction.AppFound == true {
 			return completeAppRestrictionRestriction.Access, completeAppRestrictionRestriction.Template
 		}
+	}
+	isCustomizedCasbRestrictedApplication := customizedCasbRestriction.RestrictionBaseController(flow, parsedJwtToken, appName, flowType, casbApp, uuid, rcuid)
+	if isCustomizedCasbRestrictedApplication != nil && isCustomizedCasbRestrictedApplication.AppFound == true {
+		return isCustomizedCasbRestrictedApplication.Access, isCustomizedCasbRestrictedApplication.Template
 	}
 
 	isCustomApplication := checkApplicationInCustomRestrictedList(flow, parsedJwtToken, appName, flowType, casbApp, uuid, rcuid)
