@@ -5,6 +5,7 @@ import (
 	deafult_application "agent-mitmproxy-go/applications/default_application"
 	"agent-mitmproxy-go/applications/google"
 	"agent-mitmproxy-go/applications/odoo"
+	"agent-mitmproxy-go/applications/office365"
 	"agent-mitmproxy-go/applications/valgenesis"
 	"agent-mitmproxy-go/applications/wrike"
 
@@ -16,6 +17,10 @@ func ApplicationSelectorRequest(flow *proxy.Flow) {
 
 	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
 	switch applicationType {
+	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
+		{
+			office365.RequestModifier(flow)
+		}
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.RequestModifier(flow)
@@ -44,6 +49,10 @@ func ApplicationSelectorResponse(flow *proxy.Flow) {
 	applicationType := applicationDomainSelectorUtility.GetApplicationType(flow.Request.URL.Host)
 
 	switch applicationType {
+	case envConfig.RetrieveStaticEnvConfig().Office365AppKey:
+		{
+			office365.ResponseModifier(flow)
+		}
 	case envConfig.RetrieveStaticEnvConfig().GoogleAppKey:
 		{
 			google.ResponseModifier(flow)
