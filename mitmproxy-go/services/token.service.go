@@ -112,7 +112,37 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, logger *logger.Logger) (st
 	logger.Info("Starting GAT retrieval from database")
 	logger.Debug("GAT retrieval details - JWTToken Contains: %t", jwtToken != nil)
 
-	collectionName := fmt.Sprintf("%s%s", jwtToken.CasbApplication, Sessions)
+	// Determine collection name - Shopify requires special handling
+	var collectionName string
+	switch jwtToken.CasbApplication {
+	case "shopify":
+		{
+			// For Shopify, use AppType.AppName to determine the correct collection
+			var shopifyCollectionName string
+			if jwtToken.AppType != nil {
+				switch jwtToken.AppType.AppName {
+				case "shopify_non_plus":
+					shopifyCollectionName = "shopifynonplussessions"
+				case "shopify_plus":
+					shopifyCollectionName = "shopifyplussessions"
+				default:
+					// Fallback to shopifynonplussessions if AppType.AppName is not set
+					shopifyCollectionName = "shopifynonplussessions"
+				}
+			} else {
+				shopifyCollectionName = "shopifynonplussessions"
+			}
+			collectionName = shopifyCollectionName
+			appTypeName := "nil"
+			if jwtToken.AppType != nil {
+				appTypeName = jwtToken.AppType.AppName
+			}
+			logger.Debug("Shopify collection determined - CollectionName: %s, AppType.AppName: %s", collectionName, appTypeName)
+		}
+	default:
+		// For all other applications
+		collectionName = fmt.Sprintf("%s%s", jwtToken.CasbApplication, Sessions)
+	}
 
 	groupId, err := primitive.ObjectIDFromHex(jwtToken.GroupId)
 	if err != nil {
