@@ -295,6 +295,9 @@ func extractSNIFromTLS(data []byte) string {
 		offset += 2
 
 		// Extension length (2 bytes)
+		if offset+2 > len(data) {
+			break
+		}
 		extLen := int(data[offset])<<8 | int(data[offset+1])
 		offset += 2
 
@@ -305,15 +308,21 @@ func extractSNIFromTLS(data []byte) string {
 			// [2] = name type (0x00 = host_name)
 			// [3-4] = name length (2 bytes)
 			// [5+] = name
-			if data[offset+2] == 0x00 { // host_name
-				nameLen := int(data[offset+3])<<8 | int(data[offset+4])
-				if offset+5+nameLen <= len(data) {
-					name := string(data[offset+5 : offset+5+nameLen])
-					return name
+			if offset+5 <= len(data) && data[offset+2] == 0x00 { // host_name
+				if offset+5 <= len(data) {
+					nameLen := int(data[offset+3])<<8 | int(data[offset+4])
+					if offset+5+nameLen <= len(data) {
+						name := string(data[offset+5 : offset+5+nameLen])
+						return name
+					}
 				}
 			}
 		}
 
+		// Move to next extension
+		if offset+extLen > len(data) {
+			break
+		}
 		offset += extLen
 	}
 
@@ -379,11 +388,14 @@ func NewTransparentProxyHandler(proxy *Proxy) *TransparentProxyHandler {
 func (h *TransparentProxyHandler) HandleConnection(ctx context.Context, conn net.Conn) error {
 	defer conn.Close()
 
+	// Log connection received
+	log.Infof("[TRANSPARENT] Connection received from %s to %s", conn.RemoteAddr(), conn.LocalAddr())
+
 	// Get original destination
 	originalDst, err := h.originalDst.GetOriginalDestination(conn)
 	if err != nil {
 		// If SO_ORIGINAL_DST fails, try to extract from first data packet
-		log.Debugf("[TRANSPARENT] SO_ORIGINAL_DST not available, will extract from data: %v", err)
+		log.Infof("[TRANSPARENT] SO_ORIGINAL_DST not available (expected on Windows/WinDivert), will extract from data: %v", err)
 		return h.handleConnectionWithPeek(ctx, conn)
 	}
 
@@ -406,18 +418,56 @@ func (h *TransparentProxyHandler) HandleConnection(ctx context.Context, conn net
 // handleConnectionWithPeek handles connection when SO_ORIGINAL_DST is not available
 // It peeks at the first data packet to extract destination and resolves it via DNS
 func (h *TransparentProxyHandler) handleConnectionWithPeek(ctx context.Context, conn net.Conn) error {
-	// Peek at the first bytes to determine destination
-	peekBuf := make([]byte, 4096)
+	// Log that we're using peek method
+	log.Infof("[TRANSPARENT] Using peek method to extract destination from connection data")
+
+	// Try to read more data if initial read doesn't give us enough
+	// TLS ClientHello can be fragmented across multiple packets
+	peekBuf := make([]byte, 8192) // Increased buffer size
+	totalRead := 0
+
+	// First read with timeout
 	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
-	n, err := conn.Read(peekBuf)
+	n, err := conn.Read(peekBuf[totalRead:])
 	conn.SetReadDeadline(time.Time{}) // Clear deadline
 
 	if err != nil {
+		log.Errorf("[TRANSPARENT] Failed to read initial data: %v", err)
 		return fmt.Errorf("failed to read initial data: %w", err)
 	}
 
 	if n == 0 {
+		log.Errorf("[TRANSPARENT] No data received from client")
 		return errors.New("no data received from client")
+	}
+
+	totalRead = n
+	log.Infof("[TRANSPARENT] Read %d bytes from client", totalRead)
+	if totalRead >= 10 {
+		log.Infof("[TRANSPARENT] First 10 bytes: %x", peekBuf[:10])
+	} else {
+		log.Infof("[TRANSPARENT] First %d bytes: %x", totalRead, peekBuf[:totalRead])
+	}
+
+	// If this looks like TLS but we don't have enough data, try reading more
+	// TLS record header is 5 bytes, check if we have complete record
+	if totalRead >= 5 && peekBuf[0] == 0x16 && peekBuf[1] == 0x03 {
+		// TLS handshake detected
+		recordLen := int(peekBuf[3])<<8 | int(peekBuf[4])
+		expectedLen := 5 + recordLen
+
+		if totalRead < expectedLen && totalRead < len(peekBuf) {
+			// Try to read more data to get complete TLS record
+			log.Debugf("[TRANSPARENT] TLS record incomplete (%d/%d bytes), reading more...", totalRead, expectedLen)
+			conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+			additionalRead, err := conn.Read(peekBuf[totalRead:])
+			conn.SetReadDeadline(time.Time{})
+
+			if err == nil && additionalRead > 0 {
+				totalRead += additionalRead
+				log.Infof("[TRANSPARENT] Read additional %d bytes, total: %d", additionalRead, totalRead)
+			}
+		}
 	}
 
 	// Get local port as hint
@@ -425,15 +475,26 @@ func (h *TransparentProxyHandler) handleConnectionWithPeek(ctx context.Context, 
 	portHint := 0
 	if tcpAddr, ok := localAddr.(*net.TCPAddr); ok {
 		portHint = tcpAddr.Port
+		log.Infof("[TRANSPARENT] Local port hint: %d", portHint)
 	}
 
 	// Extract destination hostname from data (TLS SNI or HTTP Host header)
-	host, port := extractDestinationFromData(peekBuf[:n], portHint)
+	host, port := extractDestinationFromData(peekBuf[:totalRead], portHint)
 	if host == "" {
-		return errors.New("could not extract destination from connection data")
+		firstBytesLen := 100
+		if totalRead < firstBytesLen {
+			firstBytesLen = totalRead
+		}
+		log.Errorf("[TRANSPARENT] Could not extract destination from connection data (first %d bytes: %x)", totalRead, peekBuf[:firstBytesLen])
+
+		// Fallback: Try to use the connection's local address as a hint
+		// This is a last resort - we can't properly proxy without knowing the destination
+		// But we can try to use IP-based connection
+		log.Warnf("[TRANSPARENT] Falling back to IP-based connection (may not work correctly)")
+		return h.handleConnectionWithIPFallback(ctx, conn, peekBuf[:totalRead], portHint)
 	}
 
-	log.Debugf("[TRANSPARENT] Extracted destination hostname: %s:%d", host, port)
+	log.Infof("[TRANSPARENT] Extracted destination hostname: %s:%d", host, port)
 
 	// Resolve hostname to IP address using DNS
 	originalDst, err := resolveDestination(host, port)
@@ -447,7 +508,7 @@ func (h *TransparentProxyHandler) handleConnectionWithPeek(ctx context.Context, 
 	isHTTPS := (peekBuf[0] == 0x16 && peekBuf[1] == 0x03) || port == 443 || port == 8443
 
 	// Create a tee reader to forward the peeked data
-	peekedData := peekBuf[:n]
+	peekedData := peekBuf[:totalRead]
 	remainingReader := io.MultiReader(bytes.NewReader(peekedData), conn)
 
 	if isHTTPS {
@@ -458,6 +519,55 @@ func (h *TransparentProxyHandler) handleConnectionWithPeek(ctx context.Context, 
 	} else {
 		// For HTTP, create a request from the peeked data and remaining connection
 		return h.handleHTTPConnectionWithReader(ctx, remainingReader, host, originalDst)
+	}
+}
+
+// handleConnectionWithIPFallback handles connection when destination extraction fails
+// This is a fallback that tries to use IP-based connection (may not work for HTTPS)
+func (h *TransparentProxyHandler) handleConnectionWithIPFallback(ctx context.Context, conn net.Conn, peekBuf []byte, portHint int) error {
+	log.Warnf("[TRANSPARENT] Using IP fallback - connection may not work correctly")
+
+	// Try to determine if this is HTTPS based on port
+	isHTTPS := portHint == 443 || portHint == 8443
+
+	if isHTTPS {
+		// For HTTPS, we need SNI for certificate generation
+		// Without SNI, we can't generate proper certificates
+		log.Errorf("[TRANSPARENT] Cannot handle HTTPS without SNI - connection will fail")
+		return errors.New("cannot extract SNI from TLS ClientHello")
+	} else {
+		// For HTTP, try to extract from Host header
+		// Read more data to get complete HTTP request
+		buf := make([]byte, 4096)
+		totalRead := len(peekBuf)
+		copy(buf, peekBuf)
+
+		if totalRead < len(buf) {
+			conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+			n, err := conn.Read(buf[totalRead:])
+			conn.SetReadDeadline(time.Time{})
+
+			if err == nil && n > 0 {
+				totalRead += n
+			}
+		}
+
+		host := extractHostFromHTTP(string(buf[:totalRead]))
+		if host == "" {
+			return errors.New("could not extract destination from HTTP Host header")
+		}
+
+		port := 80
+		if portHint > 0 {
+			port = portHint
+		}
+
+		originalDst, err := resolveDestination(host, port)
+		if err != nil {
+			return fmt.Errorf("failed to resolve destination %s:%d: %w", host, port, err)
+		}
+
+		return h.handleHTTPConnectionWithReader(ctx, io.MultiReader(bytes.NewReader(buf[:totalRead]), conn), host, originalDst)
 	}
 }
 
