@@ -186,6 +186,7 @@ func (proxy *Proxy) StartTransparent() error {
 
 	proxy.transparentListener = ln
 	log.Infof("Transparent proxy listening on %s", addr)
+	log.Infof("Waiting for connections...")
 
 	ctx := context.Background()
 	for {
@@ -200,10 +201,12 @@ func (proxy *Proxy) StartTransparent() error {
 			}
 		}
 
+		log.Infof("[TRANSPARENT] New connection accepted from %s", conn.RemoteAddr())
+
 		// Handle each connection in a goroutine
 		go func(c net.Conn) {
 			if err := proxy.transparentHandler.HandleConnection(ctx, c); err != nil {
-				log.Debugf("Transparent connection error: %v", err)
+				log.Errorf("Transparent connection error: %v", err)
 			}
 		}(conn)
 	}
