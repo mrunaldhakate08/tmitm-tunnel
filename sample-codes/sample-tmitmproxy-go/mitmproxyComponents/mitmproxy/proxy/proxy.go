@@ -35,6 +35,7 @@ type Proxy struct {
 	server              *http.Server
 	interceptor         *middle
 	transparentListener net.Listener
+	transparentUDPConn  *net.UDPConn
 	transparentHandler  *TransparentProxyHandler
 }
 
@@ -153,6 +154,9 @@ func (proxy *Proxy) Close() error {
 	if proxy.transparentListener != nil {
 		proxy.transparentListener.Close()
 	}
+	if proxy.transparentUDPConn != nil {
+		proxy.transparentUDPConn.Close()
+	}
 	return err
 }
 
@@ -161,6 +165,9 @@ func (proxy *Proxy) Shutdown(ctx context.Context) error {
 	proxy.interceptor.close()
 	if proxy.transparentListener != nil {
 		proxy.transparentListener.Close()
+	}
+	if proxy.transparentUDPConn != nil {
+		proxy.transparentUDPConn.Close()
 	}
 	return err
 }
@@ -179,34 +186,63 @@ func (proxy *Proxy) StartTransparent() error {
 	// Start the interceptor for TLS interception (needed for HTTPS in transparent mode)
 	go proxy.interceptor.start()
 
+	// Start TCP listener for HTTP/1, HTTP/2, and HTTPS
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("failed to listen on transparent proxy address %s: %w", addr, err)
 	}
 
 	proxy.transparentListener = ln
-	log.Infof("Transparent proxy listening on %s", addr)
+	log.Infof("Transparent proxy TCP listening on %s", addr)
+
+	// Start UDP listener for HTTP/3 (QUIC)
+	udpAddr, err := net.ResolveUDPAddr("udp", addr)
+	if err != nil {
+		return fmt.Errorf("failed to resolve UDP address %s: %w", addr, err)
+	}
+
+	udpConn, err := net.ListenUDP("udp", udpAddr)
+	if err != nil {
+		return fmt.Errorf("failed to listen on transparent proxy UDP address %s: %w", addr, err)
+	}
+
+	proxy.transparentUDPConn = udpConn
+	log.Infof("Transparent proxy UDP listening on %s", addr)
 
 	ctx := context.Background()
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			default:
-				log.Errorf("Failed to accept transparent connection: %v", err)
-				continue
-			}
-		}
 
-		// Handle each connection in a goroutine
-		go func(c net.Conn) {
-			if err := proxy.transparentHandler.HandleConnection(ctx, c); err != nil {
-				log.Debugf("Transparent connection error: %v", err)
+	// Handle TCP connections
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				select {
+				case <-ctx.Done():
+					return
+				default:
+					log.Errorf("Failed to accept transparent TCP connection: %v", err)
+					continue
+				}
 			}
-		}(conn)
-	}
+
+			// Handle each connection in a goroutine
+			go func(c net.Conn) {
+				if err := proxy.transparentHandler.HandleConnection(ctx, c); err != nil {
+					log.Debugf("Transparent TCP connection error: %v", err)
+				}
+			}(conn)
+		}
+	}()
+
+	// Handle UDP packets
+	go func() {
+		if err := proxy.transparentHandler.HandleUDPPackets(ctx, udpConn); err != nil {
+			log.Errorf("Transparent UDP handler error: %v", err)
+		}
+	}()
+
+	// Block on TCP listener (UDP is handled in goroutine)
+	select {}
 }
 
 func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {

@@ -25,6 +25,7 @@ import (
 // This is platform-specific and used to get the destination that was intercepted at kernel level
 type OriginalDestination interface {
 	GetOriginalDestination(conn net.Conn) (*net.TCPAddr, error)
+	GetOriginalDestinationUDP(conn *net.UDPConn, clientAddr *net.UDPAddr) (*net.UDPAddr, error)
 }
 
 // LinuxOriginalDestination implements original destination retrieval for Linux
@@ -114,6 +115,99 @@ func (l *LinuxOriginalDestination) GetOriginalDestination(conn net.Conn) (*net.T
 		ip := net.IP(buf[8:24])
 
 		addr = &net.TCPAddr{
+			IP:   ip,
+			Port: int(port),
+		}
+
+	default:
+		return nil, fmt.Errorf("unsupported socket address type: %T", sockAddr)
+	}
+
+	return addr, nil
+}
+
+// GetOriginalDestinationUDP retrieves the original destination for UDP packets
+// For UDP with iptables DNAT, SO_ORIGINAL_DST may not work reliably since UDP is connectionless
+// This implementation attempts to get the original destination using socket options
+// Note: For better UDP support, consider using iptables TPROXY mode instead of DNAT
+func (l *LinuxOriginalDestination) GetOriginalDestinationUDP(conn *net.UDPConn, clientAddr *net.UDPAddr) (*net.UDPAddr, error) {
+	file, err := conn.File()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get file descriptor: %w", err)
+	}
+	defer file.Close()
+
+	fd := int(file.Fd())
+
+	// SO_ORIGINAL_DST constant for Linux
+	const SO_ORIGINAL_DST = 80
+	const SOL_IP = 0
+	const SOL_IPV6 = 41
+
+	// Get socket address to determine if IPv4 or IPv6
+	sockAddr, err := syscall.Getsockname(fd)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get sockname: %w", err)
+	}
+
+	var addr *net.UDPAddr
+
+	// Check if IPv4 or IPv6 based on socket address
+	switch sockAddr := sockAddr.(type) {
+	case *syscall.SockaddrInet4:
+		// IPv4 original destination
+		buf := make([]byte, 16)
+		optlen := uint32(len(buf))
+
+		_, _, errno := syscall.Syscall6(
+			syscall.SYS_GETSOCKOPT,
+			uintptr(fd),
+			uintptr(SOL_IP),
+			uintptr(SO_ORIGINAL_DST),
+			uintptr(unsafe.Pointer(&buf[0])),
+			uintptr(unsafe.Pointer(&optlen)),
+			0,
+		)
+
+		if errno != 0 {
+			// For UDP with DNAT, SO_ORIGINAL_DST might not work
+			// Return error so caller can try alternative methods
+			return nil, fmt.Errorf("SO_ORIGINAL_DST not available for UDP (IPv4): %v - consider using TPROXY mode for UDP", errno)
+		}
+
+		// Parse the result: struct sockaddr_in format
+		port := binary.BigEndian.Uint16(buf[2:4])
+		ip := net.IP(buf[4:8])
+
+		addr = &net.UDPAddr{
+			IP:   ip,
+			Port: int(port),
+		}
+
+	case *syscall.SockaddrInet6:
+		// IPv6 original destination
+		buf := make([]byte, 28)
+		optlen := uint32(len(buf))
+
+		_, _, errno := syscall.Syscall6(
+			syscall.SYS_GETSOCKOPT,
+			uintptr(fd),
+			uintptr(SOL_IPV6),
+			uintptr(SO_ORIGINAL_DST),
+			uintptr(unsafe.Pointer(&buf[0])),
+			uintptr(unsafe.Pointer(&optlen)),
+			0,
+		)
+
+		if errno != 0 {
+			return nil, fmt.Errorf("SO_ORIGINAL_DST not available for UDP (IPv6): %v - consider using TPROXY mode for UDP", errno)
+		}
+
+		// Parse the result: struct sockaddr_in6 format
+		port := binary.BigEndian.Uint16(buf[2:4])
+		ip := net.IP(buf[8:24])
+
+		addr = &net.UDPAddr{
 			IP:   ip,
 			Port: int(port),
 		}
@@ -816,5 +910,133 @@ func (h *TransparentProxyHandler) writeResponseWithBody(clientConn net.Conn, res
 		}
 	}
 
+	return nil
+}
+
+// HandleUDPPackets handles UDP packets for HTTP/3 (QUIC) traffic
+// UDP is connectionless, so we handle each packet individually
+func (h *TransparentProxyHandler) HandleUDPPackets(ctx context.Context, udpConn *net.UDPConn) error {
+	buffer := make([]byte, 65535) // Maximum UDP packet size
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+			// Read UDP packet
+			n, clientAddr, err := udpConn.ReadFromUDP(buffer)
+			if err != nil {
+				// Check if connection is closed
+				if errors.Is(err, net.ErrClosed) {
+					return nil
+				}
+				log.Debugf("[TRANSPARENT] Failed to read UDP packet: %v", err)
+				continue
+			}
+
+			if n == 0 {
+				continue
+			}
+
+			// Handle each packet in a goroutine
+			packetData := make([]byte, n)
+			copy(packetData, buffer[:n])
+
+			go func(data []byte, addr *net.UDPAddr) {
+				if err := h.handleUDPPacket(ctx, udpConn, data, addr); err != nil {
+					log.Debugf("[TRANSPARENT] UDP packet handling error: %v", err)
+				}
+			}(packetData, clientAddr)
+		}
+	}
+}
+
+// handleUDPPacket handles a single UDP packet
+func (h *TransparentProxyHandler) handleUDPPacket(ctx context.Context, udpConn *net.UDPConn, data []byte, clientAddr *net.UDPAddr) error {
+	// Try to get original destination using socket options
+	// Note: For UDP with iptables DNAT, SO_ORIGINAL_DST might not work reliably
+	// since UDP is connectionless and the socket option applies to the listening socket,
+	// not per-packet. For better support, use iptables TPROXY mode for UDP.
+	originalDst, err := h.originalDst.GetOriginalDestinationUDP(udpConn, clientAddr)
+	if err != nil {
+		// SO_ORIGINAL_DST doesn't work well for UDP with DNAT
+		// For now, we'll attempt a workaround: since all UDP traffic is redirected to port 443,
+		// and QUIC typically uses port 443, we can try to forward to common QUIC destinations
+		// However, without the original destination IP, we can't reliably forward
+		log.Debugf("[TRANSPARENT] Could not get original destination from socket: %v", err)
+		log.Debugf("[TRANSPARENT] UDP packet from %s, size: %d bytes", clientAddr, len(data))
+		
+		// Check if this looks like a QUIC packet
+		// QUIC long header: first bit is 1 (0x80-0xFF)
+		// QUIC short header: first bit is 0, but has connection ID
+		isQUIC := false
+		if len(data) > 0 {
+			// QUIC long header has first bit set
+			if data[0]&0x80 != 0 {
+				isQUIC = true
+			} else if len(data) >= 4 {
+				// Short header might have connection ID, but harder to detect
+				// For now, if it's on port 443 and not obviously something else, assume QUIC
+				if udpConn.LocalAddr() != nil {
+					if addr, ok := udpConn.LocalAddr().(*net.UDPAddr); ok && addr.Port == 443 {
+						isQUIC = true
+					}
+				}
+			}
+		}
+		
+		if isQUIC {
+			log.Warnf("[TRANSPARENT] QUIC packet detected but original destination unavailable. " +
+				"UDP forwarding requires iptables TPROXY mode instead of DNAT. " +
+				"Consider updating iptables rules to use TPROXY for UDP.")
+			// Without original destination, we can't forward the packet
+			// Return error but don't crash - just log it
+			return fmt.Errorf("cannot forward UDP/QUIC packet: original destination unavailable with DNAT mode")
+		}
+		
+		return fmt.Errorf("failed to get original destination: %w", err)
+	}
+
+	log.Debugf("[TRANSPARENT] UDP packet from %s to original destination %s, size: %d bytes", clientAddr, originalDst, len(data))
+
+	// Forward packet to original destination
+	return h.forwardUDPPacket(udpConn, data, clientAddr, originalDst)
+}
+
+// forwardUDPPacket forwards a UDP packet to the original destination
+func (h *TransparentProxyHandler) forwardUDPPacket(udpConn *net.UDPConn, data []byte, clientAddr *net.UDPAddr, originalDst *net.UDPAddr) error {
+	// Create a connection to the original destination
+	serverConn, err := net.DialUDP("udp", nil, originalDst)
+	if err != nil {
+		return fmt.Errorf("failed to dial original destination %s: %w", originalDst, err)
+	}
+	defer serverConn.Close()
+
+	// Send packet to original destination
+	_, err = serverConn.Write(data)
+	if err != nil {
+		return fmt.Errorf("failed to forward packet to %s: %w", originalDst, err)
+	}
+
+	// Read response from server (with timeout)
+	serverConn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	responseBuffer := make([]byte, 65535)
+	n, err := serverConn.Read(responseBuffer)
+	if err != nil {
+		// Timeout is acceptable for UDP (no response might be normal)
+		if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+			log.Debugf("[TRANSPARENT] No response from %s (timeout)", originalDst)
+			return nil
+		}
+		return fmt.Errorf("failed to read response from %s: %w", originalDst, err)
+	}
+
+	// Forward response back to client
+	_, err = udpConn.WriteToUDP(responseBuffer[:n], clientAddr)
+	if err != nil {
+		return fmt.Errorf("failed to send response to client %s: %w", clientAddr, err)
+	}
+
+	log.Debugf("[TRANSPARENT] Forwarded UDP packet: %d bytes from %s to %s, %d bytes response", len(data), clientAddr, originalDst, n)
 	return nil
 }
