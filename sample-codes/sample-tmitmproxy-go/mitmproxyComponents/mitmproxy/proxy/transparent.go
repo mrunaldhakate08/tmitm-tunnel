@@ -632,7 +632,7 @@ func (h *TransparentProxyHandler) handleConnectionWithIPFallback(ctx context.Con
 	} else {
 		// For HTTP, try to extract from Host header
 		// Read more data to get complete HTTP request
-		buf := make([]byte, 4096)
+		buf := make([]byte, 8192)
 		totalRead := len(peekBuf)
 		copy(buf, peekBuf)
 
@@ -669,7 +669,7 @@ func (h *TransparentProxyHandler) handleConnectionWithIPFallback(ctx context.Con
 // but need to peek at ClientHello to extract SNI for certificate generation
 func (h *TransparentProxyHandler) handleHTTPSConnectionWithPeek(ctx context.Context, clientConn net.Conn, originalDst *net.TCPAddr) error {
 	// Peek at the first bytes to extract SNI (hostname) for certificate generation
-	peekBuf := make([]byte, 4096)
+	peekBuf := make([]byte, 8192)
 	clientConn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	n, err := clientConn.Read(peekBuf)
 	clientConn.SetReadDeadline(time.Time{}) // Clear deadline
