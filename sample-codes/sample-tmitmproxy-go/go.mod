@@ -5,7 +5,6 @@ go 1.21.1
 require (
 	github.com/andybalholm/brotli v1.1.0
 	github.com/go-jose/go-jose/v3 v3.0.3
-	github.com/gogo/protobuf v1.3.2
 	github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da
 	github.com/google/brotli/go/cbrotli v0.0.0-20240715182736-39bcecf4559f
 	github.com/gorilla/websocket v1.5.3
