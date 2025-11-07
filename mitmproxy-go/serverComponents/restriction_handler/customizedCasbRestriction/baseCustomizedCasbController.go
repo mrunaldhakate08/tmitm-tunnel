@@ -40,6 +40,14 @@ func RestrictionBaseController(flow *proxy.Flow, parsedToken *jwtOperations.Prox
 				casbAccess, auditContext = customizedDropboxResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
 			}
 		}
+	case "shopify":
+		{
+			if flowType == "request" {
+				casbAccess, auditContext = customizedShopifyRequestRestrictionController(flow, parsedToken, appName, uuid, rcuid)
+			} else if flowType == "response" {
+				casbAccess, auditContext = customizedShopifyResponseRestrictionController(flow, parsedToken, appName, uuid, rcuid)
+			}
+		}
 	default:
 		{
 			casbAccess = nil

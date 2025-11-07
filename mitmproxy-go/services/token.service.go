@@ -224,6 +224,9 @@ func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.Pro
 	} else if parsedGAT.DropboxCustomRestriction != nil {
 		jwtToken.DropboxCustomRestriction = parsedGAT.DropboxCustomRestriction
 		logger.Debug("Set Dropbox custom restriction from GAT to JWTToken - DropboxCustomRestriction: %+v", jwtToken.DropboxCustomRestriction)
+	} else if parsedGAT.ShopifyCustomRestriction != nil {
+		jwtToken.ShopifyCustomRestriction = parsedGAT.ShopifyCustomRestriction
+		logger.Debug("Set Shopify custom restriction from GAT to JWTToken - ShopifyCustomRestriction: %+v", jwtToken.ShopifyCustomRestriction)
 	}
 
 	logger.Debug("Setting device restriction data from GAT to JWTToken")
