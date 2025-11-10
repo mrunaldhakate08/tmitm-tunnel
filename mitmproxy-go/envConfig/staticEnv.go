@@ -44,6 +44,8 @@ type StaticEnv struct {
 	EncryptionMechanismXor               string `mapstructure:"encryptionMechanismXor"`
 	EncryptionMechanismRot13             string `mapstructure:"encryptionMechanismRot13"`
 	EncryptionMechanismDynamicRotEncrypt string `mapstructure:"encryptionMechanismDynamicRotEncrypt"`
+	ShopifyNonPlusSessionsCollectionName string `mapstructure:"shopifyNonPlusSessionsCollectionName"`
+	ShopifyPlusSessionsCollectionName    string `mapstructure:"shopifyPlusSessionsCollectionName"`
 }
 
 func RetrieveStaticEnvConfig() *StaticEnv {

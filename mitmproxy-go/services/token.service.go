@@ -115,25 +115,25 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, logger *logger.Logger) (st
 	// Determine collection name - Shopify requires special handling
 	var collectionName string
 	switch jwtToken.CasbApplication {
-	case "shopify":
+	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
 		{
 			// For Shopify, use AppType.AppName to determine the correct collection
 			var shopifyCollectionName string
 			if jwtToken.AppType != nil {
 				switch jwtToken.AppType.AppName {
-				case "shopify_non_plus":
-					shopifyCollectionName = "shopifynonplussessions"
-				case "shopify_plus":
-					shopifyCollectionName = "shopifyplussessions"
+				case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
+					shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusSessionsCollectionName
+				case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
+					shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyPlusSessionsCollectionName
 				default:
 					// Fallback to shopifynonplussessions if AppType.AppName is not set
-					shopifyCollectionName = "shopifynonplussessions"
+					shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusSessionsCollectionName
 				}
 			} else {
-				shopifyCollectionName = "shopifynonplussessions"
+				shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusSessionsCollectionName
 			}
 			collectionName = shopifyCollectionName
-			appTypeName := "nil"
+			appTypeName := ""
 			if jwtToken.AppType != nil {
 				appTypeName = jwtToken.AppType.AppName
 			}
