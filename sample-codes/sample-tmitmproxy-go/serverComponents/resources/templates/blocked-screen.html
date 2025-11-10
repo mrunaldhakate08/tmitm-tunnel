@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Access Blocked • Network Administrator</title>
+  <meta name="description" content="This page appears when access to a website is blocked by the network administrator." />
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#9aa6b2;
+      --accent-1:#4f46e5;
+      --accent-2:#06b6d4;
+      --danger:#ef4444;
+      --glass: rgba(255,255,255,0.04);
+      --radius:14px;
+      --maxw:980px;
+      --ff: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--ff);
+      background:
+        radial-gradient(1200px 600px at 10% 20%, rgba(79,70,229,0.09), transparent 8%),
+        radial-gradient(1000px 500px at 90% 80%, rgba(6,182,212,0.06), transparent 10%),
+        var(--bg);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .card{
+      width:100%;
+      max-width:var(--maxw);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:var(--radius);
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      padding:28px;
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:24px;
+      align-items:start;
+    }
+
+    @media (max-width:880px){
+      .card{grid-template-columns:1fr; padding:20px}
+      .sidebar{order:2}
+    }
+
+    .logo{
+      display:flex;
+      gap:14px;
+      align-items:center;
+    }
+    .brand mark{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:10px;
+      background: linear-gradient(90deg,var(--accent-1),var(--accent-2));
+      color:white;
+      font-weight:600;
+      font-size:13px;
+      box-shadow: 0 6px 20px rgba(79,70,229,0.14);
+    }
+
+    h1{
+      margin:12px 0 6px;
+      font-size:20px;
+      letter-spacing:-0.2px;
+      color: #eaf0ff;
+    }
+    p.lead{
+      margin:0 0 16px;
+      color:var(--muted);
+      line-height:1.5;
+    }
+
+    .status{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      padding:8px 12px;
+      border-radius:999px;
+      background:var(--glass);
+      color:var(--muted);
+      font-size:13px;
+      border:1px solid rgba(255,255,255,0.02);
+    }
+
+    .status .dot{
+      width:10px;height:10px;border-radius:50%;
+      background:var(--danger);
+      box-shadow:0 0 8px rgba(239,68,68,0.18);
+    }
+
+    /* Info list */
+    .info{
+      margin-top:18px;
+      display:flex;
+      gap:10px;
+      flex-direction:column;
+    }
+    .info .row{
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+    }
+    .label{
+      min-width:110px;
+      color:var(--muted);
+      font-size:13px;
+    }
+    .value{
+      color:#e6eef6;
+      font-weight:600;
+      font-size:14px;
+      word-break:break-word;
+    }
+
+    /* sidebar */
+    .sidebar{
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      border-radius:12px;
+      padding:18px;
+      border:1px solid rgba(255,255,255,0.02);
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      min-height:160px;
+      align-self:start;
+    }
+
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    button, .link{
+      appearance:none;
+      border:0;
+      cursor:pointer;
+      padding:10px 14px;
+      border-radius:10px;
+      font-weight:600;
+      font-size:14px;
+    }
+    .btn-primary{
+      background: linear-gradient(90deg,var(--accent-1),var(--accent-2));
+      color:white;
+      box-shadow: 0 8px 30px rgba(79,70,229,0.12);
+    }
+    .btn-ghost{
+      background:transparent;
+      color:var(--muted);
+      border:1px dashed rgba(255,255,255,0.03);
+    }
+
+    .kb{
+      margin-top:6px;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.45;
+    }
+
+    .ticket{
+      padding:12px;
+      border-radius:10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.015), transparent);
+      border:1px solid rgba(255,255,255,0.02);
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    .support{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-top:8px;
+    }
+    .avatar{
+      width:42px;height:42px;border-radius:10px;background:linear-gradient(180deg,var(--accent-1),var(--accent-2));
+      display:grid;place-items:center;color:white;font-weight:700;
+      box-shadow: 0 6px 14px rgba(6,182,212,0.12);
+    }
+
+    footer{
+      margin-top:18px;
+      color:var(--muted);
+      font-size:13px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+    }
+
+    /* small helpers */
+    .muted{color:var(--muted); font-size:13px}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace; font-size:13px}
+    .big{
+      width:78px;height:78px;border-radius:14px;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));
+      display:grid;place-items:center;font-weight:700;font-size:28px;color:white;
+      box-shadow: 0 12px 40px rgba(79,70,229,0.12);
+    }
+
+    /* SVG icon spacing */
+    .icon{
+      width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,0.02);
+    }
+
+    /* small responsive tweaks */
+    @media (max-width:480px){
+      .brand mark{display:none}
+      .label{min-width:92px;font-size:12px}
+    }
+  </style>
+</head>
+<body>
+  <main class="card" role="main" aria-labelledby="blocked-title">
+    <section>
+      <div class="logo" aria-hidden="true">
+        <div class="icon" title="Blocked">
+          <!-- Shield lock icon -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2l7 3v5c0 5-3.5 9.5-7 11-3.5-1.5-7-6-7-11V5l7-3z" fill="white" opacity="0.08"/>
+            <path d="M12 2L5 5v5c0 4.418 2.686 8.257 6.2 9.631.188.07.39.07.578 0C16.314 18.257 19 14.418 19 10V5l-7-3z" stroke="white" stroke-opacity="0.18" stroke-width="1.2" fill="none"/>
+            <path d="M12 11.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" fill="white" opacity="0.9"/>
+          </svg>
+        </div>
+        <div class="brand">
+          <div class="muted">Network Policy</div>
+          <mark>Access Blocked</mark>
+        </div>
+      </div>
+
+      <h1 id="blocked-title">Access to this site is blocked by your system administrator</h1>
+      <p class="lead">The network administrator has restricted access to the site you requested. If you believe this is an error or require access for legitimate work purposes, contact your IT support and provide the details below.</p>
+
+      <div class="status" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Blocked by policy</span>
+      </div>
+
+      <div class="info" aria-hidden="false">
+        <div class="row">
+          <div class="label">URL requested</div>
+          <div id="requested-url" class="value mono">Loading...</div>
+        </div>
+
+        <div class="row">
+          <div class="label">Time</div>
+          <div id="time" class="value mono">—</div>
+        </div>
+
+        <div class="row">
+          <div class="label">Policy</div>
+          <div id="policy" class="value">Security — Category: Restricted</div>
+        </div>
+
+        <div class="row">
+          <div class="label">Request ID</div>
+          <div id="reqid" class="value mono">#<span id="request-id">—</span></div>
+        </div>
+
+        <div class="row">
+          <div class="label">Suggestions</div>
+          <div class="value">
+            Check the URL for typos, or contact IT if this site is required for your role.
+          </div>
+        </div>
+      </div>
+
+      <div class="kb" aria-hidden="false">
+        <strong>Quick troubleshooting:</strong>
+        <ul style="margin:8px 0 0 18px; color:var(--muted)">
+          <li>Verify the address is correct and try again.</li>
+          <li>If this site is required, request an allowance with your IT team.</li>
+          <li>For IT: provide the Request ID and timestamp shown above.</li>
+        </ul>
+      </div>
+
+      <footer>
+        <div>
+          <span class="muted">If this is urgent, contact your administrator.</span>
+        </div>
+        <div class="muted">v1.0 • Network Enforcement</div>
+      </footer>
+    </section>
+
+    <aside class="sidebar" aria-label="Support panel">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="big" aria-hidden="true">!</div>
+        <div style="flex:1">
+          <div class="muted">Need help?</div>
+          <div style="font-weight:700;color:#eaf0ff;margin-top:4px">Contact IT Support</div>
+        </div>
+      </div>
+
+      <div class="ticket" id="support-text">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="muted">Support email</div>
+          <div class="mono">it-support@yourcompany.example</div>
+        </div>
+        <div style="margin-top:10px;color:var(--muted);font-size:13px">
+          Suggested message you can copy for IT:
+          <div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.015);font-size:13px;color:#dfe9f8">
+            "Request ID <span id="tid">—</span>: I cannot access <span id="turl">Loading...</span>. Please review and whitelist if appropriate."
+          </div>
+        </div>
+      </div>
+
+      <div class="support" role="group" aria-label="Actions">
+        <button class="btn-primary" id="copyBtn" title="Copy suggested message">Copy message</button>
+        <button class="btn-ghost" id="openKb" title="View Knowledge Base">View KB</button>
+      </div>
+
+      <div style="margin-top:6px;color:var(--muted);font-size:13px">
+        <strong>If you are the administrator</strong>
+        <div style="margin-top:6px" class="muted">
+          This page includes the request metadata (Request ID, timestamp). Use that info to map to proxy logs or firewall events.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function(){
+      // Dynamic values from URL parameters
+      // Use query parameters: ?u=<blocked_url>&p=<policy>&id=<request_id>
+      // Example: ?u=https%3A%2F%2Fblocked-site.com&p=Security%20Policy&id=REQ123
+      
+      const urlParams = new URLSearchParams(location.search);
+      
+      // Get the blocked URL from parameter 'u', or use referrer, or show default
+      let blockedUrl = urlParams.get('u');
+      if (blockedUrl) {
+        blockedUrl = decodeURIComponent(blockedUrl);
+      } else if (document.referrer) {
+        blockedUrl = document.referrer;
+      } else {
+        // Fallback: try to get from hash or use current location
+        blockedUrl = location.hash ? decodeURIComponent(location.hash.substring(1)) : 'https://example-blocked-site.example/';
+      }
+      
+      const params = {
+        url: blockedUrl,
+        policy: urlParams.get('p') || 'Security — Category: Restricted',
+        reqId: urlParams.get('id') || Math.random().toString(36).slice(2,10).toUpperCase(),
+        supportEmail: 'it-support@yourcompany.example',
+        kbUrl: 'https://intranet.yourcompany.example/kb/blocking-policy'
+      };
+
+      // Update all elements with the dynamic URL
+      document.getElementById('requested-url').textContent = params.url;
+      document.getElementById('policy').textContent = params.policy;
+      document.getElementById('request-id').textContent = params.reqId;
+      document.getElementById('tid').textContent = params.reqId;
+      document.getElementById('turl').textContent = params.url;
+
+      // time formatting
+      function fmt(d){
+        return d.toLocaleString(undefined, {year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      }
+      function updateTime(){ document.getElementById('time').textContent = fmt(new Date()); }
+      updateTime();
+      setInterval(updateTime, 1000);
+
+      // copy to clipboard
+      const copyBtn = document.getElementById('copyBtn');
+      copyBtn.addEventListener('click', function(){
+        const text = `Request ID ${params.reqId}: I cannot access ${params.url}. Please review and whitelist if appropriate.`;
+        navigator.clipboard?.writeText(text).then(()=>{
+          copyBtn.textContent = 'Copied ✓';
+          setTimeout(()=> copyBtn.textContent = 'Copy message', 2200);
+        }, ()=>{
+          alert('Copy to clipboard failed — please select and copy the text manually.');
+        });
+      });
+
+      // KB link
+      document.getElementById('openKb').addEventListener('click', function(){
+        // open in a new tab if allowed by environment
+        window.open(params.kbUrl, '_blank', 'noopener');
+      });
+
+      // If page will be embedded inside a proxy, it may be useful to expose a JSON <meta> for scraping
+      const meta = document.createElement('meta');
+      meta.name = 'blocked-metadata';
+      meta.content = JSON.stringify({url: params.url, policy: params.policy, requestId: params.reqId});
+      document.head.appendChild(meta);
+    })();
+  </script>
+</body>
+</html>

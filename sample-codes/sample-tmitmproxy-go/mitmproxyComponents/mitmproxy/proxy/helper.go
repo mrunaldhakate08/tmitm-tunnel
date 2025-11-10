@@ -2,11 +2,13 @@ package proxy
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net"
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	log "github.com/sirupsen/logrus"
 )
@@ -38,45 +40,102 @@ func logErr(log *log.Entry, err error) (loged bool) {
 	return
 }
 
-// Forward traffic.
+// Forward traffic with timeout protection to prevent resource exhaustion
 func transfer(log *log.Entry, server, client io.ReadWriteCloser) {
+	// Create context with timeout to prevent hanging connections
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+
 	done := make(chan struct{})
 	defer close(done)
 
-	errChan := make(chan error)
+	errChan := make(chan error, 2)
+
+	// Set deadlines on connections if they support it
+	if conn, ok := server.(net.Conn); ok {
+		conn.SetDeadline(time.Now().Add(15 * time.Minute))
+	}
+	if conn, ok := client.(net.Conn); ok {
+		conn.SetDeadline(time.Now().Add(15 * time.Minute))
+	}
+
+	// Client to server copy
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				log.Warnf("Panic in client->server transfer: %v", r)
+			}
+		}()
 		_, err := io.Copy(server, client)
 		log.Debugln("client copy end", err)
 		client.Close()
 		select {
 		case <-done:
 			return
+		case <-ctx.Done():
+			return
 		case errChan <- err:
 			return
 		}
 	}()
+
+	// Server to client copy
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				log.Warnf("Panic in server->client transfer: %v", r)
+			}
+		}()
 		_, err := io.Copy(client, server)
 		log.Debugln("server copy end", err)
 		server.Close()
 
 		if clientConn, ok := client.(*wrapClientConn); ok {
-			err := clientConn.Conn.(*net.TCPConn).CloseRead()
-			log.Debugln("clientConn.Conn.(*net.TCPConn).CloseRead()", err)
+			if tcpConn, ok := clientConn.Conn.(*net.TCPConn); ok {
+				err := tcpConn.CloseRead()
+				log.Debugln("clientConn.Conn.(*net.TCPConn).CloseRead()", err)
+			}
 		}
 
 		select {
 		case <-done:
+			return
+		case <-ctx.Done():
 			return
 		case errChan <- err:
 			return
 		}
 	}()
 
-	for i := 0; i < 2; i++ {
-		if err := <-errChan; err != nil {
-			logErr(log, err)
+	// Wait for both copies to complete or timeout
+	completed := 0
+	for completed < 2 {
+		select {
+		case <-ctx.Done():
+			// Timeout reached - force close connections
+			log.Warnf("Transfer timeout reached, closing connections")
+			server.Close()
+			client.Close()
 			return
+		case err := <-errChan:
+			completed++
+			if err != nil {
+				logErr(log, err)
+			}
+			// If one side completes, we can return (other goroutine will clean up)
+			if completed == 1 {
+				// Give a short time for the other side to finish
+				select {
+				case <-time.After(100 * time.Millisecond):
+					return
+				case err := <-errChan:
+					completed++
+					if err != nil {
+						logErr(log, err)
+					}
+					return
+				}
+			}
 		}
 	}
 }

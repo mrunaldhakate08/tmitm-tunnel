@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	log "github.com/sirupsen/logrus"
 )
@@ -227,6 +228,19 @@ func (proxy *Proxy) StartTransparent() error {
 
 			// Handle each connection in a goroutine
 			go func(c net.Conn) {
+				defer func() {
+					// Recover from panics
+					if r := recover(); r != nil {
+						log.Errorf("Panic in connection handler: %v", r)
+					}
+				}()
+
+				// Set connection timeout
+				if tcpConn, ok := c.(*net.TCPConn); ok {
+					tcpConn.SetKeepAlive(true)
+					tcpConn.SetKeepAlivePeriod(30 * time.Second)
+				}
+
 				if err := proxy.transparentHandler.HandleConnection(ctx, c); err != nil {
 					log.Debugf("Transparent TCP connection error: %v", err)
 				}
