@@ -213,6 +213,15 @@ function handleShopifySetAccessToken (details) {
             }
           });
 
+          var moProxyCasbCookieValue = await getMoProxyCookieValue(storeTabId?.id, ".shopify.com.miniorange.com", "MOPROXY-X-CASB-SESSION");
+          var shopifyInlineCookieValue = await getMoProxyCookieValue(storeTabId?.id, ".shopify.com.miniorange.com", "MOPROXYTOKEN-SHOPIFY-INLINE");
+
+          if (moProxyCasbCookieValue == "true"){
+            //update header inline cookie value add header 
+            await headerAssertionHandler(undefined, shopifyInlineCookieValue, conf.deviceMetadata, false, "shopify")
+            await enableScapProxy("shopify")
+          }
+
         } else if (pathname === "/set-access-token-shopify-plus") {
           let storePath = "";
           if (

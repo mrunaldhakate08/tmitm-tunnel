@@ -112,7 +112,35 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, logger *logger.Logger) (st
 	logger.Info("Starting GAT retrieval from database")
 	logger.Debug("GAT retrieval details - JWTToken Contains: %t", jwtToken != nil)
 
-	collectionName := fmt.Sprintf("%s%s", jwtToken.CasbApplication, Sessions)
+	// Determine collection name - Shopify requires special handling
+	var collectionName string
+	switch jwtToken.CasbApplication {
+	case envConfig.RetrieveStaticEnvConfig().ShopifyAppKey:
+		{
+			// For Shopify, use AppType.AppName to determine the correct collection
+			var shopifyCollectionName string
+			appTypeName := ""
+			if jwtToken.AppType != nil {
+				appTypeName = jwtToken.AppType.AppName
+				switch appTypeName {
+				case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
+					shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusSessionsCollectionName
+				case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
+					shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyPlusSessionsCollectionName
+				default:
+					// Fallback to shopifynonplussessions if AppType.AppName is not set
+					shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusSessionsCollectionName
+				}
+			} else {
+				shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusSessionsCollectionName
+			}
+			collectionName = shopifyCollectionName
+			logger.Debug("Shopify collection determined - CollectionName: %s, AppType.AppName: %s", collectionName, appTypeName)
+		}
+	default:
+		// For all other applications
+		collectionName = fmt.Sprintf("%s%s", jwtToken.CasbApplication, Sessions)
+	}
 
 	groupId, err := primitive.ObjectIDFromHex(jwtToken.GroupId)
 	if err != nil {
@@ -194,6 +222,9 @@ func buildToken(jwtToken *jwtOperations.ProxyToken, parsedGAT *jwtOperations.Pro
 	} else if parsedGAT.DropboxCustomRestriction != nil {
 		jwtToken.DropboxCustomRestriction = parsedGAT.DropboxCustomRestriction
 		logger.Debug("Set Dropbox custom restriction from GAT to JWTToken - DropboxCustomRestriction: %+v", jwtToken.DropboxCustomRestriction)
+	} else if parsedGAT.ShopifyCustomRestriction != nil {
+		jwtToken.ShopifyCustomRestriction = parsedGAT.ShopifyCustomRestriction
+		logger.Debug("Set Shopify custom restriction from GAT to JWTToken - ShopifyCustomRestriction: %+v", jwtToken.ShopifyCustomRestriction)
 	}
 
 	logger.Debug("Setting device restriction data from GAT to JWTToken")
