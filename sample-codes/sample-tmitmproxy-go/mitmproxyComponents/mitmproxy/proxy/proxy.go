@@ -380,12 +380,19 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 	}
 
 	f.ConnContext.initHttpServerConn()
+	
+	// Log timing for WebSocket upgrade
+	startTime := time.Now()
+	log.Debugf("[TIMING] Starting request to server")
+	
 	proxyRes, err := f.ConnContext.ServerConn.client.Do(proxyReq)
 	if err != nil {
 		logErr(log, err)
 		res.WriteHeader(502)
 		return
 	}
+	
+	log.Debugf("[TIMING] Got response from server in %v", time.Since(startTime))
 
 	if req.Header.Get("Accept") == "text/event-stream" {
 		for key, values := range proxyRes.Header {
@@ -427,13 +434,113 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 	if proxyRes.Close {
 		f.ConnContext.closeAfterResponse = true
 	}
-	defer proxyRes.Body.Close()
 
 	f.Response = &Response{
 		StatusCode: proxyRes.StatusCode,
 		Header:     proxyRes.Header,
 		close:      proxyRes.Close,
 	}
+	
+	// Check if this is a WebSocket upgrade response (101 Switching Protocols)
+	// Must check BEFORE reading response body to avoid timeout/delay
+	if f.Response.StatusCode == 101 && 
+	   strings.EqualFold(req.Header.Get("Connection"), "Upgrade") && 
+	   strings.EqualFold(req.Header.Get("Upgrade"), "websocket") {
+		// WebSocket upgrade - need to hijack immediately
+		wsStartTime := time.Now()
+		log.Infof("[WSS] WebSocket upgrade detected (101), hijacking IMMEDIATELY")
+		log.Debugf("[TIMING] WebSocket detection at %v from request start", time.Since(startTime))
+		
+		// For WebSocket, DON'T close proxyRes.Body - the connection will stay open for transfer
+		// We'll handle cleanup after transfer ends
+		
+		// Hijack FIRST before sending any response
+		hijackTime := time.Now()
+		cconn, bufWriter, err := res.(http.Hijacker).Hijack()
+		if err != nil {
+			log.Errorf("[WSS] Failed to hijack for WebSocket: %v", err)
+			res.WriteHeader(502)
+			return
+		}
+		
+		log.Infof("[WSS] Successfully hijacked connection in %v", time.Since(hijackTime))
+		log.Debugf("[TIMING] Total time from request to hijack: %v", time.Since(startTime))
+		
+		// Manually write the 101 response using the buffered writer
+		writeTime := time.Now()
+		statusLine := fmt.Sprintf("HTTP/1.1 %d %s\r\n", f.Response.StatusCode, http.StatusText(f.Response.StatusCode))
+		_, err = bufWriter.WriteString(statusLine)
+		if err != nil {
+			log.Errorf("[WSS] Failed to write status line: %v", err)
+			cconn.Close()
+			return
+		}
+		
+		// Write headers
+		for key, values := range f.Response.Header {
+			for _, value := range values {
+				_, err = bufWriter.WriteString(fmt.Sprintf("%s: %s\r\n", key, value))
+				if err != nil {
+					log.Errorf("[WSS] Failed to write header: %v", err)
+					cconn.Close()
+					return
+				}
+			}
+		}
+		
+		// Write the final CRLF to end headers
+		_, err = bufWriter.WriteString("\r\n")
+		if err != nil {
+			log.Errorf("[WSS] Failed to write header terminator: %v", err)
+			cconn.Close()
+			return
+		}
+		
+		// Flush the buffered writer to send the response
+		err = bufWriter.Flush()
+		if err != nil {
+			log.Errorf("[WSS] Failed to flush 101 response: %v", err)
+			cconn.Close()
+			return
+		}
+		
+		log.Infof("[WSS] Successfully sent 101 response to client in %v", time.Since(writeTime))
+		log.Debugf("[TIMING] Total time from upgrade detection to response sent: %v", time.Since(wsStartTime))
+		
+		// Get the server connection
+		var serverConn net.Conn
+		connCtx := f.ConnContext
+		if connCtx.ServerConn.tlsConn != nil {
+			serverConn = connCtx.ServerConn.tlsConn
+			log.Infof("[WSS] Using TLS server connection")
+		} else if connCtx.ServerConn.Conn != nil {
+			serverConn = connCtx.ServerConn.Conn
+			log.Infof("[WSS] Using plain server connection")
+		}
+		
+		if serverConn == nil {
+			log.Errorf("[WSS] No server connection available for WebSocket transfer")
+			cconn.Close()
+			return
+		}
+		
+		// Clear all deadlines for long-lived connection
+		cconn.SetDeadline(time.Time{})
+		serverConn.SetDeadline(time.Time{})
+		
+		// Transfer bidirectionally: cconn <-> serverConn
+		log.Infof("[WSS] Starting WebSocket bidirectional transfer")
+		log.Infof("[TIMING] Total WebSocket setup time: %v", time.Since(startTime))
+		transfer(log, serverConn, cconn)
+		log.Infof("[WSS] WebSocket transfer ended")
+		
+		// Now cleanup - close the response body after transfer ends
+		proxyRes.Body.Close()
+		return
+	}
+
+	// For non-WebSocket responses, close body with defer
+	defer proxyRes.Body.Close()
 
 	// trigger addon event Responseheaders
 	for _, addon := range proxy.Addons {
