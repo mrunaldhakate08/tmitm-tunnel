@@ -10,7 +10,6 @@ import (
 	restrictionHandler "mitmproxy-go/serverComponents/restriction_handler/restrictionStructures"
 	"mitmproxy-go/services"
 	"mitmproxy-go/utility"
-	"net/http"
 	"strings"
 )
 
@@ -202,23 +201,8 @@ func requestHandler(flow *proxy.Flow, jwtToken *jwtOperations.ProxyToken, flowTy
 			logger.Debug("Flow configuration for shopify non-plus - FlowConfig: %v", flowConfig)
 			logger.Debug("Request details - Path: %v, Host: %v, Method: %v", flow.Request.URL.Path, flow.Request.URL.Host, flow.Request.Method)
 
-			if flowConfig.cloudAccessSecurityBroker && flowConfig.singleSignOn {
-				logger.Info("Single Sign On with CASB flow initiated for shopify, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
-				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
-				}
+			if flowConfig.cloudAccessSecurityBroker {
 				HandleShopifyCASBRequest(flow, jwtToken, uuid, rcuid, appNameForFlow)
-
-			} else if flowConfig.singleSignOn {
-				logger.Info("Single Sign On flow initiated for shopify non-plus, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
-				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
-				}
-			} else if flowConfig.multiStaffLogin && flowConfig.singleSignOn {
-				logger.Info("Single Sign On with Multi-Staff flow initiated for shopify non-plus, IP: %s, URL: %s", flow.Request.Header.Get("X-Forwarded-For"), flow.Request.URL.String())
-				if flow.Request.URL.Host == "accounts.shopify.com" && flow.Request.Method == http.MethodPost && flow.Request.URL.Path == "/login" {
-					InjectSSOCredentials(flow, jwtToken, uuid, rcuid)
-				}
 			} else {
 				logger.Error("Invalid flow configuration found for shopify non-plus - FlowConfig: %v, FlowType: %s", flowConfig, flowType)
 

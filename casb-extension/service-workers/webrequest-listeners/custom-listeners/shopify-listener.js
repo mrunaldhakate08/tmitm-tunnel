@@ -39,7 +39,9 @@ initializeCasbUris().then(() => {
           var currentTabId = details.tabId;
           var cookieStores = await getAllCookieStores();
           var storeTabId = cookieStores.find(store => store.tabIds.includes(currentTabId));
-          var mo_proxy_token_value = storeTabId != undefined && storeTabId.id != undefined ? await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name) : "default";
+          // var mo_proxy_token_value = storeTabId != undefined && storeTabId.id != undefined ? await getMoProxyCookieValue(storeTabId.id, app_constants.shopify.mo_proxy_cookie_domain, app_constants.shopify.mo_proxy_token_name) : "default";
+          var mo_proxy_token_value =  await getMoProxyCookieValue(storeTabId?.id, ".shopify.com", "MOPROXYTOKEN-SHOPIFY-INLINE");
+
 
           var shopify_session_status=await checkIfCookieExists(storeTabId.id, app_constants.shopify.app_session_cookie_domain, app_constants.shopify.app_session_cookies);
           UpdateSessionStatus(shopify_session_status);  

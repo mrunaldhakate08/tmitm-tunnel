@@ -26,6 +26,7 @@ type ProxyToken struct {
 	AtlassianCustomRestriction *AtlassianCustomPolicy    `json:"atlassian-custom-restriction"`
 	Office365CustomRestriction *Office365CustomPolicy    `json:"office365-custom-restriction"`
 	DropboxCustomRestriction   *DropboxCustomPolicy      `json:"dropbox-custom-restriction"`
+	ShopifyCustomRestriction   *ShopifyCustomPolicy      `json:"shopify-non-plus-custom-restriction"`
 	DeviceRestrictionData      DeviceRestrictionDataType `json:"device-restriction"`
 	Expiry                     int64                     `json:"exp"`
 }
@@ -36,6 +37,7 @@ type ProxyGroupToken struct {
 	Office365CustomRestriction *Office365CustomPolicy     `json:"office365-custom-restriction"`
 	DeviceRestrictionData      DeviceRestrictionTokenData `json:"device-restriction"`
 	DropboxCustomRestriction   *DropboxCustomPolicy       `json:"dropbox-custom-restriction"`
+	ShopifyCustomRestriction   *ShopifyCustomPolicy       `json:"shopify-non-plus-custom-restriction"`
 	RestrictionPolicies        []*RestrictionPolicy       `json:"restriction-policies,omitempty"`
 	AppConfig                  *ApplicationConfig         `json:"app-config,omitempty"`
 	Auditing                   bool                       `json:"auditing,omitempty"`
@@ -145,4 +147,38 @@ type DropboxCustomPolicy struct {
 type DropboxCopyAndDeletePolicy struct {
 	DisableFileCopy   bool `json:"disable_file_copy,omitempty"`
 	DisableFileDelete bool `json:"disable_file_delete,omitempty"`
+}
+
+// --( Shopify CASB Customized Restriction  Keys  )--
+type ShopifyCustomPolicy struct {
+	Orders                 *ShopifyEndpointRestriction `json:"orders,omitempty"`
+	OrdersDraft            *ShopifyEndpointRestriction `json:"orders_draft,omitempty"`
+	OrdersAbandoned        *ShopifyEndpointRestriction `json:"orders_abandoned,omitempty"`
+	Products               *ShopifyEndpointRestriction `json:"products,omitempty"`
+	ProductsCollections    *ShopifyEndpointRestriction `json:"products_collections,omitempty"`
+	ProductsInventory      *ShopifyEndpointRestriction `json:"products_inventory,omitempty"`
+	ProductsPurchaseOrders *ShopifyEndpointRestriction `json:"products_purchase_orders,omitempty"`
+	ProductsTransfers      *ShopifyEndpointRestriction `json:"products_transfers,omitempty"`
+	ProductsGiftCards      *ShopifyEndpointRestriction `json:"products_gift_cards,omitempty"`
+	CustomersSegments      *ShopifyEndpointRestriction `json:"customers_segments,omitempty"`
+	CustomersCompanies     *ShopifyEndpointRestriction `json:"customers_companies,omitempty"`
+	Marketing              *ShopifyEndpointRestriction `json:"marketing,omitempty"`
+	MarketingCampaigns     *ShopifyEndpointRestriction `json:"marketing_campaigns,omitempty"`
+	MarketingAttribution   *ShopifyEndpointRestriction `json:"marketing_attribution,omitempty"`
+	MarketingAutomations   *ShopifyEndpointRestriction `json:"marketing_automations,omitempty"`
+	Discounts              *ShopifyEndpointRestriction `json:"discounts,omitempty"`
+	ContentMetaobjects     *ShopifyEndpointRestriction `json:"content_metaobjects,omitempty"`
+	ContentFiles           *ShopifyEndpointRestriction `json:"content_files,omitempty"`
+	ContentMenus           *ShopifyEndpointRestriction `json:"content_menus,omitempty"`
+	ContentBlogPosts       *ShopifyEndpointRestriction `json:"content_blog_posts,omitempty"`
+	Markets                *ShopifyEndpointRestriction `json:"markets,omitempty"`
+	MarketsCatalogs        *ShopifyEndpointRestriction `json:"markets_catalogs,omitempty"`
+	Analytics              *ShopifyEndpointRestriction `json:"analytics,omitempty"`
+	AnalyticsReports       *ShopifyEndpointRestriction `json:"analytics_reports,omitempty"`
+	AnalyticsLiveView      *ShopifyEndpointRestriction `json:"analytics_live_view,omitempty"`
+}
+
+type ShopifyEndpointRestriction struct {
+	Enabled     bool     `json:"enabled,omitempty"`
+	AllowedKeys []string `json:"allowedKeys,omitempty"`
 }
