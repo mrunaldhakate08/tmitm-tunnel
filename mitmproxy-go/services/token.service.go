@@ -119,8 +119,10 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, logger *logger.Logger) (st
 		{
 			// For Shopify, use AppType.AppName to determine the correct collection
 			var shopifyCollectionName string
+			appTypeName := ""
 			if jwtToken.AppType != nil {
-				switch jwtToken.AppType.AppName {
+				appTypeName = jwtToken.AppType.AppName
+				switch appTypeName {
 				case envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusFlowKey:
 					shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusSessionsCollectionName
 				case envConfig.RetrieveStaticEnvConfig().ShopifyPlusFlowKey:
@@ -133,10 +135,6 @@ func getGATFromDB(jwtToken *jwtOperations.ProxyToken, logger *logger.Logger) (st
 				shopifyCollectionName = envConfig.RetrieveStaticEnvConfig().ShopifyNonPlusSessionsCollectionName
 			}
 			collectionName = shopifyCollectionName
-			appTypeName := ""
-			if jwtToken.AppType != nil {
-				appTypeName = jwtToken.AppType.AppName
-			}
 			logger.Debug("Shopify collection determined - CollectionName: %s, AppType.AppName: %s", collectionName, appTypeName)
 		}
 	default:

@@ -50,8 +50,8 @@ func customizedShopifyRequestRestrictionController(flow *proxy.Flow, token *jwtO
 	// Handle GraphQL query tag replacement for configured entity types
 	// Check all entity configs for this appName
 	if configs, ok := shopifyCustomFeature.EntityConfigs[appName]; ok {
-		q := flow.Request.URL.Query()
-		operationName := q.Get("operationName")
+		query := flow.Request.URL.Query()
+		operationName := query.Get("operationName")
 
 		for _, entityConfig := range configs {
 			// Check if this config matches the current operation

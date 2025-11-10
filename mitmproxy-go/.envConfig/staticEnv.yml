@@ -34,4 +34,5 @@ staticEnv:
   encryptionMechanismXor : xor
   encryptionMechanismRot13 : rot13
   encryptionMechanismDynamicRotEncrypt : dynamic-rot-encrypt
-
+  shopifyNonPlusSessionsCollectionName: shopifynonplussessions
+  shopifyPlusSessionsCollectionName: shopifyplussessions
