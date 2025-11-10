@@ -90,9 +90,12 @@ type ConnContext struct {
 	ClientConn *ClientConn `json:"clientConn"`
 	ServerConn *ServerConn `json:"serverConn"`
 
-	proxy              *Proxy
-	pipeConn           *pipeConn
-	closeAfterResponse bool // after http response, http server will close the connection
+	proxy                    *Proxy
+	pipeConn                 *pipeConn  // pipeServerConn (server side of pipe)
+	pipeClientConn           net.Conn   // pipeClientConn (client side of pipe) - used for WebSocket in transparent mode
+	bufferedServerConn       net.Conn   // bufferedServerConn - buffered server connection after WebSocket upgrade
+	websocketUpgradeComplete bool       // websocketUpgradeComplete - flag to indicate WebSocket upgrade was handled
+	closeAfterResponse       bool       // after http response, http server will close the connection
 }
 
 func newConnContext(c *wrapClientConn, proxy *Proxy) *ConnContext {

@@ -725,6 +725,9 @@ func (h *TransparentProxyHandler) handleHTTPSConnectionWithData(ctx context.Cont
 	}
 	req = req.WithContext(context.WithValue(ctx, connContextKey, connCtx))
 	pipeClientConn, pipeServerConn := newPipes(req)
+	
+	// Store pipeClientConn in context for WebSocket handling
+	connCtx.pipeClientConn = pipeClientConn
 
 	// Initialize server TCP connection - this will connect to the IP using pipeConn.host
 	if err := pipeServerConn.connContext.initServerTcpConn(req); err != nil {
