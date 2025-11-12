@@ -1,6 +1,7 @@
 package serverConfig
 
 import (
+	"crypto/tls"
 	"fmt"
 	"mitmproxy-go/envConfig"
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/addon"
@@ -65,6 +66,32 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 	if config.MapperDir != "" {
 		mapper := addon.NewMapper(config.MapperDir)
 		proxyServer.AddAddon(mapper)
+	}
+
+	// Start TLS tunnel server on port 443 for authenticated devices
+	// Load or generate TLS certificate for tunnel server
+	// For testing, you can generate a self-signed certificate:
+	// openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes
+
+	certFile := "cert.pem" // Path to your TLS certificate
+	keyFile := "key.pem"   // Path to your TLS private key
+
+	tlsCert, err := tls.LoadX509KeyPair(certFile, keyFile)
+	if err != nil {
+		log.Warnf("[TUNNEL] Failed to load TLS certificate (%s, %s): %v. Tunnel server will not start.", certFile, keyFile, err)
+		log.Warnf("[TUNNEL] Generate certificate with: openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes")
+	} else {
+		tlsConfig := &tls.Config{
+			Certificates: []tls.Certificate{tlsCert},
+		}
+
+		tunnelServer := NewTunnelServer(tlsConfig)
+		go func() {
+			if err := tunnelServer.Start(":443"); err != nil {
+				log.Errorf("[TUNNEL] Failed to start tunnel server: %v", err)
+			}
+		}()
+		log.Infof("[TUNNEL] TLS tunnel server starting on :443")
 	}
 
 	// Handle transparent-only mode: start transparent proxy directly
