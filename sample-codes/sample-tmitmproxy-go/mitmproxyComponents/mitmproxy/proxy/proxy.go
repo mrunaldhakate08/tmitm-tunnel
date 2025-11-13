@@ -38,6 +38,7 @@ type Proxy struct {
 	transparentListener net.Listener
 	transparentUDPConn  *net.UDPConn
 	transparentHandler  *TransparentProxyHandler
+	tunnelServer        interface{} // Will store *tunnelServer.TunnelServer reference for IP authentication
 }
 
 func authMiddleware(username, password string, next http.Handler) http.Handler {
@@ -118,6 +119,60 @@ func NewProxy(opts *Options) (*Proxy, error) {
 
 func (proxy *Proxy) AddAddon(addon Addon) {
 	proxy.Addons = append(proxy.Addons, addon)
+}
+
+// SetTunnelServer sets the tunnel server reference for IP authentication
+func (proxy *Proxy) SetTunnelServer(tunnelServer interface{}) {
+	proxy.tunnelServer = tunnelServer
+	// Also set it on transparent handler if it exists
+	if proxy.transparentHandler != nil {
+		proxy.transparentHandler.tunnelServer = tunnelServer
+	}
+}
+
+// HandleTunnelConnection handles a connection from tunnel server through transparent proxy
+// The device_id is extracted from TunnelConn (set via custom packet wrapping)
+func (proxy *Proxy) HandleTunnelConnection(ctx context.Context, conn net.Conn, originalDst *net.TCPAddr) error {
+	if proxy.transparentHandler == nil {
+		return fmt.Errorf("transparent proxy handler not initialized")
+	}
+
+	// Extract device_id from TunnelConn if it implements GetDeviceID
+	// This device_id comes from packet metadata (custom wrapping)
+	if deviceIDGetter, ok := conn.(interface{ GetDeviceID() string }); ok {
+		deviceID := deviceIDGetter.GetDeviceID()
+		if deviceID != "" {
+			// Add device_id to context for use in transparent proxy handler
+			ctx = context.WithValue(ctx, DeviceIDContextKey{}, deviceID)
+			log.Debugf("[PROXY] Extracted device_id from TunnelConn (custom wrapping): %s", deviceID)
+		}
+	}
+
+	// Create a custom OriginalDestination that returns the provided destination
+	customDst := &customOriginalDestination{originalDst: originalDst}
+
+	// Temporarily replace the handler's originalDst
+	originalHandler := proxy.transparentHandler.originalDst
+	proxy.transparentHandler.originalDst = customDst
+	defer func() {
+		proxy.transparentHandler.originalDst = originalHandler
+	}()
+
+	// Handle the connection
+	return proxy.transparentHandler.HandleConnection(ctx, conn)
+}
+
+// customOriginalDestination implements OriginalDestination interface
+type customOriginalDestination struct {
+	originalDst *net.TCPAddr
+}
+
+func (c *customOriginalDestination) GetOriginalDestination(conn net.Conn) (*net.TCPAddr, error) {
+	return c.originalDst, nil
+}
+
+func (c *customOriginalDestination) GetOriginalDestinationUDP(conn *net.UDPConn, clientAddr *net.UDPAddr) (*net.UDPAddr, error) {
+	return nil, fmt.Errorf("UDP not supported")
 }
 
 func (proxy *Proxy) Start() error {
@@ -380,18 +435,18 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 	}
 
 	f.ConnContext.initHttpServerConn()
-	
+
 	// Log timing for WebSocket upgrade
 	startTime := time.Now()
 	log.Debugf("[TIMING] Starting request to server")
-	
+
 	proxyRes, err := f.ConnContext.ServerConn.client.Do(proxyReq)
 	if err != nil {
 		logErr(log, err)
 		res.WriteHeader(502)
 		return
 	}
-	
+
 	log.Debugf("[TIMING] Got response from server in %v", time.Since(startTime))
 
 	if req.Header.Get("Accept") == "text/event-stream" {
@@ -440,20 +495,20 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		Header:     proxyRes.Header,
 		close:      proxyRes.Close,
 	}
-	
+
 	// Check if this is a WebSocket upgrade response (101 Switching Protocols)
 	// Must check BEFORE reading response body to avoid timeout/delay
-	if f.Response.StatusCode == 101 && 
-	   strings.EqualFold(req.Header.Get("Connection"), "Upgrade") && 
-	   strings.EqualFold(req.Header.Get("Upgrade"), "websocket") {
+	if f.Response.StatusCode == 101 &&
+		strings.EqualFold(req.Header.Get("Connection"), "Upgrade") &&
+		strings.EqualFold(req.Header.Get("Upgrade"), "websocket") {
 		// WebSocket upgrade - need to hijack immediately
 		wsStartTime := time.Now()
 		log.Infof("[WSS] WebSocket upgrade detected (101), hijacking IMMEDIATELY")
 		log.Debugf("[TIMING] WebSocket detection at %v from request start", time.Since(startTime))
-		
+
 		// For WebSocket, DON'T close proxyRes.Body - the connection will stay open for transfer
 		// We'll handle cleanup after transfer ends
-		
+
 		// Hijack FIRST before sending any response
 		hijackTime := time.Now()
 		cconn, bufWriter, err := res.(http.Hijacker).Hijack()
@@ -462,10 +517,10 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 			res.WriteHeader(502)
 			return
 		}
-		
+
 		log.Infof("[WSS] Successfully hijacked connection in %v", time.Since(hijackTime))
 		log.Debugf("[TIMING] Total time from request to hijack: %v", time.Since(startTime))
-		
+
 		// Manually write the 101 response using the buffered writer
 		writeTime := time.Now()
 		statusLine := fmt.Sprintf("HTTP/1.1 %d %s\r\n", f.Response.StatusCode, http.StatusText(f.Response.StatusCode))
@@ -475,7 +530,7 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 			cconn.Close()
 			return
 		}
-		
+
 		// Write headers
 		for key, values := range f.Response.Header {
 			for _, value := range values {
@@ -487,7 +542,7 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 				}
 			}
 		}
-		
+
 		// Write the final CRLF to end headers
 		_, err = bufWriter.WriteString("\r\n")
 		if err != nil {
@@ -495,7 +550,7 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 			cconn.Close()
 			return
 		}
-		
+
 		// Flush the buffered writer to send the response
 		err = bufWriter.Flush()
 		if err != nil {
@@ -503,10 +558,10 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 			cconn.Close()
 			return
 		}
-		
+
 		log.Infof("[WSS] Successfully sent 101 response to client in %v", time.Since(writeTime))
 		log.Debugf("[TIMING] Total time from upgrade detection to response sent: %v", time.Since(wsStartTime))
-		
+
 		// Get the server connection
 		var serverConn net.Conn
 		connCtx := f.ConnContext
@@ -517,23 +572,23 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 			serverConn = connCtx.ServerConn.Conn
 			log.Infof("[WSS] Using plain server connection")
 		}
-		
+
 		if serverConn == nil {
 			log.Errorf("[WSS] No server connection available for WebSocket transfer")
 			cconn.Close()
 			return
 		}
-		
+
 		// Clear all deadlines for long-lived connection
 		cconn.SetDeadline(time.Time{})
 		serverConn.SetDeadline(time.Time{})
-		
+
 		// Transfer bidirectionally: cconn <-> serverConn
 		log.Infof("[WSS] Starting WebSocket bidirectional transfer")
 		log.Infof("[TIMING] Total WebSocket setup time: %v", time.Since(startTime))
 		transfer(log, serverConn, cconn)
 		log.Infof("[WSS] WebSocket transfer ended")
-		
+
 		// Now cleanup - close the response body after transfer ends
 		proxyRes.Body.Close()
 		return

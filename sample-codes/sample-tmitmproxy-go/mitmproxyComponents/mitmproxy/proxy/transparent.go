@@ -464,10 +464,30 @@ func extractHostFromHTTP(data string) string {
 	return ""
 }
 
+// extractIPFromConn extracts IP address from net.Addr
+func extractIPFromConn(addr net.Addr) net.IP {
+	if tcpAddr, ok := addr.(*net.TCPAddr); ok {
+		return tcpAddr.IP
+	}
+	// Try to parse from string
+	host, _, err := net.SplitHostPort(addr.String())
+	if err == nil {
+		return net.ParseIP(host)
+	}
+	return nil
+}
+
+// GetDeviceIDFromContext extracts device_id from context
+func GetDeviceIDFromContext(ctx context.Context) (string, bool) {
+	deviceID, ok := ctx.Value(DeviceIDContextKey{}).(string)
+	return deviceID, ok
+}
+
 // TransparentProxyHandler handles transparent proxy connections
 type TransparentProxyHandler struct {
-	proxy       *Proxy
-	originalDst OriginalDestination
+	proxy        *Proxy
+	originalDst  OriginalDestination
+	tunnelServer interface{} // Will store *tunnelServer.TunnelServer reference for IP authentication
 }
 
 // NewTransparentProxyHandler creates a new transparent proxy handler
@@ -478,13 +498,206 @@ func NewTransparentProxyHandler(proxy *Proxy) *TransparentProxyHandler {
 	}
 }
 
+// DeviceIDContextKey is the key for storing device_id in context
+type DeviceIDContextKey struct{}
+
+// extractDeviceIDFromTCPOptions extracts device_id from TCP options in SYN packet
+// This is called when a new connection arrives to check for device_id in TCP options
+// TCP option format: [kind=0xFD][length][device_id string]
+// Note: This requires raw socket access which may not be available in all environments
+func extractDeviceIDFromTCPOptions(conn net.Conn) (string, bool) {
+	// Try to get file descriptor for raw socket access
+	tcpConn, ok := conn.(*net.TCPConn)
+	if !ok {
+		return "", false
+	}
+
+	file, err := tcpConn.File()
+	if err != nil {
+		log.Debugf("[TRANSPARENT] Cannot get file descriptor for TCP options extraction: %v", err)
+		return "", false
+	}
+	defer file.Close()
+
+	// On Linux, we can use getsockopt with TCP_INFO or raw socket to get TCP options
+	// fd := int(file.Fd()) // Would be used for raw socket access
+	// However, standard Go net package doesn't expose TCP options directly
+	// For now, we'll rely on the connection notification mechanism (CONNECTION_START)
+	// and flow mapping. TCP options extraction would require raw socket access.
+
+	// TODO: Implement raw socket-based TCP options extraction for Linux
+	// This would involve:
+	// 1. Creating a raw socket with IPPROTO_TCP
+	// 2. Capturing the SYN packet
+	// 3. Parsing TCP options to find option kind 0xFD
+	// 4. Extracting device_id string
+
+	log.Debugf("[TRANSPARENT] TCP options extraction not yet implemented (requires raw socket access)")
+	return "", false
+}
+
 // HandleConnection handles a transparent proxy connection
 func (h *TransparentProxyHandler) HandleConnection(ctx context.Context, conn net.Conn) error {
-	defer conn.Close()
+	defer func() {
+		// Unregister connection when it closes
+		if clientIP := extractIPFromConn(conn.RemoteAddr()); clientIP != nil {
+			var srcPort uint16
+			var dstIP net.IP
+			var dstPort uint16
+
+			if tcpAddr, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
+				srcPort = uint16(tcpAddr.Port)
+			}
+			if tcpAddr, ok := conn.LocalAddr().(*net.TCPAddr); ok {
+				dstIP = tcpAddr.IP
+				dstPort = uint16(tcpAddr.Port)
+			}
+
+			if unregisterer, ok := h.tunnelServer.(interface {
+				UnregisterConnection(srcIP net.IP, srcPort uint16, dstIP net.IP, dstPort uint16)
+			}); ok {
+				unregisterer.UnregisterConnection(clientIP, srcPort, dstIP, dstPort)
+			}
+		}
+		conn.Close()
+	}()
 
 	// Log connection received
 	log.Infof("[TRANSPARENT] Connection received from %s to %s", conn.RemoteAddr(), conn.LocalAddr())
 
+	// Check if source IP is authenticated (if tunnel server is available)
+	if h.tunnelServer != nil {
+		// Extract client IP
+		var clientIP net.IP
+		if tcpAddr, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
+			clientIP = tcpAddr.IP
+		} else {
+			// Try to parse from string
+			host, _, err := net.SplitHostPort(conn.RemoteAddr().String())
+			if err == nil {
+				clientIP = net.ParseIP(host)
+			}
+		}
+
+		if clientIP != nil {
+			// Extract connection details for device identification
+			var srcPort uint16
+			var dstIP net.IP
+			var dstPort uint16
+
+			if tcpAddr, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
+				srcPort = uint16(tcpAddr.Port)
+			}
+			if tcpAddr, ok := conn.LocalAddr().(*net.TCPAddr); ok {
+				dstIP = tcpAddr.IP
+				dstPort = uint16(tcpAddr.Port)
+			}
+
+			// Try to extract device_id from TCP options (custom wrapping in SYN packet)
+			// This is the primary method when device_id is embedded in TCP options
+			deviceIDFromTCPOpts, foundInTCPOpts := extractDeviceIDFromTCPOptions(conn)
+			log.Debugf("[TRANSPARENT] TCP options extraction result: found=%v, device_id=%s (IP: %s:%d -> %s:%d)",
+				foundInTCPOpts, deviceIDFromTCPOpts, clientIP.String(), srcPort, dstIP.String(), dstPort)
+
+			if foundInTCPOpts && deviceIDFromTCPOpts != "" {
+				log.Infof("[TRANSPARENT] Extracted device_id from TCP options: %s (IP: %s:%d -> %s:%d)",
+					deviceIDFromTCPOpts, clientIP.String(), srcPort, dstIP.String(), dstPort)
+
+				// CRITICAL: Register this connection so subsequent packets can be identified
+				// This ensures that all packets (not just SYN) can be mapped to the device_id
+				if authChecker, ok := h.tunnelServer.(interface {
+					RegisterConnection(srcIP net.IP, srcPort uint16, dstIP net.IP, dstPort uint16, deviceID string)
+				}); ok {
+					authChecker.RegisterConnection(clientIP, srcPort, dstIP, dstPort, deviceIDFromTCPOpts)
+					log.Infof("[TRANSPARENT] Registered connection from TCP options: %s:%d -> %s:%d -> device_id: %s",
+						clientIP.String(), srcPort, dstIP.String(), dstPort, deviceIDFromTCPOpts)
+				}
+
+				// Store device_id in context for use in proxy handlers
+				ctx = context.WithValue(ctx, DeviceIDContextKey{}, deviceIDFromTCPOpts)
+				// Continue with connection handling (skip other identification methods)
+				goto skipDeviceIdentification
+			}
+
+			// TCP options extraction failed - log warning
+			log.Warnf("[TRANSPARENT] TCP options extraction failed for %s:%d -> %s:%d (will use fallback methods)",
+				clientIP.String(), srcPort, dstIP.String(), dstPort)
+
+			// Use type assertion to call authentication methods
+			if authChecker, ok := h.tunnelServer.(interface {
+				IsIPAuthenticated(clientIP net.IP) (bool, string)
+				GetAllDeviceIDsForIP(clientIP net.IP) []string
+				GetDeviceIDForConnection(srcIP net.IP, srcPort uint16, dstIP net.IP, dstPort uint16) (string, bool)
+				GetDeviceIDByUniqueIdentifier(clientIP net.IP, srcPort uint16) (string, bool)
+				RegisterConnection(srcIP net.IP, srcPort uint16, dstIP net.IP, dstPort uint16, deviceID string)
+				CleanupPendingConnection(clientIP net.IP, srcPort uint16)
+			}); ok {
+				// First, check if we already know which device this connection belongs to
+				deviceID, found := authChecker.GetDeviceIDForConnection(clientIP, srcPort, dstIP, dstPort)
+
+				if !found {
+					// New connection - try to identify device using robust unique identifiers
+					log.Debugf("[TRANSPARENT] New connection, trying GetDeviceIDByUniqueIdentifier for %s:%d", clientIP.String(), srcPort)
+					deviceID, found = authChecker.GetDeviceIDByUniqueIdentifier(clientIP, srcPort)
+					log.Debugf("[TRANSPARENT] GetDeviceIDByUniqueIdentifier result: found=%v, device_id=%s", found, deviceID)
+
+					if !found {
+						// Fallback: check if IP is authenticated at all
+						authenticated, defaultDeviceID := authChecker.IsIPAuthenticated(clientIP)
+						allDeviceIDs := authChecker.GetAllDeviceIDsForIP(clientIP)
+
+						log.Warnf("[TRANSPARENT] Cannot identify device uniquely for %s:%d -> %s:%d. Authenticated=%v, All devices=%v, Default=%s",
+							clientIP.String(), srcPort, dstIP.String(), dstPort, authenticated, allDeviceIDs, defaultDeviceID)
+
+						if !authenticated {
+							if len(allDeviceIDs) > 0 {
+								log.Warnf("[TRANSPARENT] Rejecting connection from IP %s: device_ids %v are no longer valid (connections closed)",
+									clientIP.String(), allDeviceIDs)
+							} else {
+								log.Warnf("[TRANSPARENT] Rejecting connection from unauthenticated IP: %s", clientIP.String())
+							}
+							return fmt.Errorf("unauthorized: IP %s is not authenticated or all device_ids are no longer valid", clientIP.String())
+						}
+
+						// Use fallback device_id (most recently active)
+						// Note: This is safe because:
+						// 1. connectionMap uses 4-tuple (SrcIP, SrcPort, DstIP, DstPort) as key
+						// 2. Each connection has unique source port, so even multiple devices from same IP won't conflict
+						// 3. Once registered, subsequent packets will use the registered device_id from connectionMap
+						// 4. The fallback is only used for NEW connections that we can't identify
+						log.Warnf("[TRANSPARENT] Using fallback device_id for %s:%d -> %s:%d (device: %s, total devices from IP: %d). Note: This connection will be registered with this device_id.",
+							clientIP.String(), srcPort, dstIP.String(), dstPort, defaultDeviceID, len(allDeviceIDs))
+						deviceID = defaultDeviceID
+					}
+
+					// Register this connection with the device_id
+					authChecker.RegisterConnection(clientIP, srcPort, dstIP, dstPort, deviceID)
+
+					// Clean up pending connection notification (connection has arrived)
+					authChecker.CleanupPendingConnection(clientIP, srcPort)
+
+					// Get all device_ids for this IP for logging
+					allDeviceIDs := authChecker.GetAllDeviceIDsForIP(clientIP)
+					if len(allDeviceIDs) > 1 {
+						log.Infof("[TRANSPARENT] New connection from IP %s:%d -> %s:%d, identified as device_id: %s (total devices from IP: %d)",
+							clientIP.String(), srcPort, dstIP.String(), dstPort, deviceID, len(allDeviceIDs))
+					} else {
+						log.Infof("[TRANSPARENT] New connection from authenticated device_id: %s (IP: %s:%d -> %s:%d)",
+							deviceID, clientIP.String(), srcPort, dstIP.String(), dstPort)
+					}
+				} else {
+					// Existing connection - we know which device it belongs to
+					log.Debugf("[TRANSPARENT] Existing connection from device_id: %s (IP: %s:%d -> %s:%d)",
+						deviceID, clientIP.String(), srcPort, dstIP.String(), dstPort)
+				}
+
+				// Store device_id in context for use in proxy handlers
+				ctx = context.WithValue(ctx, DeviceIDContextKey{}, deviceID)
+			}
+		}
+	}
+
+skipDeviceIdentification:
 	// Get original destination
 	originalDst, err := h.originalDst.GetOriginalDestination(conn)
 	if err != nil {
@@ -707,6 +920,9 @@ func (h *TransparentProxyHandler) handleHTTPSConnection(ctx context.Context, cli
 // handleHTTPSConnectionWithData handles HTTPS connection when we've already peeked the ClientHello
 // host is the hostname (for certificate generation), resolvedDst is the resolved IP address
 func (h *TransparentProxyHandler) handleHTTPSConnectionWithData(ctx context.Context, clientConn net.Conn, host string, resolvedDst *net.TCPAddr, clientHello []byte) error {
+	// Get device_id from context (set during authentication check)
+	deviceID, _ := GetDeviceIDFromContext(ctx)
+
 	// Create context for this connection - wrap the client connection
 	wrapClient := &wrapClientConn{
 		Conn:  clientConn,
@@ -714,6 +930,9 @@ func (h *TransparentProxyHandler) handleHTTPSConnectionWithData(ctx context.Cont
 	}
 	connCtx := newConnContext(wrapClient, h.proxy)
 	wrapClient.connCtx = connCtx
+
+	// Store device_id in ConnContext for use in Request handler
+	connCtx.DeviceID = deviceID
 
 	// Create pipe connections (similar to CONNECT method)
 	// Use IP in Host field for connection (initServerTcpConn uses pipeConn.host)
@@ -725,7 +944,7 @@ func (h *TransparentProxyHandler) handleHTTPSConnectionWithData(ctx context.Cont
 	}
 	req = req.WithContext(context.WithValue(ctx, connContextKey, connCtx))
 	pipeClientConn, pipeServerConn := newPipes(req)
-	
+
 	// Store pipeClientConn in context for WebSocket handling
 	connCtx.pipeClientConn = pipeClientConn
 
@@ -844,11 +1063,17 @@ func (h *TransparentProxyHandler) handleHTTPConnection(ctx context.Context, clie
 	req.URL.Host = originalDst.String()
 	req.Host = originalDst.String()
 
+	// Get device_id from context (set during authentication check)
+	deviceID, _ := GetDeviceIDFromContext(ctx)
+
 	// Create context for this connection
 	connCtx := newConnContext(&wrapClientConn{
 		Conn:  clientConn,
 		proxy: h.proxy,
 	}, h.proxy)
+
+	// Store device_id in ConnContext for use in Request handler
+	connCtx.DeviceID = deviceID
 
 	// Set request context
 	req = req.WithContext(context.WithValue(req.Context(), connContextKey, connCtx))
@@ -1078,7 +1303,7 @@ func (h *TransparentProxyHandler) handleUDPPacket(ctx context.Context, udpConn *
 		// However, without the original destination IP, we can't reliably forward
 		log.Debugf("[TRANSPARENT] Could not get original destination from socket: %v", err)
 		log.Debugf("[TRANSPARENT] UDP packet from %s, size: %d bytes", clientAddr, len(data))
-		
+
 		// Check if this looks like a QUIC packet
 		// QUIC long header: first bit is 1 (0x80-0xFF)
 		// QUIC short header: first bit is 0, but has connection ID
@@ -1097,7 +1322,7 @@ func (h *TransparentProxyHandler) handleUDPPacket(ctx context.Context, udpConn *
 				}
 			}
 		}
-		
+
 		if isQUIC {
 			log.Warnf("[TRANSPARENT] QUIC packet detected but original destination unavailable. " +
 				"UDP forwarding requires iptables TPROXY mode instead of DNAT. " +
@@ -1106,7 +1331,7 @@ func (h *TransparentProxyHandler) handleUDPPacket(ctx context.Context, udpConn *
 			// Return error but don't crash - just log it
 			return fmt.Errorf("cannot forward UDP/QUIC packet: original destination unavailable with DNAT mode")
 		}
-		
+
 		return fmt.Errorf("failed to get original destination: %w", err)
 	}
 

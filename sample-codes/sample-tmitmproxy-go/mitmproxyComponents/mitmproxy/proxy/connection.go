@@ -91,11 +91,12 @@ type ConnContext struct {
 	ServerConn *ServerConn `json:"serverConn"`
 
 	proxy                    *Proxy
-	pipeConn                 *pipeConn  // pipeServerConn (server side of pipe)
-	pipeClientConn           net.Conn   // pipeClientConn (client side of pipe) - used for WebSocket in transparent mode
-	bufferedServerConn       net.Conn   // bufferedServerConn - buffered server connection after WebSocket upgrade
-	websocketUpgradeComplete bool       // websocketUpgradeComplete - flag to indicate WebSocket upgrade was handled
-	closeAfterResponse       bool       // after http response, http server will close the connection
+	pipeConn                 *pipeConn // pipeServerConn (server side of pipe)
+	pipeClientConn           net.Conn  // pipeClientConn (client side of pipe) - used for WebSocket in transparent mode
+	bufferedServerConn       net.Conn  // bufferedServerConn - buffered server connection after WebSocket upgrade
+	websocketUpgradeComplete bool      // websocketUpgradeComplete - flag to indicate WebSocket upgrade was handled
+	closeAfterResponse       bool      // after http response, http server will close the connection
+	DeviceID                 string    // device_id for authenticated devices (set by transparent proxy)
 }
 
 func newConnContext(c *wrapClientConn, proxy *Proxy) *ConnContext {

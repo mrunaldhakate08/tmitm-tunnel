@@ -16,12 +16,12 @@ import (
 
 func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 	// Switch between regular MITM mode and transparent MITM mode based on flag
-	// Both modes use the same port (config.Addr)
+	// Note: Tunnel server uses port 442, transparent proxy uses port 443
 	var proxyAddr, transparentAddr string
 	if config.TransparentMode {
-		// Transparent mode: disable regular proxy, enable transparent proxy on same port
-		proxyAddr = ""
+		// Transparent mode: transparent proxy uses config.Addr (typically :443)
 		transparentAddr = config.Addr
+		proxyAddr = ""
 		log.Infof("Starting in TRANSPARENT MITM mode on %s", transparentAddr)
 	} else {
 		// Regular mode: enable regular proxy, disable transparent proxy on same port
@@ -68,7 +68,7 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		proxyServer.AddAddon(mapper)
 	}
 
-	// Start TLS tunnel server on port 443 for authenticated devices
+	// Start TLS tunnel server on port 442 for authenticated devices
 	// Load or generate TLS certificate for tunnel server
 	// For testing, you can generate a self-signed certificate:
 	// openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes
@@ -80,18 +80,34 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 	if err != nil {
 		log.Warnf("[TUNNEL] Failed to load TLS certificate (%s, %s): %v. Tunnel server will not start.", certFile, keyFile, err)
 		log.Warnf("[TUNNEL] Generate certificate with: openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes")
+		log.Warnf("[TUNNEL] Make sure cert.pem and key.pem are in the working directory")
 	} else {
+		log.Infof("[TUNNEL] TLS certificate loaded successfully from %s and %s", certFile, keyFile)
 		tlsConfig := &tls.Config{
 			Certificates: []tls.Certificate{tlsCert},
+			// Don't require client certificates - we authenticate via device_id
+			ClientAuth: tls.NoClientCert,
 		}
 
 		tunnelServer := NewTunnelServer(tlsConfig)
+		// Set proxy reference for processing packets BEFORE starting the server
+		tunnelServer.SetProxy(proxyServer)
+		log.Infof("[TUNNEL] Proxy reference set on tunnel server")
+		// Set tunnel server reference on proxy for IP authentication
+		proxyServer.SetTunnelServer(tunnelServer)
+		log.Infof("[TUNNEL] Tunnel server reference set on proxy for IP authentication")
+
+		// Start connection cleanup goroutine to remove stale connections
+		tunnelServer.StartConnectionCleanup()
+
 		go func() {
-			if err := tunnelServer.Start(":443"); err != nil {
+			log.Infof("[TUNNEL] Attempting to start tunnel server on :442...")
+			if err := tunnelServer.Start(":442"); err != nil {
 				log.Errorf("[TUNNEL] Failed to start tunnel server: %v", err)
 			}
 		}()
-		log.Infof("[TUNNEL] TLS tunnel server starting on :443")
+		// Give the goroutine a moment to start
+		// log.Infof will be called from Start() function
 	}
 
 	// Handle transparent-only mode: start transparent proxy directly
