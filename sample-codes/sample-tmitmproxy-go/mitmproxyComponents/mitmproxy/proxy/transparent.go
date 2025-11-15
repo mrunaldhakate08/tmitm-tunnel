@@ -485,55 +485,65 @@ func GetDeviceIDFromContext(ctx context.Context) (string, bool) {
 
 // TransparentProxyHandler handles transparent proxy connections
 type TransparentProxyHandler struct {
-	proxy        *Proxy
-	originalDst  OriginalDestination
-	tunnelServer interface{} // Will store *tunnelServer.TunnelServer reference for IP authentication
+	proxy         *Proxy
+	originalDst   OriginalDestination
+	packetCapture *PacketCaptureDeviceID // Captures packets and extracts device_id from TCP options
+	tunnelServer  interface{}            // Will store *tunnelServer.TunnelServer reference for IP authentication
 }
 
 // NewTransparentProxyHandler creates a new transparent proxy handler
 func NewTransparentProxyHandler(proxy *Proxy) *TransparentProxyHandler {
-	return &TransparentProxyHandler{
-		proxy:       proxy,
-		originalDst: &LinuxOriginalDestination{},
+	handler := &TransparentProxyHandler{
+		proxy:         proxy,
+		originalDst:   &LinuxOriginalDestination{},
+		packetCapture: NewPacketCaptureDeviceID(), // Initialize packet capture
 	}
+
+	// Start packet capture to extract device_id from TCP options
+	// This must run with root/admin privileges to capture raw packets
+	go handler.startPacketCapture()
+
+	return handler
 }
 
 // DeviceIDContextKey is the key for storing device_id in context
 type DeviceIDContextKey struct{}
 
-// extractDeviceIDFromTCPOptions extracts device_id from TCP options in SYN packet
-// This is called when a new connection arrives to check for device_id in TCP options
-// TCP option format: [kind=0xFD][length][device_id string]
-// Note: This requires raw socket access which may not be available in all environments
-func extractDeviceIDFromTCPOptions(conn net.Conn) (string, bool) {
-	// Try to get file descriptor for raw socket access
-	tcpConn, ok := conn.(*net.TCPConn)
-	if !ok {
-		return "", false
+// extractDeviceIDFromConnection extracts device_id from the connection using packet capture
+// It looks up device_id from packet capture (which extracted it from TCP options)
+func (h *TransparentProxyHandler) extractDeviceIDFromConnection(conn net.Conn) string {
+	if h.packetCapture == nil {
+		return ""
 	}
 
-	file, err := tcpConn.File()
-	if err != nil {
-		log.Debugf("[TRANSPARENT] Cannot get file descriptor for TCP options extraction: %v", err)
-		return "", false
+	// Extract connection details
+	var srcIP net.IP
+	var srcPort uint16
+	var dstIP net.IP
+	var dstPort uint16
+
+	if tcpAddr, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
+		srcIP = tcpAddr.IP
+		srcPort = uint16(tcpAddr.Port)
 	}
-	defer file.Close()
+	if tcpAddr, ok := conn.LocalAddr().(*net.TCPAddr); ok {
+		dstIP = tcpAddr.IP
+		dstPort = uint16(tcpAddr.Port)
+	}
 
-	// On Linux, we can use getsockopt with TCP_INFO or raw socket to get TCP options
-	// fd := int(file.Fd()) // Would be used for raw socket access
-	// However, standard Go net package doesn't expose TCP options directly
-	// For now, we'll rely on the connection notification mechanism (CONNECTION_START)
-	// and flow mapping. TCP options extraction would require raw socket access.
+	if srcIP == nil || dstIP == nil {
+		return ""
+	}
 
-	// TODO: Implement raw socket-based TCP options extraction for Linux
-	// This would involve:
-	// 1. Creating a raw socket with IPPROTO_TCP
-	// 2. Capturing the SYN packet
-	// 3. Parsing TCP options to find option kind 0xFD
-	// 4. Extracting device_id string
+	// Get device_id from packet capture (extracted from TCP options in packets)
+	deviceID, found := h.packetCapture.GetDeviceIDForConnection(srcIP, srcPort, dstIP, dstPort)
+	if found {
+		log.Debugf("[TRANSPARENT] Found device_id %s from packet capture for %s:%d -> %s:%d",
+			deviceID, srcIP.String(), srcPort, dstIP.String(), dstPort)
+		return deviceID
+	}
 
-	log.Debugf("[TRANSPARENT] TCP options extraction not yet implemented (requires raw socket access)")
-	return "", false
+	return ""
 }
 
 // HandleConnection handles a transparent proxy connection
@@ -593,25 +603,15 @@ func (h *TransparentProxyHandler) HandleConnection(ctx context.Context, conn net
 				dstPort = uint16(tcpAddr.Port)
 			}
 
-			// Try to extract device_id from TCP options (custom wrapping in SYN packet)
+			// Try to extract device_id from packet capture (TCP options in raw packets)
 			// This is the primary method when device_id is embedded in TCP options
-			deviceIDFromTCPOpts, foundInTCPOpts := extractDeviceIDFromTCPOptions(conn)
-			log.Debugf("[TRANSPARENT] TCP options extraction result: found=%v, device_id=%s (IP: %s:%d -> %s:%d)",
-				foundInTCPOpts, deviceIDFromTCPOpts, clientIP.String(), srcPort, dstIP.String(), dstPort)
+			deviceIDFromTCPOpts := h.extractDeviceIDFromConnection(conn)
+			log.Debugf("[TRANSPARENT] Packet capture extraction result: device_id=%s (IP: %s:%d -> %s:%d)",
+				deviceIDFromTCPOpts, clientIP.String(), srcPort, dstIP.String(), dstPort)
 
-			if foundInTCPOpts && deviceIDFromTCPOpts != "" {
-				log.Infof("[TRANSPARENT] Extracted device_id from TCP options: %s (IP: %s:%d -> %s:%d)",
+			if deviceIDFromTCPOpts != "" {
+				log.Infof("[TRANSPARENT] Extracted device_id from packet capture (TCP options): %s (IP: %s:%d -> %s:%d)",
 					deviceIDFromTCPOpts, clientIP.String(), srcPort, dstIP.String(), dstPort)
-
-				// CRITICAL: Register this connection so subsequent packets can be identified
-				// This ensures that all packets (not just SYN) can be mapped to the device_id
-				if authChecker, ok := h.tunnelServer.(interface {
-					RegisterConnection(srcIP net.IP, srcPort uint16, dstIP net.IP, dstPort uint16, deviceID string)
-				}); ok {
-					authChecker.RegisterConnection(clientIP, srcPort, dstIP, dstPort, deviceIDFromTCPOpts)
-					log.Infof("[TRANSPARENT] Registered connection from TCP options: %s:%d -> %s:%d -> device_id: %s",
-						clientIP.String(), srcPort, dstIP.String(), dstPort, deviceIDFromTCPOpts)
-				}
 
 				// Store device_id in context for use in proxy handlers
 				ctx = context.WithValue(ctx, DeviceIDContextKey{}, deviceIDFromTCPOpts)
@@ -619,8 +619,8 @@ func (h *TransparentProxyHandler) HandleConnection(ctx context.Context, conn net
 				goto skipDeviceIdentification
 			}
 
-			// TCP options extraction failed - log warning
-			log.Warnf("[TRANSPARENT] TCP options extraction failed for %s:%d -> %s:%d (will use fallback methods)",
+			// Packet capture extraction failed - log warning
+			log.Warnf("[TRANSPARENT] Packet capture extraction failed for %s:%d -> %s:%d (will use fallback methods)",
 				clientIP.String(), srcPort, dstIP.String(), dstPort)
 
 			// Use type assertion to call authentication methods
@@ -693,6 +693,7 @@ func (h *TransparentProxyHandler) HandleConnection(ctx context.Context, conn net
 
 				// Store device_id in context for use in proxy handlers
 				ctx = context.WithValue(ctx, DeviceIDContextKey{}, deviceID)
+				log.Infof("[TRANSPARENT] Stored device_id in context: '%s' for connection %s:%d -> %s:%d", deviceID, clientIP.String(), srcPort, dstIP.String(), dstPort)
 			}
 		}
 	}
@@ -933,6 +934,7 @@ func (h *TransparentProxyHandler) handleHTTPSConnectionWithData(ctx context.Cont
 
 	// Store device_id in ConnContext for use in Request handler
 	connCtx.DeviceID = deviceID
+	log.Infof("[TRANSPARENT-HTTPS] Set DeviceID in ConnContext: '%s' for HTTPS connection to %s", deviceID, host)
 
 	// Create pipe connections (similar to CONNECT method)
 	// Use IP in Host field for connection (initServerTcpConn uses pipeConn.host)
@@ -1074,6 +1076,7 @@ func (h *TransparentProxyHandler) handleHTTPConnection(ctx context.Context, clie
 
 	// Store device_id in ConnContext for use in Request handler
 	connCtx.DeviceID = deviceID
+	log.Infof("[TRANSPARENT-HTTP] Set DeviceID in ConnContext: '%s' for request to %s", deviceID, originalDst.String())
 
 	// Set request context
 	req = req.WithContext(context.WithValue(req.Context(), connContextKey, connCtx))

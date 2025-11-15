@@ -3,7 +3,6 @@ package networkManager
 import (
 	"fmt"
 	"net"
-	"strings"
 
 	"mitmproxy-go/mitmproxyComponents/mitmproxy/proxy"
 
@@ -11,16 +10,25 @@ import (
 )
 
 func (a *RequestModifier) Request(flow *proxy.Flow) {
-	// Get device_id from ConnContext
-	deviceID := flow.ConnContext.DeviceID
+	// Get device_id from ConnContext (extracted from TCP options or tunnel server)
+	deviceID := ""
+	if flow.ConnContext != nil {
+		deviceID = flow.ConnContext.DeviceID
+		log.Debugf("[REQUEST] ConnContext found, DeviceID: '%s'", deviceID)
+	} else {
+		log.Warnf("[REQUEST] ConnContext is nil for request: %s %s", flow.Request.Method, flow.Request.URL.String())
+	}
+
+	// Always log request for debugging
+	log.Infof("[REQUEST] Device_id for request: '%s', %s %s", deviceID, flow.Request.Method, flow.Request.URL.String())
 
 	// If no device_id, this is not an authenticated device connection
 	// You can choose to allow or block - for now, we'll allow
 	if deviceID == "" {
-		log.Debugf("[REQUEST] No device_id for request: %s %s", flow.Request.Method, flow.Request.URL.String())
+		log.Debugf("[REQUEST] No device_id for request: %s %s (allowing request)", flow.Request.Method, flow.Request.URL.String())
 		return
 	}
-	log.Infof("[REQUEST] Device_id for request: %s, %s", deviceID, flow.Request.URL.String())
+
 	// Extract hostname from request URL
 	hostname := flow.Request.URL.Host
 	// Remove port if present
@@ -50,28 +58,17 @@ func (a *RequestModifier) Request(flow *proxy.Flow) {
 }
 
 // shouldBlockDomain checks if a domain should be blocked for a specific device_id
+// Returns true if the domain is in the blocked list for this device
 func shouldBlockDomain(deviceID, hostname string) bool {
-	// Define blocking rules per device
-	// Format: device_id -> list of blocked domains
-	blockedDomains := map[string][]string{
-		"asdfg-1234-12345-123asd": {"xecurify.com", "blocked-site.com"},
-		"device-d2":               {}, // No blocking for device-d2
-		// Add more device rules here
-	}
-
-	domains, exists := blockedDomains[deviceID]
+	// Get blocked domains for this device_id
+	blockedDomains, exists := blockedDomainsMap[deviceID]
 	if !exists {
 		return false // No blocking rules for this device
 	}
 
-	// Check if hostname matches any blocked domain
-	for _, blocked := range domains {
-		// Exact match
-		if hostname == blocked {
-			return true
-		}
-		// Subdomain match (e.g., "subdomain.xecurify.com" matches "xecurify.com")
-		if strings.HasSuffix(hostname, "."+blocked) {
+	// Check if hostname is in the blocked list
+	for _, blockedDomain := range blockedDomains {
+		if hostname == blockedDomain {
 			return true
 		}
 	}
@@ -79,43 +76,51 @@ func shouldBlockDomain(deviceID, hostname string) bool {
 	return false
 }
 
-// blockPageHTML is the HTML template for blocked pages
-const blockPageHTML = `
-<!DOCTYPE html>
+// blockedDomainsMap maps device_id to list of blocked domains
+// TODO: Replace with database/API lookup
+var blockedDomainsMap = map[string][]string{
+	"asdfg-1234-12345-123asd": {
+		"example.com",
+		"xecurify.com",
+		// Add more blocked domains for this device_id
+	},
+	// Add more device_ids and their blocked domains
+}
+
+// blockPageHTML is the HTML template for blocked page
+const blockPageHTML = `<!DOCTYPE html>
 <html>
 <head>
-	<title>Access Blocked</title>
-	<style>
-		body {
-			font-family: Arial, sans-serif;
-			text-align: center;
-			padding: 50px;
-			background-color: #f5f5f5;
-		}
-		.container {
-			background-color: white;
-			padding: 30px;
-			border-radius: 10px;
-			box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-			max-width: 600px;
-			margin: 0 auto;
-		}
-		h1 {
-			color: #d32f2f;
-		}
-		p {
-			color: #666;
-			line-height: 1.6;
-		}
-	</style>
+    <title>Access Blocked</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 50px;
+            background-color: #f5f5f5;
+        }
+        .blocked-container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 600px;
+            margin: 0 auto;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #d32f2f;
+        }
+        p {
+            color: #666;
+            line-height: 1.6;
+        }
+    </style>
 </head>
 <body>
-	<div class="container">
-		<h1>Access Blocked</h1>
-		<p>The domain <strong>%s</strong> has been blocked for your device.</p>
-		<p>Device ID: <code>%s</code></p>
-		<p>If you believe this is an error, please contact your administrator.</p>
-	</div>
+    <div class="blocked-container">
+        <h1>Access Blocked</h1>
+        <p>The domain <strong>%s</strong> has been blocked for device <strong>%s</strong>.</p>
+        <p>Please contact your administrator if you believe this is an error.</p>
+    </div>
 </body>
-</html>
-`
+</html>`

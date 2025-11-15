@@ -213,6 +213,10 @@ func (proxy *Proxy) Close() error {
 	if proxy.transparentUDPConn != nil {
 		proxy.transparentUDPConn.Close()
 	}
+	// Stop packet capture if transparent handler exists
+	if proxy.transparentHandler != nil && proxy.transparentHandler.packetCapture != nil {
+		proxy.transparentHandler.packetCapture.Stop()
+	}
 	return err
 }
 
@@ -224,6 +228,10 @@ func (proxy *Proxy) Shutdown(ctx context.Context) error {
 	}
 	if proxy.transparentUDPConn != nil {
 		proxy.transparentUDPConn.Close()
+	}
+	// Stop packet capture if transparent handler exists
+	if proxy.transparentHandler != nil && proxy.transparentHandler.packetCapture != nil {
+		proxy.transparentHandler.packetCapture.Stop()
 	}
 	return err
 }
@@ -239,8 +247,7 @@ func (proxy *Proxy) StartTransparent() error {
 		return fmt.Errorf("transparent proxy address not configured")
 	}
 
-	// Start the interceptor for TLS interception (needed for HTTPS in transparent mode)
-	go proxy.interceptor.start()
+	// Note: Interceptor is already started in Start() method, no need to start again
 
 	// Start TCP listener for HTTP/1, HTTP/2, and HTTPS
 	ln, err := net.Listen("tcp", addr)
@@ -377,7 +384,17 @@ func (proxy *Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 
 	f := newFlow()
 	f.Request = newRequest(req)
-	f.ConnContext = req.Context().Value(connContextKey).(*ConnContext)
+	connCtxValue := req.Context().Value(connContextKey)
+	if connCtxValue != nil {
+		f.ConnContext = connCtxValue.(*ConnContext)
+		if f.ConnContext != nil {
+			log.Debugf("[PROXY] ConnContext found, DeviceID: '%s' for request: %s %s", f.ConnContext.DeviceID, req.Method, req.URL.String())
+		} else {
+			log.Warnf("[PROXY] ConnContext is nil after type assertion for request: %s %s", req.Method, req.URL.String())
+		}
+	} else {
+		log.Warnf("[PROXY] ConnContext is nil in request context for request: %s %s", req.Method, req.URL.String())
+	}
 	defer f.finish()
 
 	// trigger addon event Requestheaders
