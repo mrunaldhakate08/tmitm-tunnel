@@ -53,6 +53,9 @@ type TunnelFlow struct {
 	ResponseSeq uint32 // Next sequence number to use in response
 	ResponseAck uint32 // Next ACK number to use in response
 	TCPState    uint8  // TCP connection state
+	// Processing state to prevent duplicate goroutines
+	Processing    bool // Flag to track if processing goroutine is already running
+	ProcessingMux sync.Mutex
 }
 
 // ConnectionTuple represents a TCP connection (4-tuple)
@@ -811,9 +814,9 @@ func (ts *TunnelServer) handleConnection(tlsConn *tls.Conn) {
 
 	log.Infof("[TUNNEL] Device %s authenticated and tunnel established", hello.DeviceID)
 
-	// Keep connection alive for authentication only (no packet processing)
-	// Packets will come directly through transparent proxy on port 443
-	go ts.keepAuthConnectionAlive(tlsConn, hello.DeviceID)
+	// Process all TCP packets through the tunnel
+	// All traffic (authentication + data packets) goes through this tunnel
+	go ts.keepAlive(tlsConn, hello.DeviceID)
 }
 
 // authenticateDevice authenticates a device based on device_id (hardcoded for now)
@@ -904,20 +907,21 @@ func (ts *TunnelServer) sendError(tlsConn *tls.Conn, message string) {
 // keepAlive keeps the connection alive and processes TCP packets
 func (ts *TunnelServer) keepAlive(tlsConn *tls.Conn, deviceID string) {
 	buffer := make([]byte, 65536)
+	log.Infof("[TUNNEL-KEEPALIVE] Starting keepAlive for device %s", deviceID)
 
 	for {
 		// Read message length
+		log.Debugf("[TUNNEL-KEEPALIVE] Waiting for message from device %s...", deviceID)
 		var msgLen uint16
 		if err := binary.Read(tlsConn, binary.BigEndian, &msgLen); err != nil {
 			if err != io.EOF {
-				log.Errorf("[TUNNEL] Error reading message length from device %s: %v", deviceID, err)
+				log.Errorf("[TUNNEL-KEEPALIVE] Error reading message length from device %s: %v", deviceID, err)
 			} else {
-				log.Infof("[TUNNEL] Device %s connection closed (EOF)", deviceID)
+				log.Infof("[TUNNEL-KEEPALIVE] Device %s connection closed (EOF) - breaking keepAlive loop", deviceID)
 			}
 			break
 		}
-
-		log.Debugf("[TUNNEL] Received message length: %d from device %s", msgLen, deviceID)
+		log.Debugf("[TUNNEL-KEEPALIVE] Received message length: %d from device %s", msgLen, deviceID)
 
 		// Check message length (msgLen includes the 1-byte message type)
 		// Maximum payload size is 65535 bytes (uint16 max - 1 for msg_type)
@@ -974,9 +978,12 @@ func (ts *TunnelServer) keepAlive(tlsConn *tls.Conn, deviceID string) {
 
 		// Process TCP packet (outbound from client)
 		if msgType == 0x03 { // MSG_TYPE_TCP_PACKET_OUTBOUND
+			log.Infof("[TUNNEL] Received TCP packet from device %s, payload_len: %d", deviceID, payloadLen)
 			if err := ts.processTCPPacket(tlsConn, deviceID, buffer[:payloadLen]); err != nil {
 				log.Errorf("[TUNNEL] Error processing TCP packet from device %s: %v", deviceID, err)
 				// Continue processing other packets - don't break the connection
+			} else {
+				log.Debugf("[TUNNEL] Successfully processed TCP packet from device %s", deviceID)
 			}
 		} else if msgType == 0x05 { // MSG_TYPE_ERROR
 			log.Warnf("[TUNNEL] Received error message from device %s", deviceID)
@@ -1063,20 +1070,40 @@ func (ts *TunnelServer) processTCPPacket(tlsConn *tls.Conn, deviceID string, pay
 
 	metadata.PacketData = payload[offset : offset+int(metadata.PacketLength)]
 
-	log.Debugf("[TUNNEL] Received TCP packet from device %s, flow_id: %d, packet_len: %d",
-		deviceID, metadata.FlowID, metadata.PacketLength)
+	log.Infof("[FLOW-2-SERVER] === RECEIVED TCP PACKET FROM TUNNEL ===")
+	log.Infof("[FLOW-2-SERVER] Device ID: %s", deviceID)
+	log.Infof("[FLOW-2-SERVER] Flow ID: %d", metadata.FlowID)
+	log.Infof("[FLOW-2-SERVER] Packet length: %d bytes", metadata.PacketLength)
+	log.Infof("[FLOW-2-SERVER] Original destination: %d.%d.%d.%d:%d",
+		(metadata.OrigDstIP>>24)&0xFF, (metadata.OrigDstIP>>16)&0xFF,
+		(metadata.OrigDstIP>>8)&0xFF, metadata.OrigDstIP&0xFF, metadata.OrigDstPort)
+	log.Infof("[FLOW-2-SERVER] Client: %d.%d.%d.%d:%d",
+		(metadata.ClientIP>>24)&0xFF, (metadata.ClientIP>>16)&0xFF,
+		(metadata.ClientIP>>8)&0xFF, metadata.ClientIP&0xFF, metadata.ClientPort)
 
 	// Get or create flow
+	log.Infof("[FLOW-2-SERVER] Getting or creating flow %d for device %s", metadata.FlowID, deviceID)
 	flow := ts.getOrCreateFlow(metadata, deviceID, tlsConn)
 	if flow == nil {
-		return fmt.Errorf("failed to get or create flow")
+		log.Errorf("[FLOW-2-SERVER] ERROR: Failed to get or create flow %d", metadata.FlowID)
+		return fmt.Errorf("failed to get or create flow %d", metadata.FlowID)
 	}
+	log.Infof("[FLOW-2-SERVER] Flow %d ready, device_id='%s'", flow.FlowID, flow.DeviceID)
 
 	// Extract TCP payload and header info from IP packet
 	tcpPayload, tcpHeaderInfo, err := ts.extractTCPPayloadAndHeader(metadata.PacketData)
 	if err != nil {
 		log.Errorf("[TUNNEL] Failed to extract TCP payload: %v", err)
 		return err
+	}
+
+	// Debug: Log TCP header info
+	if tcpHeaderInfo != nil {
+		log.Infof("[FLOW-2-SERVER] TCP header info: SYN=%v, ACK=%v, FIN=%v, RST=%v, SeqNum=%d, AckNum=%d, payload_len=%d",
+			tcpHeaderInfo.SYN, tcpHeaderInfo.ACK, tcpHeaderInfo.FIN, tcpHeaderInfo.RST,
+			tcpHeaderInfo.SeqNum, tcpHeaderInfo.AckNum, len(tcpPayload))
+	} else {
+		log.Warnf("[FLOW-2-SERVER] WARNING: tcpHeaderInfo is nil for flow %d", metadata.FlowID)
 	}
 
 	// Update flow TCP state
@@ -1101,9 +1128,42 @@ func (ts *TunnelServer) processTCPPacket(tlsConn *tls.Conn, deviceID string, pay
 		flow.CloseMux.Unlock()
 	}
 
+	// Handle SYN packets specially - generate SYN-ACK response
+	// Also handle first packet of a flow (even if not SYN) - client might have missed the SYN
+	flow.CloseMux.Lock()
+	isFirstPacket := (flow.ResponseSeq == 0) // First packet if ResponseSeq hasn't been initialized
+	flow.CloseMux.Unlock()
+
+	if tcpHeaderInfo != nil && ((tcpHeaderInfo.SYN && !tcpHeaderInfo.ACK) || isFirstPacket) {
+		if tcpHeaderInfo.SYN && !tcpHeaderInfo.ACK {
+			log.Infof("[FLOW-2-SERVER] Received SYN packet for flow %d, generating SYN-ACK", metadata.FlowID)
+		} else if isFirstPacket {
+			log.Infof("[FLOW-2-SERVER] Received first packet (non-SYN) for flow %d, generating SYN-ACK anyway", metadata.FlowID)
+		}
+
+		// Generate SYN-ACK response packet
+		synAckPacket, err := ts.buildSYNACKPacket(flow, tcpHeaderInfo)
+		if err != nil {
+			log.Errorf("[FLOW-2-SERVER] Failed to build SYN-ACK for flow %d: %v", metadata.FlowID, err)
+			return err
+		}
+
+		// Send SYN-ACK back through tunnel
+		log.Infof("[FLOW-2-SERVER] Sending SYN-ACK for flow %d through tunnel (tlsConn=%p, RemoteAddr=%s)",
+			metadata.FlowID, tlsConn, tlsConn.RemoteAddr().String())
+		if err := ts.sendTCPPacketResponse(tlsConn, metadata.FlowID, synAckPacket); err != nil {
+			log.Errorf("[FLOW-2-SERVER] Failed to send SYN-ACK for flow %d: %v", metadata.FlowID, err)
+			return err
+		}
+
+		log.Infof("[FLOW-2-SERVER] SYN-ACK sent successfully for flow %d (wrote %d bytes to TLS connection)", metadata.FlowID, 2+1+4+4+len(synAckPacket))
+		// Don't start processing yet - wait for actual data (TLS ClientHello)
+		return nil
+	}
+
+	// Handle other control packets (ACK, FIN, RST) without payload
 	if len(tcpPayload) == 0 {
-		// Control packet (SYN, ACK, FIN, RST) - handle separately if needed
-		log.Debugf("[TUNNEL] Control packet (no payload) for flow %d", metadata.FlowID)
+		log.Debugf("[TUNNEL] Control packet (no payload) for flow %d - not starting processing yet", metadata.FlowID)
 		return nil
 	}
 
@@ -1112,9 +1172,32 @@ func (ts *TunnelServer) processTCPPacket(tlsConn *tls.Conn, deviceID string, pay
 	flow.InputBuffer.Write(tcpPayload)
 	flow.InputMux.Unlock()
 
+	// Start processing flow through proxy if not already started
+	// Only start processing when we have actual data (not just control packets)
+	flow.ProcessingMux.Lock()
+	if !flow.Processing {
+		flow.Processing = true
+		flow.ProcessingMux.Unlock()
+		// Start processing in a goroutine
+		log.Infof("[FLOW-2-SERVER] Starting processing flow %d through proxy (first data packet, device_id='%s')", metadata.FlowID, flow.DeviceID)
+		go ts.processFlowThroughProxy(flow)
+	} else {
+		flow.ProcessingMux.Unlock()
+		log.Debugf("[FLOW-2-SERVER] Flow %d already processing, skipping", metadata.FlowID)
+	}
+
 	// Signal the connection that data is available
+	// Only signal if the connection is not closed
 	if flow.Conn != nil {
-		flow.Conn.signalDataAvailable()
+		flow.Conn.closeMux.Lock()
+		closed := flow.Conn.closed
+		flow.Conn.closeMux.Unlock()
+
+		if !closed {
+			flow.Conn.signalDataAvailable()
+		} else {
+			log.Debugf("[TUNNEL] Not signaling data available for flow %d - connection is closed", metadata.FlowID)
+		}
 	}
 
 	return nil
@@ -1219,13 +1302,40 @@ func (ts *TunnelServer) getOrCreateFlow(metadata TCPPacketMetadata, deviceID str
 
 	// Check if flow exists
 	if flow, exists := ts.flows[metadata.FlowID]; exists {
-		// Update device_id if it changed (shouldn't happen, but handle gracefully)
-		if flow.DeviceID != deviceID && metadata.DeviceID != "" {
-			log.Warnf("[TUNNEL] Flow %d device_id changed from %s to %s (using packet metadata)",
-				metadata.FlowID, flow.DeviceID, deviceID)
-			flow.DeviceID = deviceID
+		// Flow already exists - check if it's closed
+		flow.CloseMux.Lock()
+		closed := flow.Closed
+		flow.CloseMux.Unlock()
+
+		if closed {
+			// Flow was closed - check if it's still being processed
+			flow.ProcessingMux.Lock()
+			processing := flow.Processing
+			flow.ProcessingMux.Unlock()
+
+			if processing {
+				// Flow is still being processed - don't delete, just log warning
+				log.Warnf("[TUNNEL] Flow %d is marked closed but still processing - reusing existing flow (packet may be out of order)", metadata.FlowID)
+				// Reopen the flow - it might have been closed prematurely
+				flow.CloseMux.Lock()
+				flow.Closed = false
+				flow.CloseMux.Unlock()
+				return flow
+			} else {
+				// Flow was closed and not processing - safe to remove and create new one
+				log.Warnf("[TUNNEL] Flow %d was closed and not processing, removing and creating new flow", metadata.FlowID)
+				delete(ts.flows, metadata.FlowID)
+			}
+		} else {
+			// Update device_id if it changed (shouldn't happen, but handle gracefully)
+			if flow.DeviceID != deviceID && metadata.DeviceID != "" {
+				log.Warnf("[TUNNEL] Flow %d device_id changed from %s to %s (using packet metadata)",
+					metadata.FlowID, flow.DeviceID, deviceID)
+				flow.DeviceID = deviceID
+			}
+			log.Debugf("[TUNNEL] Reusing existing flow %d for device %s (flow already in map)", metadata.FlowID, deviceID)
+			return flow
 		}
-		return flow
 	}
 
 	// Create new flow
@@ -1240,6 +1350,7 @@ func (ts *TunnelServer) getOrCreateFlow(metadata TCPPacketMetadata, deviceID str
 		InputBuffer:  bytes.NewBuffer(nil),
 		OutputBuffer: bytes.NewBuffer(nil),
 		Closed:       false,
+		Processing:   false,
 	}
 
 	// Convert IP addresses from network order
@@ -1251,9 +1362,8 @@ func (ts *TunnelServer) getOrCreateFlow(metadata TCPPacketMetadata, deviceID str
 
 	ts.flows[metadata.FlowID] = flow
 
-	// Start processing this flow through transparent proxy
-	go ts.processFlowThroughProxy(flow)
-
+	// Don't start processing immediately - wait for actual data
+	// Processing will be started when we receive data (not just control packets)
 	log.Infof("[TUNNEL] Created new flow %d for device %s: %s:%d -> %s:%d",
 		metadata.FlowID, deviceID,
 		flow.ClientIP.String(), flow.ClientPort,
@@ -1293,20 +1403,15 @@ func (ts *TunnelServer) processFlowThroughProxy(flow *TunnelFlow) {
 		Port: int(flow.ClientPort),
 	})
 
-	log.Infof("[TUNNEL] Processing flow %d through transparent proxy: %s:%d -> %s:%d",
-		flow.FlowID, flow.ClientIP.String(), flow.ClientPort, originalDst.String(), flow.OrigDstPort)
+	log.Infof("[FLOW-3-PROXY] === PROCESSING FLOW THROUGH PROXY ===")
+	log.Infof("[FLOW-3-PROXY] Flow ID: %d", flow.FlowID)
+	log.Infof("[FLOW-3-PROXY] Device ID: '%s'", flow.DeviceID)
+	log.Infof("[FLOW-3-PROXY] Connection: %s:%d -> %s:%d",
+		flow.ClientIP.String(), flow.ClientPort, originalDst.String(), flow.OrigDstPort)
 
 	// Try to use the proxy's HandleTunnelConnection method
 	// Create context with device_id from flow (set via custom packet wrapping)
 	ctx := context.Background()
-
-	// Import proxy package to access DeviceIDContextKey
-	// Note: We need to set device_id in context for transparent proxy handler
-	// The device_id comes from packet metadata (custom wrapping)
-	if flow.DeviceID != "" {
-		// We'll set this in HandleTunnelConnection - but for now, log it
-		log.Debugf("[TUNNEL] Processing flow %d with device_id from packet metadata: %s", flow.FlowID, flow.DeviceID)
-	}
 
 	// Type assert to ProxyInterface
 	if proxyHandler, ok := proxy.(ProxyInterface); ok {
@@ -1315,19 +1420,25 @@ func (ts *TunnelServer) processFlowThroughProxy(flow *TunnelFlow) {
 		go func() {
 			defer func() {
 				if r := recover(); r != nil {
-					log.Errorf("[TUNNEL] Panic in flow %d processing: %v", flow.FlowID, r)
+					log.Errorf("[FLOW-3-PROXY] ERROR: Panic in flow %d processing: %v", flow.FlowID, r)
 				}
-				// Don't delete flow immediately - let it live for connection lifetime
-				// Flow will be cleaned up when connection closes or times out
-				log.Debugf("[TUNNEL] Flow %d processing completed", flow.FlowID)
+				log.Infof("[FLOW-3-PROXY] Flow %d processing completed", flow.FlowID)
 			}()
 
 			// Process connection through transparent proxy
 			// The device_id is stored in flow.DeviceID (from packet metadata)
 			// HandleTunnelConnection will extract it from the TunnelConn wrapper
+			log.Infof("[FLOW-3-PROXY] Calling HandleTunnelConnection for flow %d (device_id='%s')", flow.FlowID, flow.DeviceID)
 			if err := proxyHandler.HandleTunnelConnection(ctx, flow.Conn, originalDst); err != nil {
-				log.Errorf("[TUNNEL] Error processing flow %d through proxy: %v", flow.FlowID, err)
+				log.Errorf("[FLOW-3-PROXY] ERROR: HandleTunnelConnection failed for flow %d: %v", flow.FlowID, err)
+			} else {
+				log.Infof("[FLOW-3-PROXY] HandleTunnelConnection completed for flow %d", flow.FlowID)
 			}
+
+			// Don't clear processing flag here - it will be cleared when the flow is actually closed
+			// For tunnel connections, HandleTunnelConnection may return quickly but the connection
+			// stays open and continues receiving data. The processing flag prevents duplicate processing.
+			// The flag will be cleared in TunnelConn.Close() when the flow is actually closed.
 		}()
 	} else {
 		log.Errorf("[TUNNEL] Proxy does not implement ProxyInterface, cannot process flow %d", flow.FlowID)
@@ -1350,32 +1461,49 @@ func (ts *TunnelServer) sendTCPPacketResponse(tlsConn *tls.Conn, flowID uint32, 
 	// Total length: 1 + 4 + 4 + len(packetData) = 9 + len(packetData)
 	totalLen := uint16(1 + 4 + 4 + len(packetData))
 
+	// Validate total length doesn't exceed uint16 max
+	if totalLen > 65535 {
+		return fmt.Errorf("response packet too large: %d bytes (max: 65535)", len(packetData))
+	}
+
+	log.Infof("[TUNNEL] Sending response for flow %d: msg_type=0x%02x, total_len=%d, packet_len=%d",
+		flowID, msgType, totalLen, len(packetData))
+
 	// Send message length
 	if err := binary.Write(tlsConn, binary.BigEndian, totalLen); err != nil {
+		log.Errorf("[TUNNEL] Failed to write message length for flow %d: %v", flowID, err)
 		return err
 	}
 
 	// Send message type
 	if err := binary.Write(tlsConn, binary.BigEndian, msgType); err != nil {
+		log.Errorf("[TUNNEL] Failed to write message type for flow %d: %v", flowID, err)
 		return err
 	}
 
 	// Send flow_id
 	if _, err := tlsConn.Write(flowIDNet); err != nil {
+		log.Errorf("[TUNNEL] Failed to write flow_id for flow %d: %v", flowID, err)
 		return err
 	}
 
 	// Send packet_length
 	if _, err := tlsConn.Write(packetLenNet); err != nil {
+		log.Errorf("[TUNNEL] Failed to write packet_length for flow %d: %v", flowID, err)
 		return err
 	}
 
 	// Send packet data
 	if len(packetData) > 0 {
 		if _, err := tlsConn.Write(packetData); err != nil {
+			log.Errorf("[TUNNEL] Failed to write packet data for flow %d: %v", flowID, err)
 			return err
 		}
 	}
+
+	// Log successful write
+	log.Infof("[TUNNEL] Successfully wrote complete response packet for flow %d: %d bytes total (length=%d, type=%d, flow_id=%d, packet_len=%d, data=%d)",
+		flowID, 2+1+4+4+len(packetData), totalLen, msgType, flowID, len(packetData), len(packetData))
 
 	return nil
 }
@@ -1422,10 +1550,30 @@ func (tc *TunnelConn) SetRemoteAddr(addr net.Addr) {
 }
 
 // signalDataAvailable signals that data is available to read
+// Safely handles closed channels
 func (tc *TunnelConn) signalDataAvailable() {
+	defer func() {
+		// Recover from panic if channel is closed
+		if r := recover(); r != nil {
+			// Channel is closed, ignore
+			log.Debugf("[TUNNEL] Cannot signal data available - channel is closed")
+		}
+	}()
+
+	// Check if closed before sending
+	tc.closeMux.Lock()
+	closed := tc.closed
+	tc.closeMux.Unlock()
+
+	if closed {
+		return
+	}
+
 	select {
 	case tc.dataAvailable <- struct{}{}:
+		// Successfully signaled
 	default:
+		// Channel buffer is full, receiver will get notified on next read
 	}
 }
 
@@ -1523,9 +1671,82 @@ func (tc *TunnelConn) sendOutputBuffer() {
 	}
 
 	// Send through tunnel
+	log.Infof("[FLOW-8-RESPONSE] === SENDING RESPONSE THROUGH TUNNEL ===")
+	log.Infof("[FLOW-8-RESPONSE] Flow ID: %d", tc.flow.FlowID)
+	log.Infof("[FLOW-8-RESPONSE] Device ID: '%s'", tc.flow.DeviceID)
+	log.Infof("[FLOW-8-RESPONSE] Response packet size: %d bytes", len(ipPacket))
 	if err := tc.server.sendTCPPacketResponse(tc.flow.TLSConn, tc.flow.FlowID, ipPacket); err != nil {
-		log.Errorf("[TUNNEL] Failed to send response packet: %v", err)
+		log.Errorf("[FLOW-8-RESPONSE] ERROR: Failed to send response packet for flow %d: %v", tc.flow.FlowID, err)
+	} else {
+		log.Infof("[FLOW-8-RESPONSE] Successfully sent response packet for flow %d: %d bytes", tc.flow.FlowID, len(ipPacket))
 	}
+}
+
+// buildSYNACKPacket builds a SYN-ACK response packet for a SYN request
+func (ts *TunnelServer) buildSYNACKPacket(flow *TunnelFlow, synHeader *TCPHeaderInfo) ([]byte, error) {
+	// Build a minimal SYN-ACK packet (40 bytes: 20 IP + 20 TCP, no options)
+	ipPacket := make([]byte, 40)
+
+	// IP header (20 bytes)
+	ipPacket[0] = 0x45                            // Version 4, IHL 5 (20 bytes)
+	ipPacket[1] = 0x00                            // TOS
+	binary.BigEndian.PutUint16(ipPacket[2:4], 40) // Total length: 40 bytes
+	ipPacket[4] = 0x00                            // Identification
+	ipPacket[5] = 0x00
+	ipPacket[6] = 0x40 // Flags: Don't Fragment
+	ipPacket[7] = 0x00 // Fragment offset
+	ipPacket[8] = 64   // TTL
+	ipPacket[9] = 6    // Protocol: TCP
+	// Checksum will be calculated later
+	// Source = original destination (server), Dest = client
+	binary.BigEndian.PutUint32(ipPacket[12:16], binary.BigEndian.Uint32(flow.OrigDstIP.To4()))
+	binary.BigEndian.PutUint32(ipPacket[16:20], binary.BigEndian.Uint32(flow.ClientIP.To4()))
+
+	// TCP header (20 bytes)
+	tcpStart := 20
+	// Source port = orig_dst_port, Dest port = client_port
+	binary.BigEndian.PutUint16(ipPacket[tcpStart:tcpStart+2], flow.OrigDstPort)
+	binary.BigEndian.PutUint16(ipPacket[tcpStart+2:tcpStart+4], flow.ClientPort)
+
+	// Get TCP state info
+	flow.CloseMux.Lock()
+	seqNum := flow.ResponseSeq
+	flow.CloseMux.Unlock()
+
+	// Sequence number (server's ISN)
+	binary.BigEndian.PutUint32(ipPacket[tcpStart+4:tcpStart+8], seqNum)
+	// ACK number (client's SEQ + 1, since SYN consumes 1 byte)
+	binary.BigEndian.PutUint32(ipPacket[tcpStart+8:tcpStart+12], synHeader.SeqNum+1)
+
+	// Data offset (5 = 20 bytes header, no options)
+	ipPacket[tcpStart+12] = 0x50 // Data offset = 5 (20 bytes), reserved = 0
+
+	// TCP flags: SYN (0x02) + ACK (0x10) = 0x12
+	ipPacket[tcpStart+13] = 0x12
+
+	// Window size (65535 = max)
+	binary.BigEndian.PutUint16(ipPacket[tcpStart+14:tcpStart+16], 65535)
+
+	// TCP checksum (will be calculated after)
+	binary.BigEndian.PutUint16(ipPacket[tcpStart+16:tcpStart+18], 0)
+
+	// Urgent pointer
+	binary.BigEndian.PutUint16(ipPacket[tcpStart+18:tcpStart+20], 0)
+
+	// Calculate TCP checksum (pseudo-header + TCP header)
+	tcpChecksum := calculateTCPChecksum(
+		flow.OrigDstIP.To4(),
+		flow.ClientIP.To4(),
+		ipPacket[tcpStart:],
+	)
+	binary.BigEndian.PutUint16(ipPacket[tcpStart+16:tcpStart+18], tcpChecksum)
+
+	// Calculate IP checksum
+	ipChecksum := calculateIPChecksum(ipPacket[0:20])
+	binary.BigEndian.PutUint16(ipPacket[10:12], ipChecksum)
+
+	log.Infof("[FLOW-2-SERVER] Built SYN-ACK packet: seq=%d, ack=%d", seqNum, synHeader.SeqNum+1)
+	return ipPacket, nil
 }
 
 // buildIPPacket builds an IP packet from TCP payload
@@ -1679,10 +1900,17 @@ func (tc *TunnelConn) Close() error {
 	tc.flow.Closed = true
 	tc.flow.CloseMux.Unlock()
 
-	// Remove flow from server
+	// Clear processing flag when connection closes
+	tc.flow.ProcessingMux.Lock()
+	tc.flow.Processing = false
+	tc.flow.ProcessingMux.Unlock()
+	log.Debugf("[TUNNEL] Flow %d processing flag cleared (connection closed)", tc.flow.FlowID)
+
+	// Delete flow from map
 	tc.server.flowsMux.Lock()
 	delete(tc.server.flows, tc.flow.FlowID)
 	tc.server.flowsMux.Unlock()
+	log.Debugf("[TUNNEL] Deleted flow %d from map", tc.flow.FlowID)
 
 	// Don't close the channel if it's already closed
 	select {

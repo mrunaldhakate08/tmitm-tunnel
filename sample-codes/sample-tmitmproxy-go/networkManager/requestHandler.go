@@ -11,16 +11,18 @@ import (
 
 func (a *RequestModifier) Request(flow *proxy.Flow) {
 	// Get device_id from ConnContext (extracted from TCP options or tunnel server)
+	log.Infof("[FLOW-7-REQUEST] === REQUEST HANDLER CALLED ===")
+	log.Infof("[FLOW-7-REQUEST] Request: %s %s", flow.Request.Method, flow.Request.URL.String())
 	deviceID := ""
 	if flow.ConnContext != nil {
 		deviceID = flow.ConnContext.DeviceID
-		log.Debugf("[REQUEST] ConnContext found, DeviceID: '%s'", deviceID)
+		log.Infof("[FLOW-7-REQUEST] ConnContext found, DeviceID: '%s'", deviceID)
 	} else {
-		log.Warnf("[REQUEST] ConnContext is nil for request: %s %s", flow.Request.Method, flow.Request.URL.String())
+		log.Warnf("[FLOW-7-REQUEST] ERROR: ConnContext is nil!")
 	}
 
 	// Always log request for debugging
-	log.Infof("[REQUEST] Device_id for request: '%s', %s %s", deviceID, flow.Request.Method, flow.Request.URL.String())
+	log.Infof("[FLOW-7-REQUEST] Device_id for request: '%s', %s %s", deviceID, flow.Request.Method, flow.Request.URL.String())
 
 	// If no device_id, this is not an authenticated device connection
 	// You can choose to allow or block - for now, we'll allow

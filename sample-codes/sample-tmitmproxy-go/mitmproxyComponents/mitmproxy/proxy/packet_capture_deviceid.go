@@ -59,9 +59,15 @@ func (pc *PacketCaptureDeviceID) Stop() {
 // ProcessPacket processes a raw IP packet and extracts device_id from TCP options
 // packet should be the IP packet data (without Ethernet header)
 func (pc *PacketCaptureDeviceID) ProcessPacket(packet []byte) error {
+	// Validate packet length
+	if len(packet) < 20 {
+		return nil // Too short to be a valid IP packet
+	}
+
 	deviceID, err := extractDeviceIDFromPacket(packet)
 	if err != nil {
-		return nil // Not a TCP packet or parsing error - ignore
+		// Not a TCP packet or parsing error - ignore silently
+		return nil
 	}
 	if deviceID == "" {
 		return nil // No device_id in this packet
@@ -143,8 +149,19 @@ func extractConnectionTupleFromPacket(packet []byte) (packetConnectionTuple, err
 	}
 
 	ipHeaderLen := int((packet[0] & 0x0F) * 4)
-	if len(packet) < ipHeaderLen+20 {
-		return packetConnectionTuple{}, fmt.Errorf("packet too short for TCP header")
+
+	// Validate IP header length (minimum is 20 bytes = 5 words * 4)
+	if ipHeaderLen < 20 {
+		return packetConnectionTuple{}, fmt.Errorf("invalid IP header length: %d (minimum 20)", ipHeaderLen)
+	}
+
+	if len(packet) < ipHeaderLen {
+		return packetConnectionTuple{}, fmt.Errorf("packet too short for IP header (need %d bytes, have %d)", ipHeaderLen, len(packet))
+	}
+
+	// Validate we have enough bytes for IP addresses
+	if len(packet) < 20 {
+		return packetConnectionTuple{}, fmt.Errorf("packet too short for IP addresses")
 	}
 
 	srcIP := net.IP(packet[12:16])
@@ -153,7 +170,12 @@ func extractConnectionTupleFromPacket(packet []byte) (packetConnectionTuple, err
 	// Parse TCP header
 	tcpStart := ipHeaderLen
 	if len(packet) < tcpStart+20 {
-		return packetConnectionTuple{}, fmt.Errorf("packet too short for TCP header")
+		return packetConnectionTuple{}, fmt.Errorf("packet too short for TCP header (need %d bytes, have %d)", tcpStart+20, len(packet))
+	}
+
+	// Validate we have enough bytes for TCP ports
+	if len(packet) < tcpStart+4 {
+		return packetConnectionTuple{}, fmt.Errorf("packet too short for TCP ports")
 	}
 
 	srcPort := uint16(packet[tcpStart])<<8 | uint16(packet[tcpStart+1])
@@ -193,13 +215,33 @@ func extractDeviceIDFromPacket(packet []byte) (string, error) {
 
 	// Get TCP header length (in 4-byte words)
 	tcpHeaderLen := int((packet[tcpStart+12] >> 4) * 4)
+
+	// Validate TCP header length (minimum is 20 bytes = 5 words * 4)
+	if tcpHeaderLen < 20 {
+		return "", fmt.Errorf("invalid TCP header length: %d (minimum 20)", tcpHeaderLen)
+	}
+
 	if len(packet) < tcpStart+tcpHeaderLen {
-		return "", fmt.Errorf("packet too short for TCP options")
+		return "", fmt.Errorf("packet too short for TCP header (need %d bytes, have %d)", tcpStart+tcpHeaderLen, len(packet))
 	}
 
 	// Parse TCP options
 	tcpOptionsStart := tcpStart + 20
 	tcpOptionsEnd := tcpStart + tcpHeaderLen
+
+	// Validate that we have options to parse
+	if tcpOptionsEnd <= tcpOptionsStart {
+		return "", nil // No TCP options in this packet
+	}
+
+	// Ensure we don't exceed packet bounds
+	if tcpOptionsEnd > len(packet) {
+		tcpOptionsEnd = len(packet)
+	}
+
+	if tcpOptionsEnd <= tcpOptionsStart {
+		return "", nil // No valid options range
+	}
 
 	return parseTCPOptionsForDeviceID(packet[tcpOptionsStart:tcpOptionsEnd])
 }

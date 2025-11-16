@@ -15,14 +15,16 @@ import (
 )
 
 func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
-	// Switch between regular MITM mode and transparent MITM mode based on flag
-	// Note: Tunnel server uses port 442, transparent proxy uses port 443
+	// Tunnel-based approach: All traffic goes through TLS tunnel on port 443
+	// Tunnel server receives packets and calls transparent proxy handler directly
+	// No need for transparent proxy to listen on a port - it's invoked by tunnel server
 	var proxyAddr, transparentAddr string
 	if config.TransparentMode {
-		// Transparent mode: transparent proxy uses config.Addr (typically :443)
-		transparentAddr = config.Addr
+		// Tunnel mode: Tunnel server listens on port 443, transparent proxy handler is invoked by tunnel
+		// Don't set transparentAddr - we don't want transparent proxy to listen on a port
+		transparentAddr = "" // Not needed - tunnel server calls transparent proxy handler directly
 		proxyAddr = ""
-		log.Infof("Starting in TRANSPARENT MITM mode on %s", transparentAddr)
+		log.Infof("Starting in TUNNEL MITM mode - tunnel server on :443, transparent proxy handler invoked by tunnel")
 	} else {
 		// Regular mode: enable regular proxy, disable transparent proxy on same port
 		proxyAddr = config.Addr
@@ -68,7 +70,8 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		proxyServer.AddAddon(mapper)
 	}
 
-	// Start TLS tunnel server on port 442 for authenticated devices
+	// Start TLS tunnel server on port 443 for authenticated devices
+	// All traffic (authentication + data packets) goes through this tunnel
 	// Load or generate TLS certificate for tunnel server
 	// For testing, you can generate a self-signed certificate:
 	// openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes
@@ -93,16 +96,16 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		// Set proxy reference for processing packets BEFORE starting the server
 		tunnelServer.SetProxy(proxyServer)
 		log.Infof("[TUNNEL] Proxy reference set on tunnel server")
-		// Set tunnel server reference on proxy for IP authentication
+		// Set tunnel server reference on proxy for tunnel connection handling
 		proxyServer.SetTunnelServer(tunnelServer)
-		log.Infof("[TUNNEL] Tunnel server reference set on proxy for IP authentication")
+		log.Infof("[TUNNEL] Tunnel server reference set on proxy")
 
 		// Start connection cleanup goroutine to remove stale connections
 		tunnelServer.StartConnectionCleanup()
 
 		go func() {
-			log.Infof("[TUNNEL] Attempting to start tunnel server on :442...")
-			if err := tunnelServer.Start(":442"); err != nil {
+			log.Infof("[TUNNEL] Attempting to start tunnel server on :443...")
+			if err := tunnelServer.Start(":443"); err != nil {
 				log.Errorf("[TUNNEL] Failed to start tunnel server: %v", err)
 			}
 		}()
@@ -110,13 +113,18 @@ func LaunchMitmServer(config *Config, certificateAuthority *cert.CertStore) {
 		// log.Infof will be called from Start() function
 	}
 
-	// Handle transparent-only mode: start transparent proxy directly
+	// Handle tunnel mode: Only tunnel server listens on port 443
+	// Transparent proxy handler is invoked by tunnel server, not listening on a port
 	if config.TransparentMode {
-		// In transparent mode, we need to start the transparent proxy
-		// The regular proxy Start() will try to start on :http if Addr is empty
-		// So we start the transparent proxy directly and skip the regular server
-		// Note: interceptor is not needed for transparent mode as it handles connections directly
-		log.Fatal(proxyServer.StartTransparent())
+		// Tunnel mode: Tunnel server handles all traffic on port 443
+		// Transparent proxy handler is called by tunnel server via HandleTunnelConnection()
+		// We don't need StartTransparent() - it would conflict with tunnel server on port 443
+		// Just start the regular proxy (which won't listen on any port since Addr is empty)
+		// The tunnel server is already started above and will handle all connections
+		log.Infof("[TUNNEL] Tunnel server is handling all traffic on :443")
+		log.Infof("[TUNNEL] Transparent proxy handler will be invoked by tunnel server for each flow")
+		// Block forever - tunnel server is handling connections
+		select {}
 	} else {
 		// Regular mode: start normally (includes interceptor for CONNECT method)
 		log.Fatal(proxyServer.Start())

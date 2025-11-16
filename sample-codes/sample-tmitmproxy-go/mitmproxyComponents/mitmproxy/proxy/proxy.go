@@ -109,10 +109,11 @@ func NewProxy(opts *Options) (*Proxy, error) {
 	}
 	proxy.interceptor = interceptor
 
-	// Initialize transparent proxy handler if transparent mode is enabled
-	if opts.TransparentAddr != "" {
-		proxy.transparentHandler = NewTransparentProxyHandler(proxy)
-	}
+	// Initialize transparent proxy handler
+	// In tunnel mode, TransparentAddr is empty but we still need the handler
+	// for HandleTunnelConnection() to process tunnel flows
+	// In regular transparent mode, TransparentAddr is set and handler is used for listening
+	proxy.transparentHandler = NewTransparentProxyHandler(proxy)
 
 	return proxy, nil
 }
@@ -139,13 +140,20 @@ func (proxy *Proxy) HandleTunnelConnection(ctx context.Context, conn net.Conn, o
 
 	// Extract device_id from TunnelConn if it implements GetDeviceID
 	// This device_id comes from packet metadata (custom wrapping)
+	log.Infof("[FLOW-4-PROXY] === HANDLETUNNELCONNECTION CALLED ===")
+	log.Infof("[FLOW-4-PROXY] Original destination: %s", originalDst.String())
 	if deviceIDGetter, ok := conn.(interface{ GetDeviceID() string }); ok {
 		deviceID := deviceIDGetter.GetDeviceID()
 		if deviceID != "" {
 			// Add device_id to context for use in transparent proxy handler
 			ctx = context.WithValue(ctx, DeviceIDContextKey{}, deviceID)
-			log.Debugf("[PROXY] Extracted device_id from TunnelConn (custom wrapping): %s", deviceID)
+			log.Infof("[FLOW-4-PROXY] Extracted device_id from TunnelConn: '%s'", deviceID)
+			log.Infof("[FLOW-4-PROXY] Setting device_id in context for transparent handler")
+		} else {
+			log.Warnf("[FLOW-4-PROXY] WARNING: TunnelConn.GetDeviceID() returned empty string")
 		}
+	} else {
+		log.Warnf("[FLOW-4-PROXY] WARNING: Connection does not implement GetDeviceID()")
 	}
 
 	// Create a custom OriginalDestination that returns the provided destination
