@@ -2,17 +2,13 @@ package httpUtility
 
 import (
 	"bytes"
-	"crypto/tls"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 )
 
 func PostRequest(url string, payload []byte, headers map[interface{}]interface{}) []byte {
-	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-	}
-	client := &http.Client{Transport: transport}
+	client := getDefaultClient()
 
 	apiReq, err := http.NewRequest("POST", url, bytes.NewBuffer(payload))
 	if err != nil {
@@ -36,7 +32,7 @@ func PostRequest(url string, payload []byte, headers map[interface{}]interface{}
 	defer apiResp.Body.Close()
 
 	// Read the response apiRespBody
-	apiRespBody, err := ioutil.ReadAll(apiResp.Body)
+	apiRespBody, err := io.ReadAll(apiResp.Body)
 	if err != nil {
 		fmt.Println("Error reading response apiRespBody | Error : ", http.StatusInternalServerError)
 		return nil

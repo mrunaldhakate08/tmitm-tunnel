@@ -6,7 +6,29 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sync"
+	"time"
 )
+
+var (
+	defaultClient     *http.Client
+	defaultClientOnce sync.Once
+)
+
+func getDefaultClient() *http.Client {
+	defaultClientOnce.Do(func() {
+		defaultClient = &http.Client{
+			Transport: &http.Transport{
+				TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
+				MaxIdleConns:        100,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+			},
+			Timeout: 30 * time.Second,
+		}
+	})
+	return defaultClient
+}
 
 // GetRequest sends a GET request with the given URL, query parameters, and headers
 func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[interface{}]interface{}) ([]byte, error) {
@@ -14,12 +36,7 @@ func GetRequest(urlStr string, query map[interface{}]interface{}, headers map[in
 		return nil, fmt.Errorf("URL is empty")
 	}
 
-	// Set up a custom HTTP client that skips SSL verification (for testing purposes)
-	client := &http.Client{
-		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-		},
-	}
+	client := getDefaultClient()
 
 	// Prepare the query string
 	values := url.Values{}
