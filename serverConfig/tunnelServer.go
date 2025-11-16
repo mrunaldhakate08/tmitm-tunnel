@@ -1469,41 +1469,45 @@ func (ts *TunnelServer) sendTCPPacketResponse(tlsConn *tls.Conn, flowID uint32, 
 	log.Infof("[TUNNEL] Sending response for flow %d: msg_type=0x%02x, total_len=%d, packet_len=%d",
 		flowID, msgType, totalLen, len(packetData))
 
-	// Send message length
-	if err := binary.Write(tlsConn, binary.BigEndian, totalLen); err != nil {
-		log.Errorf("[TUNNEL] Failed to write message length for flow %d: %v", flowID, err)
-		return err
-	}
+	// Format: [2 bytes: total_len][1 byte: msg_type][4 bytes: flow_id][4 bytes: packet_len][packet_data]
+	messageSize := 2 + 1 + 4 + 4 + len(packetData)
+	messageBuffer := make([]byte, messageSize)
+	offset := 0
 
-	// Send message type
-	if err := binary.Write(tlsConn, binary.BigEndian, msgType); err != nil {
-		log.Errorf("[TUNNEL] Failed to write message type for flow %d: %v", flowID, err)
-		return err
-	}
+	// Write total_len (2 bytes, big endian)
+	binary.BigEndian.PutUint16(messageBuffer[offset:], totalLen)
+	offset += 2
 
-	// Send flow_id
-	if _, err := tlsConn.Write(flowIDNet); err != nil {
-		log.Errorf("[TUNNEL] Failed to write flow_id for flow %d: %v", flowID, err)
-		return err
-	}
+	// Write msg_type (1 byte)
+	messageBuffer[offset] = msgType
+	offset += 1
 
-	// Send packet_length
-	if _, err := tlsConn.Write(packetLenNet); err != nil {
-		log.Errorf("[TUNNEL] Failed to write packet_length for flow %d: %v", flowID, err)
-		return err
-	}
+	copy(messageBuffer[offset:], flowIDNet)
+	offset += 4
 
-	// Send packet data
+	// Write packet_len (4 bytes, already in network byte order)
+	copy(messageBuffer[offset:], packetLenNet)
+	offset += 4
+
+	// Write packet data
 	if len(packetData) > 0 {
-		if _, err := tlsConn.Write(packetData); err != nil {
-			log.Errorf("[TUNNEL] Failed to write packet data for flow %d: %v", flowID, err)
-			return err
-		}
+		copy(messageBuffer[offset:], packetData)
+	}
+
+	n, err := tlsConn.Write(messageBuffer)
+	if err != nil {
+		log.Errorf("[TUNNEL] Failed to write response message for flow %d: %v", flowID, err)
+		return err
+	}
+
+	if n != messageSize {
+		log.Errorf("[TUNNEL] Short write for flow %d: wrote %d/%d bytes", flowID, n, messageSize)
+		return fmt.Errorf("short write: %d/%d bytes", n, messageSize)
 	}
 
 	// Log successful write
 	log.Infof("[TUNNEL] Successfully wrote complete response packet for flow %d: %d bytes total (length=%d, type=%d, flow_id=%d, packet_len=%d, data=%d)",
-		flowID, 2+1+4+4+len(packetData), totalLen, msgType, flowID, len(packetData), len(packetData))
+		flowID, messageSize, totalLen, msgType, flowID, len(packetData), len(packetData))
 
 	return nil
 }
